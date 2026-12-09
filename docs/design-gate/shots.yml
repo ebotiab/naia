@@ -61,7 +61,8 @@ jobs:
               echo "$side: no e2e/shots.ts, so no pictures."
               continue
             fi
-            # Only the test files that take a picture.
+            # Only the test files that take a picture, and in them only the tests tagged for it
+            # (e2e/shots.ts fails a test that takes a picture without the tag).
             mapfile -t specs < <(grep -rlE '\bshot\(' e2e --include='*.spec.ts' --include='*.spec.tsx' || true)
             if [ "${#specs[@]}" -eq 0 ]; then
               echo "$side: no test takes a picture."
@@ -70,7 +71,7 @@ jobs:
             npm ci
             # Only the browser: the runner image already has Chromium's system libraries.
             npx playwright install chromium
-            SHOTS=1 SHOTS_DIR="$GITHUB_WORKSPACE/raw/$side" npx playwright test --reporter=dot "${specs[@]}"
+            SHOTS=1 SHOTS_DIR="$GITHUB_WORKSPACE/raw/$side" npx playwright test --reporter=dot --grep @shot "${specs[@]}"
           done
       - name: Compare them and pack what changed
         shell: bash

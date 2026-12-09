@@ -16,7 +16,7 @@ pull request ──▶ Screenshots (shots.yml) ──▶ artifact naia-shots-<co
 
 | File | Where it goes | What it does |
 |---|---|---|
-| [`shots.ts`](shots.ts) | `frontend/e2e/shots.ts` | `await shot(page, 'home')` in a browser test takes a picture of the screen the test is on. It does nothing unless `SHOTS=1`. |
+| [`shots.ts`](shots.ts) | `frontend/e2e/shots.ts` | `await shot(page, 'home')` in a browser test tagged `{ tag: '@shot' }` takes a picture of the screen the test is on. It does nothing unless `SHOTS=1`. |
 | [`shots.yml`](shots.yml) | `.github/workflows/shots.yml` | On every pull request: takes the pictures of main and of main with the pull request merged, in one job, and uploads what differs. |
 | [`design-gate.yml`](design-gate.yml) | `.github/workflows/design-gate.yml` | When the pictures are in: sets the commit status `Design` to `success` (nothing looks different) or `pending` (the owner must look). |
 
@@ -94,9 +94,11 @@ afterwards has no status until its own pictures are compared.
 - **An agent acts with the owner's GitHub login** and could set the status itself. NaIA's record
   of approvals (`~/.naia/naia.db`) is where a real one is written; a status that only a GitHub
   App can set is phase 2.
-- **Only test files that call `shot(` themselves are run** by the Screenshots job
-  (`e2e/**/*.spec.ts` and `.spec.tsx`). A picture taken through a helper of your own is not found;
-  if that leaves no picture at all, the gate waits for the owner instead of passing.
+- **Only tests tagged `@shot` are run** by the Screenshots job, and only in the test files that
+  call `shot(` themselves (`e2e/**/*.spec.ts` and `.spec.tsx`). `shot()` fails a test without the
+  tag in every run, so the project's ordinary checks catch a forgotten one. A picture taken
+  through a helper of your own, in a file that never names `shot(`, is not found; if that leaves
+  no picture at all, the gate waits for the owner instead of passing.
 - **A picture is at `<view>/<name>.png`.** `shot()` refuses a name with a slash and a Playwright
   project without a name, and the job fails on a picture anywhere else, because it would be left
   out of the comparison in silence.
@@ -107,5 +109,5 @@ afterwards has no status until its own pictures are compared.
   commit left in that state.
 - **A pull request opened before the project had `shots.yml`** gets no pictures and no status
   until main is merged into its branch.
-- **The browser tests run twice** in the Screenshots job (main and the pull request), and only
-  the test files that take a picture.
+- **The tagged tests run twice** in the Screenshots job (main and the pull request). In enver,
+  11 pictures of six screens take about half a minute a side, installing included.
