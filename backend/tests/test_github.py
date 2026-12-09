@@ -1,0 +1,168 @@
+"""Reading a repository through the GitHub CLI.
+
+`snapshot-naia-sandbox.json` is a real answer of `gh api graphql`, recorded on 2026-12-09 from
+ebotiab/naia-sandbox: two pull requests wait for the Design gate (#14, #20) and two of Dependabot
+have failing checks (#2, #3). The tests of `run_gh` run a real process: a stand-in `gh` script
+placed first on PATH.
+"""
+
+import datetime as dt
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from naia import github
+from naia.github import GitHubProblem, fetch_snapshot, parse_snapshot, run_gh
+
+FIXTURE = Path(__file__).parent / "fixtures" / "snapshot-naia-sandbox.json"
+
+
+def recorded() -> dict[str, Any]:
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+def test_a_pull_request_carries_its_branch_its_issue_and_its_checks() -> None:
+    snapshot = parse_snapshot("ebotiab/naia-sandbox", recorded())
+    pull = next(p for p in snapshot.pulls if p.number == 14)
+    assert pull.branch == "claude/green-heading-7"
+    assert pull.closes == [7]
+    assert pull.author == "ebotiab"
+    assert pull.url == "https://github.com/ebotiab/naia-sandbox/pull/14"
+    assert pull.updated_at == dt.datetime(2026, 12, 9, 15, 11, 44, tzinfo=dt.UTC)
+    states = {check.name: check.state for check in pull.checks}
+    assert states["Design"] == "pending"
+    assert states["Frontend"] == "success"
+    # A skipped check run did not fail: it counts as passed, as it does for GitHub's own merge rule.
+    assert states["Backend · format, lint, types, contract, tests"] == "success"
+    assert {state for name, state in states.items() if name != "Design"} == {"success"}
+
+
+def test_a_failed_check_is_a_failure() -> None:
+    snapshot = parse_snapshot("ebotiab/naia-sandbox", recorded())
+    dependabot = next(p for p in snapshot.pulls if p.number == 2)
+    assert dependabot.author == "dependabot"
+    assert dependabot.closes == []
+    assert {check.name: check.state for check in dependabot.checks}["Backend"] == "failure"
+
+
+def test_issues_carry_their_labels_and_whether_a_session_claimed_them() -> None:
+    snapshot = parse_snapshot("ebotiab/naia-sandbox", recorded())
+    issues = {issue.number: issue for issue in snapshot.issues}
+    assert issues[7].open
+    assert issues[7].claimed
+    assert issues[7].labels == ["level:light", "approved"]
+    assert issues[6].open
+    assert not issues[6].claimed
+    assert not issues[5].open
+    assert issues[5].closed_at == dt.datetime(2026, 12, 9, 12, 28, 19, tzinfo=dt.UTC)
+    assert not snapshot.truncated
+
+
+def test_more_than_one_page_is_marked_as_truncated() -> None:
+    payload = recorded()
+    payload["data"]["repository"]["open"]["pageInfo"]["hasNextPage"] = True
+    assert parse_snapshot("ebotiab/naia-sandbox", payload).truncated
+
+
+def test_a_commit_with_no_checks_at_all_has_an_empty_list() -> None:
+    payload = recorded()
+    pull = payload["data"]["repository"]["pullRequests"]["nodes"][0]
+    pull["commits"]["nodes"][0]["commit"]["statusCheckRollup"] = None
+    number = pull["number"]
+    snapshot = parse_snapshot("ebotiab/naia-sandbox", payload)
+    assert next(p for p in snapshot.pulls if p.number == number).checks == []
+
+
+def test_a_pull_request_whose_author_is_gone_still_parses() -> None:
+    payload = recorded()
+    payload["data"]["repository"]["pullRequests"]["nodes"][0]["author"] = None
+    snapshot = parse_snapshot("ebotiab/naia-sandbox", payload)
+    assert snapshot.pulls[0].author == ""
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"data": {"repository": None}},
+        {"errors": [{"message": "Something went wrong"}]},
+        {"data": {"repository": {"open": {"nodes": [{"number": "seven"}]}}}},
+        [],
+    ],
+)
+def test_an_answer_in_another_shape_is_a_problem_not_a_crash(payload: Any) -> None:
+    with pytest.raises(GitHubProblem):
+        parse_snapshot("ebotiab/naia-sandbox", payload)
+
+
+async def test_fetch_asks_for_the_repository_by_owner_and_name() -> None:
+    asked: list[list[str]] = []
+
+    async def run(args: list[str]) -> str:
+        asked.append(args)
+        return FIXTURE.read_text(encoding="utf-8")
+
+    snapshot = await fetch_snapshot("ebotiab/naia-sandbox", run)
+    assert snapshot.repo == "ebotiab/naia-sandbox"
+    (args,) = asked
+    assert args[:2] == ["api", "graphql"]
+    assert "owner=ebotiab" in args
+    assert "name=naia-sandbox" in args
+
+
+async def test_fetch_turns_an_answer_that_is_not_json_into_a_problem() -> None:
+    async def run(args: list[str]) -> str:
+        return "<html>Bad gateway</html>"
+
+    with pytest.raises(GitHubProblem):
+        await fetch_snapshot("ebotiab/naia-sandbox", run)
+
+
+@pytest.fixture
+def fake_gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A folder first on PATH: the test writes the `gh` it wants there."""
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    return tmp_path
+
+
+def script(folder: Path, body: str) -> None:
+    gh = folder / "gh"
+    gh.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+    gh.chmod(0o755)
+
+
+async def test_run_gh_returns_what_the_cli_printed(fake_gh: Path) -> None:
+    script(fake_gh, 'echo "$1 $2"')
+    assert await run_gh(["api", "graphql"]) == "api graphql\n"
+
+
+async def test_without_the_cli_the_problem_names_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(GitHubProblem, match="GitHub CLI"):
+        await run_gh(["api", "graphql"])
+
+
+async def test_signed_out_the_problem_says_to_sign_in(fake_gh: Path) -> None:
+    script(fake_gh, 'echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4')
+    with pytest.raises(GitHubProblem, match="gh auth login"):
+        await run_gh(["api", "graphql"])
+
+
+async def test_a_repository_github_does_not_know_is_named(fake_gh: Path) -> None:
+    script(
+        fake_gh, "echo \"gh: Could not resolve to a Repository with the name 'a/b'.\" >&2; exit 1"
+    )
+    with pytest.raises(GitHubProblem, match="cannot see"):
+        await run_gh(["api", "graphql"])
+
+
+async def test_a_cli_that_does_not_answer_in_time_is_stopped(
+    fake_gh: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script(fake_gh, "sleep 5")
+    monkeypatch.setattr(github, "TIMEOUT", 0.2)
+    with pytest.raises(GitHubProblem, match="did not answer"):
+        await run_gh(["api", "graphql"])
