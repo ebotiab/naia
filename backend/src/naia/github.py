@@ -116,6 +116,10 @@ async def run_gh(args: list[str]) -> str:
         raise GitHubProblem(
             "The GitHub CLI (gh) is not installed on this Mac, so NaIA cannot read GitHub."
         ) from error
+    except OSError as error:
+        raise GitHubProblem(
+            f"The GitHub CLI (gh) could not be started: {error.strerror or error}."
+        ) from error
     try:
         async with asyncio.timeout(TIMEOUT):
             output, complaint = await process.communicate()

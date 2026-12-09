@@ -194,6 +194,13 @@ async def test_without_the_cli_the_problem_names_it(
         await run_gh(["api", "graphql"])
 
 
+async def test_a_cli_that_cannot_be_run_is_a_problem_not_a_crash(fake_gh: Path) -> None:
+    script(fake_gh, "echo never")
+    (fake_gh / "gh").chmod(0o644)
+    with pytest.raises(GitHubProblem, match="GitHub CLI"):
+        await run_gh(["api", "graphql"])
+
+
 async def test_signed_out_the_problem_says_to_sign_in(fake_gh: Path) -> None:
     script(fake_gh, 'echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4')
     with pytest.raises(GitHubProblem, match="gh auth login"):

@@ -37,6 +37,7 @@ def pull(
     branch: str = "claude/thing-7",
     closes: tuple[int, ...] = (),
     updated: dt.datetime = RECENT,
+    author: str = "ebotiab",
     **checks: CheckState,
 ) -> PullRequest:
     return PullRequest(
@@ -44,7 +45,7 @@ def pull(
         title=f"Pull {number}",
         url=f"https://github.com/o/r/pull/{number}",
         branch=branch,
-        author="ebotiab",
+        author=author,
         draft=False,
         created_at=updated,
         updated_at=updated,
@@ -181,6 +182,27 @@ def test_a_branch_that_ends_or_starts_with_the_issue_number_belongs_to_it() -> N
     starts = only(tasks([issue(6, "approved")], [pull(20, branch="6-spike-one-line")]))
     assert (ends.id, starts.id) == ("o/r#7", "o/r#6")
     assert (ends.engine, starts.engine) == ("claude", None)
+
+
+def test_a_bots_branch_that_happens_to_end_in_a_number_takes_no_issue() -> None:
+    # "…/checkout-5" is version 5 of an action, not issue 5.
+    bump = pull(
+        30,
+        branch="dependabot/github_actions/actions/checkout-5",
+        author="dependabot",
+        Backend="success",
+    )
+    found = {task.id: task for task in tasks([issue(5)], [bump])}
+    assert found["o/r#5"].state == "idea"
+    assert found["o/r#5"].pull is None
+    assert found["o/r!30"].title == "Pull 30"
+    assert len(found) == 2
+
+
+def test_an_issue_closed_while_its_pull_request_is_still_open_is_one_card_not_two() -> None:
+    waiting = pull(14, closes=(8,), Backend="success", Design="pending")
+    task = only(tasks([closed(8, NOW - dt.timedelta(days=1))], [waiting]))
+    assert (task.id, task.state, task.reason) == ("o/r!14", "needs_you", "design")
 
 
 def test_a_codex_branch_names_its_engine() -> None:

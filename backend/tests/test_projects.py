@@ -73,3 +73,15 @@ def test_a_file_that_cannot_be_used_says_so_and_names_the_file(
     with pytest.raises(ProjectsProblem) as problem:
         load_projects(path)
     assert str(path) in str(problem.value)
+
+
+def test_a_repository_without_its_owner_is_explained_in_plain_words(tmp_path: Path) -> None:
+    with pytest.raises(ProjectsProblem) as problem:
+        load_projects(write(tmp_path, '[[project]]\nrepo = "enver"\n'))
+    assert "owner/name" in str(problem.value)
+    assert "pattern" not in str(problem.value)
+
+
+def test_a_misspelt_section_is_named_instead_of_read_as_no_projects(tmp_path: Path) -> None:
+    with pytest.raises(ProjectsProblem, match=r"\[\[projects\]\]"):
+        load_projects(write(tmp_path, '[[projects]]\nrepo = "ebotiab/enver"\n'))

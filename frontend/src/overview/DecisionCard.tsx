@@ -20,7 +20,7 @@ export function DecisionCard({ task }: { task: Task }) {
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-tide dark:text-haze">
         <span aria-hidden="true" className="size-2.5 rounded-full bg-beacon" />
         <span className="font-semibold text-ink dark:text-mist">{task.project}</span>
-        <span>{text.waitingSince(formatWhen(task.updated_at, language))}</span>
+        <span>{text.lastChange(formatWhen(task.updated_at, language))}</span>
       </p>
       <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance">{task.title}</h2>
       <p className="mt-3 text-lg">{reason.what}</p>

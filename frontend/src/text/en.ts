@@ -23,14 +23,16 @@ export const en = {
   needsYouHeading: (count: number) =>
     count === 1 ? '1 thing needs you.' : `${count} things need you.`,
   nothingNeedsYou: 'Nothing needs you right now.',
+  // Nothing waits in what could be read, but not everything could: never say "nothing" then.
+  couldNotCheck: 'Not everything could be checked.',
   movingAlone: (count: number) =>
     count === 1 ? '1 task is moving on its own.' : `${count} tasks are moving on their own.`,
   seeBoard: 'See the board',
   openOnGitHub: 'Open on GitHub',
   details: 'Details',
-  waitingSince: (when: string) => `Waiting since ${when}`,
-  workedBy: 'Worked on by',
-  nobody: 'no agent',
+  lastChange: (when: string) => `Last change ${when}`,
+  workedBy: 'Agent',
+  nobody: 'none',
   checksHeading: 'Checks',
   noChecks: 'No checks have run.',
   reasons: {
@@ -67,7 +69,6 @@ export const en = {
   projects: 'Projects',
   allProjects: 'All projects',
   emptyColumn: 'Nothing here.',
-  changed: (when: string) => `Changed ${when}`,
   issue: (number: number) => `Issue #${number}`,
   pull: (number: number) => `Pull request #${number}`,
 

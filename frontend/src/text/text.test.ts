@@ -17,6 +17,17 @@ describe('the two languages', () => {
     expect(keys(es).toSorted()).toEqual(keys(en).toSorted())
   })
 
+  it('say when a task last changed, which is what NaIA knows', () => {
+    expect(en.lastChange('3 hr ago')).toBe('Last change 3 hr ago')
+    expect(es.lastChange('hace 3 h')).toBe('Último cambio hace 3 h')
+  })
+
+  it('read naturally in the details and in the stalled reason', () => {
+    expect([en.workedBy, en.nobody]).toEqual(['Agent', 'none'])
+    expect([es.workedBy, es.nobody]).toEqual(['Agente', 'ninguno'])
+    expect(es.reasons.stalled.why).toBe('Puede que la sesión se cerrara sin terminar el trabajo.')
+  })
+
   it('count what needs the owner in words', () => {
     expect(en.needsYouHeading(1)).toBe('1 thing needs you.')
     expect(en.needsYouHeading(4)).toBe('4 things need you.')

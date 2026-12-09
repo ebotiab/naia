@@ -63,6 +63,11 @@ def load_projects(path: Path) -> list[Project]:
         return []
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         raise ProjectsProblem(f"The list of projects in {path} cannot be read: {error}") from error
+    unknown = sorted(set(raw) - {"project"})
+    if unknown:
+        raise ProjectsProblem(
+            f"In {path}, [[{unknown[0]}]] is not something NaIA reads: each project starts with [[project]]."
+        )
     entries = raw.get("project", [])
     if not isinstance(entries, list):
         raise ProjectsProblem(f"In {path}, each project must start with a [[project]] line.")
@@ -73,8 +78,13 @@ def load_projects(path: Path) -> list[Project]:
         except ValidationError as error:
             first = error.errors()[0]
             where = ".".join(str(part) for part in first["loc"]) or "project"
+            # Pydantic's own words for these two would show the owner a regular expression.
+            said = {
+                "string_pattern_mismatch": "it must be written as owner/name, for example ebotiab/enver",
+                "missing": "it is missing",
+            }.get(first["type"], first["msg"])
             raise ProjectsProblem(
-                f"In {path}, project number {position} is not right at `{where}`: {first['msg']}."
+                f"In {path}, project number {position} is not right at `{where}`: {said}."
             ) from error
         if any(project.repo.lower() == other.repo.lower() for other in projects):
             raise ProjectsProblem(f"In {path}, {project.repo} appears more than once.")

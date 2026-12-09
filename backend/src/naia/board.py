@@ -73,9 +73,14 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
         else:
             pull_of[number] = pull
 
+    # An issue closed by hand while its pull request is still open is not done: the pull request
+    # is the task, and it shows alone.
+    still_open = {number for pull in snapshot.pulls for number in pull.closes}
     tasks: list[Task] = []
     for issue in snapshot.issues:
         if not issue.open:
+            if issue.number in still_open:
+                continue
             if issue.closed_at is not None and now - issue.closed_at <= DONE_FOR:
                 tasks.append(_task(project, "done", None, issue, None))
             continue
@@ -105,6 +110,10 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
     return sorted(tasks, key=lambda task: (task.state != "needs_you", task.updated_at))
 
 
+#: Logins that open pull requests by themselves, for no issue.
+_BOTS = {"dependabot", "renovate", "github-actions"}
+
+
 def _issue_of(pull: PullRequest, open_issues: dict[int, Issue]) -> int | None:
     """The open issue a pull request works on: the one GitHub will close, else the one its branch names."""
     for number in pull.closes:
@@ -112,6 +121,9 @@ def _issue_of(pull: PullRequest, open_issues: dict[int, Issue]) -> int | None:
             return number
     if pull.closes:
         # It says which issue it closes, and that issue is not open: do not guess another.
+        return None
+    if pull.author in _BOTS or pull.author.endswith("[bot]"):
+        # A bot's branch ends in a version ("…/checkout-5"), never in the number of an issue.
         return None
     named = re.search(r"-(\d+)$", pull.branch) or re.match(r"(?:.*/)?(\d+)-", pull.branch)
     if named and int(named.group(1)) in open_issues:

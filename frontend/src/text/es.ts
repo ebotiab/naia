@@ -17,14 +17,15 @@ export const es: Text = {
   needsYouHeading: (count: number) =>
     count === 1 ? '1 cosa te necesita.' : `${count} cosas te necesitan.`,
   nothingNeedsYou: 'Ahora mismo nada te necesita.',
+  couldNotCheck: 'No se ha podido comprobar todo.',
   movingAlone: (count: number) =>
     count === 1 ? '1 tarea avanza sola.' : `${count} tareas avanzan solas.`,
   seeBoard: 'Ver el tablero',
   openOnGitHub: 'Abrir en GitHub',
   details: 'Detalles',
-  waitingSince: (when: string) => `Esperando desde ${when}`,
-  workedBy: 'Lo trabaja',
-  nobody: 'ningún agente',
+  lastChange: (when: string) => `Último cambio ${when}`,
+  workedBy: 'Agente',
+  nobody: 'ninguno',
   checksHeading: 'Comprobaciones',
   noChecks: 'No se ha ejecutado ninguna comprobación.',
   reasons: {
@@ -42,7 +43,7 @@ export const es: Text = {
     },
     stalled: {
       what: 'El trabajo en esta tarea empezó y después se quedó en silencio.',
-      why: 'Puede que la sesión terminara sin acabar.',
+      why: 'Puede que la sesión se cerrara sin terminar el trabajo.',
     },
   },
   checkStates: { success: 'superada', pending: 'esperando', failure: 'fallida' },
@@ -60,7 +61,6 @@ export const es: Text = {
   projects: 'Proyectos',
   allProjects: 'Todos los proyectos',
   emptyColumn: 'Nada por aquí.',
-  changed: (when: string) => `Cambió ${when}`,
   issue: (number: number) => `Issue n.º ${number}`,
   pull: (number: number) => `Pull request n.º ${number}`,
 

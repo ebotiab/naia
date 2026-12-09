@@ -104,3 +104,18 @@ test('with no projects yet it says which file to create', async ({ page }) => {
   await expect(page.getByText('/Users/owner/.naia/projects.toml')).toBeVisible()
   await expect(page.getByText('[[project]]')).toBeVisible()
 })
+
+test('does not say nothing needs you when a project could not be checked', async ({ page }) => {
+  const unread = project('enver', [], { problem: 'The GitHub CLI is not signed in.' })
+  const quiet = project('naia-sandbox', [task({ state: 'done' })])
+  await mockApi(page, { 'GET /api/overview': { json: overview([quiet, unread]) } })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.couldNotCheck)
+  await expect(page.getByRole('alert')).toContainText(en.projectProblem('enver'))
+})
+
+test('does not say nothing needs you when the list of projects is broken', async ({ page }) => {
+  await mockApi(page, { 'GET /api/overview': { json: overview([], { problem: 'Not valid.' }) } })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.couldNotCheck)
+})

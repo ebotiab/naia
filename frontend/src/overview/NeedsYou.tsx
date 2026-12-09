@@ -24,12 +24,19 @@ export function NeedsYou() {
 
   const tasks = allTasks(overview.data)
   const waiting = tasks.filter((task) => task.state === 'needs_you')
+  // "Nothing needs you" is a promise: only made when every project was read.
+  const unread =
+    Boolean(overview.data.problem) || overview.data.projects.some((project) => project.problem)
   const moving = tasks.filter((task) => task.state === 'in_progress' || task.state === 'checking')
 
   return (
     <>
       <h1 className="max-w-3xl pt-8 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-        {waiting.length > 0 ? text.needsYouHeading(waiting.length) : text.nothingNeedsYou}
+        {waiting.length > 0
+          ? text.needsYouHeading(waiting.length)
+          : unread
+            ? text.couldNotCheck
+            : text.nothingNeedsYou}
       </h1>
       <Notices overview={overview.data} />
       {waiting.length > 0 ? (

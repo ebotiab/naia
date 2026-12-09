@@ -85,6 +85,25 @@ async def test_a_project_that_cannot_be_read_does_not_hide_the_others(tmp_path: 
     assert broken["truncated"] is False
 
 
+async def test_an_unexpected_error_in_one_project_does_not_blank_the_rest(tmp_path: Path) -> None:
+    github = GitHub()
+
+    async def fetch(repo: str) -> Snapshot:
+        if repo == "o/broken":
+            raise RuntimeError("a bug nobody foresaw")
+        return await github.fetch(repo)
+
+    service = OverviewService(projects_file(tmp_path, TWO), fetch, clock=Clock())
+    async with http(service) as client:
+        response = await client.get("/api/overview")
+    assert response.status_code == 200
+    works, broken = response.json()["projects"]
+    assert [task["id"] for task in works["tasks"]] == ["o/works#3"]
+    assert broken["tasks"] == []
+    assert "unexpected" in broken["problem"]
+    assert "nobody foresaw" not in broken["problem"]
+
+
 async def test_github_is_asked_again_only_after_thirty_seconds_or_on_refresh(
     tmp_path: Path,
 ) -> None:

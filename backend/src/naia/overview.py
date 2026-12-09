@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import logfire
 from pydantic import BaseModel
 
 from .board import Task, derive_tasks
@@ -84,6 +85,18 @@ class OverviewService:
                     repo=project.repo,
                     url=url,
                     problem=str(error),
+                    truncated=False,
+                    tasks=[],
+                )
+            except Exception:
+                # A bug in reading one project must not blank the others. The trace has the detail;
+                # the owner gets a sentence, not an exception's text.
+                logfire.exception("reading {repo} failed unexpectedly", repo=project.repo)
+                return ProjectView(
+                    name=project.name,
+                    repo=project.repo,
+                    url=url,
+                    problem="NaIA hit an unexpected error reading this project. Its log has the detail.",
                     truncated=False,
                     tasks=[],
                 )
