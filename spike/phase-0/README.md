@@ -15,6 +15,9 @@ Secrets go into the macOS Keychain and are never written to a file.
 Status on 2026-12-09: steps A to E are done on `ebotiab/naia-sandbox`, which is public.
 The routine is "NaIA sandbox" at claude.ai/code/routines. Step F (Codex) remains.
 
+A second routine, "NaIA sandbox queue", starts a session on every merged pull request
+of the sandbox. It is paused; turn it on there to repeat check 7.
+
 Run the scripts from this folder.
 
 | Step | What you do |

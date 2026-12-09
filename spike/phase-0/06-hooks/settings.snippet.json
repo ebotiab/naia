@@ -2,16 +2,34 @@
   "hooks": {
     "Notification": [
       {
-        "matcher": "agent_needs_input|idle_prompt|permission_prompt",
         "hooks": [
-          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/naia-mark.sh needs-input", "timeout": 30 }
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/naia-mark.sh notification",
+            "timeout": 30
+          }
         ]
       }
     ],
     "SessionEnd": [
       {
         "hooks": [
-          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/naia-mark.sh session-end", "timeout": 30 }
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/naia-mark.sh session-end",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/naia-mark.sh turn-end",
+            "timeout": 30
+          }
         ]
       }
     ]

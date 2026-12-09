@@ -8,10 +8,10 @@ a session URL, a pull request number, an HTTP status, a file under `results/`.
 | 1 | Session token powers | 2026-12-09 | pass | `results/01-probe-report.md`, comment on issue #7, pull request #14 | A Claude cloud session cannot approve, merge or unprotect. The status-based gate holds against it; a label-based gate would not have. |
 | 2 | `/fire` starts a session and it claims the issue | 2026-12-09 | pass | Issue #8, pull request #13, two files under `results/02-fire-*` | Launch through `/fire` with a launch code. The claim comment prevents duplicate work. |
 | 3 | Design gate holds until approved | 2026-12-09 | pass, after changing the trigger | Sandbox pull requests #10, #11, #12 | The gate runs on `workflow_run`, not `pull_request_target`. Approval is a status on one commit plus auto-merge. |
-| 4 | Screenshots are deterministic | | | | |
+| 4 | Screenshots are deterministic | 2026-12-09 | pass on this Mac; untested on GitHub's runners | Local branch `spike/naia-shots` of enver, commit `38b3da2`; 11 files identical in 14 runs | Screenshots can be the basis of the design gate. Before and after must be taken on the same runner in the same job. |
 | 5 | Message after 12 h / 48 h / ended session | 2026-12-09 | partial: works right away | `results/05-send-20261209T112202Z.json`, comment on #8 at 11:22:31 | Steering works on a session that finished its task 7 minutes earlier. The 12 h and 48 h cases are still to run. NaIA must detect an expired login and ask the owner to sign in. |
-| 6 | Hooks leave a marker on GitHub | 2026-12-09 | not seen yet | No `naia:signal` comment on #8 or #13 five minutes after the merge | Open. Until it passes, NaIA detects stalled sessions by inactivity only. |
-| 7 | GitHub trigger starts a session with the Mac off | | | | |
+| 6 | Hooks leave a marker on GitHub | 2026-12-09 | pass, with the `Stop` hook | `naia:signal kind=turn-end` on issues #9 and #4 | The end of a turn is the signal. `Notification` and `SessionEnd` did not fire in an idle cloud session. |
+| 7 | GitHub trigger starts a session with the Mac off | 2026-12-09 | pass (the Mac was awake but took no part) | Routine "NaIA sandbox queue", pull requests #18, #20, #21 | A routine on "pull request merged" makes the queue advance by itself. The Mac-asleep run is still worth doing once. |
 | 8 | Auto-fix answers review comments | | | | |
 | 9 | Codex 0.175: task survives detach, opens a pull request | | | | |
 | 10 | Codex review: latency and bot identity | | | | |
@@ -145,6 +145,106 @@ It was sent at 11:22:02 and the session posted the requested comment on issue #8
 - The answer's URL uses `session_` where the id uses `cse_`. They name the same session.
 - Still to run: the same message after 12 hours, after 48 hours, and on an archived
   session.
+
+## Check 4 in detail (2026-12-09)
+
+Run in a separate worktree of enver, on a local branch that was not pushed. The owner's
+checkout, the containers and production were not touched.
+
+A helper `shot(page, name)` next to enver's mocked-API helper takes a full-page
+screenshot when `SHOTS=1`. Six existing browser tests call it, which gives 11
+screenshots: five screens on desktop, the same five on a phone, and one of the installed
+app with its service worker.
+
+- **Result**: the 11 files were byte-identical in 14 consecutive runs of the same code,
+  and in two full runs of the whole suite (checked again here: 11 of 11).
+- **Cost**: none that can be measured. The full suite took 11 minutes with and without
+  screenshots; the six tests alone take 13 seconds. One set weighs 2.5 MB.
+- **A backend is not needed**: the tests answer `/api` themselves.
+
+What it took to get there, beyond freezing the date, waiting for fonts and turning off
+animations:
+
+| Source of differences | Fix |
+|---|---|
+| About 100 pixels on the smoothed edges of round borders (desktop) | Chromium flag `--disable-partial-raster` |
+| About 30 pixels on an icon stroke (phone, 2.625 pixel ratio) | One tile per layer: `--default-tile-width/height=8192`, `--max-untiled-layer-width/height=8192` |
+| A screen that swaps two pictures every 1.4 seconds | Take that screenshot in the test that asks for reduced motion before loading |
+| Pictures decoded late | Wait for every image to decode (a precaution; no failure seen) |
+
+The first two causes are read from the pixel patterns and from the effect of the flags;
+the mechanism inside Chromium was not confirmed. Both flags are needed.
+
+Limits to carry into the design:
+
+- **Not tested on GitHub's Linux runners.** Fonts and smoothing differ from macOS, so
+  bytes will differ between machines. The comparison must render before and after on the
+  same runner, and run-to-run stability there is still to check.
+- **Screens that move by themselves** (timers, countdowns) need reduced motion or a
+  controlled clock, one by one.
+- **Only what a test visits is captured**, with the test's made-up data. A screen with no
+  browser test has no screenshot, so the gate cannot judge it.
+- **Full-page screenshots are tall on a phone** (up to 1082 × 5909 pixels) and look odd on
+  desktop, where the sidebar ends before the content does.
+- The suite had one flaky test before this work (`assistant.spec.ts:458`), unrelated.
+
+## Check 6 in detail (2026-12-09)
+
+- With `Notification` (matcher `agent_needs_input|idle_prompt|permission_prompt`) and
+  `SessionEnd`, a session that finished its task and sat idle for 40 minutes left no
+  marker.
+- Run by hand inside that session, the same script posted its comment. So hooks can
+  write to GitHub from a cloud session; those two events just did not fire.
+- With a `Stop` hook, and `Notification` without a matcher, the next session posted
+  `naia:signal kind=turn-end` five seconds after its merge. No notification fired.
+- The `Stop` event carries these fields: `background_tasks`, `cwd`, `effort`,
+  `hook_event_name`, `last_assistant_message`, `permission_mode`, `prompt_id`,
+  `scratchpad_dir`, `session_crons`, `session_id`, `stop_hook_active`, `transcript_path`.
+  `last_assistant_message` is what NaIA needs to tell "done" from "I have a question".
+- To design: one comment per turn is noisy. The real hook should update a single marker.
+- The script finds the issue from the branch name, so it stays silent on `main` and on
+  branches that do not end in a number.
+
+## Check 7 in detail (2026-12-09)
+
+A second routine, "NaIA sandbox queue", runs on "pull request merged" in the sandbox with
+the instructions "use the `take-the-next-issue` skill, one issue only". Nothing on the
+Mac starts its sessions.
+
+| Time (UTC) | What happened |
+|---|---|
+| 12:01:37 | A trivial pull request (#17) merged. |
+| 12:02:59 | A session started by that merge opened #18 for issue #4 (a backend endpoint). |
+| 12:03:16 | The gate held #18: adding an endpoint regenerates `frontend/src/api/schema.d.ts`. |
+| 12:06:35 | The session ended its turn without trying to get around the gate. |
+| 12:21:03 | The gate fix (#19) merged. That merge started another session. |
+| 12:24:41 | That session skipped issue #4 (it had an open pull request) and opened #20 for issue #6, a visible change, which the gate holds. |
+| 12:25:55 | #18 merged once the fixed gate judged it again. That merge started another session. |
+| 12:27:07 | That session opened #21 for issue #5. |
+| 12:28:18 | #21 merged by itself, 71 seconds after it was opened. |
+
+The routine's history shows four runs, one per merge. It was paused afterwards, so that
+later merges in the sandbox do not start sessions nobody expects.
+
+What this settles for the design:
+
+- **The queue advances on its own.** Each merge starts the next task, and tasks with an
+  open pull request are skipped.
+- **A path-only gate is too coarse.** Generated files under `frontend/` must be excluded,
+  and the real gate needs the screenshot comparison to decide.
+- **A held task ends its session** instead of waiting, which is the behaviour wanted.
+- **Sessions do not always use the `claude/` branch prefix.** With "name the branch so
+  that it ends in the issue number", they used `spike-one-4` and `6-spike-one-line`. The
+  routine's instructions must spell out `claude/<name>-<number>`, because NaIA recognizes
+  sessions by that prefix.
+- **Every merge starts a session**, including merges of pull requests nobody asked a
+  session to follow (the gate fix, Dependabot). A session that finds nothing to do still
+  costs a start. NaIA should filter the trigger, for example by base branch and by label.
+- **Approving a pull request that is already green** cannot use "enable auto-merge":
+  GitHub refuses it. The approve script now merges directly in that case.
+
+Left on the sandbox: pull requests #14 and #20, both visible changes waiting for the
+owner, and Dependabot's #2 and #3.
 
 ## Notes
 

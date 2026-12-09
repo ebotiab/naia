@@ -45,7 +45,10 @@ jobs:
             echo "No pull request of this repository for $SHA. Leaving it without a status."
             exit 0
           fi
-          files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')"
+          # The API types under frontend/ are generated from the backend. A backend change
+          # rewrites them without changing anything the owner can see.
+          generated='^frontend/src/api/schema\.d\.ts$'
+          files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' | grep -vE "$generated" || true)"
           owner_paths='^(frontend/|\.claude/|\.github/|\.agents/|AGENTS\.md$|CLAUDE\.md$|scripts/cloud-setup\.sh$)'
           if grep -qE "$owner_paths" <<<"$files"; then
             state=pending

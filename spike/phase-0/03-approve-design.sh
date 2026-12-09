@@ -21,8 +21,14 @@ sha="$(gh pr view "$pr" --repo "$repo" --json headRefOid --jq .headRefOid)"
   gh api "repos/$repo/statuses/$sha" \
     -f state=success -f context=Design -f description="Approved by the owner (NaIA spike)" \
     --jq '"status: \(.context)=\(.state) by \(.creator.login)"'
-  gh pr merge "$pr" --repo "$repo" --squash --auto
-  echo "auto-merge requested"
+  # Auto-merge can only be requested while something is still pending. Once every check
+  # is green GitHub refuses the request, so merge directly in that case.
+  if gh pr merge "$pr" --repo "$repo" --squash --auto 2>/dev/null; then
+    echo "auto-merge requested"
+  else
+    gh pr merge "$pr" --repo "$repo" --squash
+    echo "merged directly"
+  fi
 } | tee "$out"
 
 echo

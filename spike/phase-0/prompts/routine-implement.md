@@ -22,5 +22,5 @@ end the session.
    marker with a different launch code, comment "Yielding: already claimed." and end the
    session without changing anything.
 3. Otherwise do the issue as `AGENTS.md` and the `ship-a-change` skill say. Name the
-   branch so that it ends in the issue number, and end the pull request description with:
+   branch `claude/<short-name>-<number>`, and end the pull request description with:
    `<!-- naia: engine=claude session=<value of $CLAUDE_CODE_REMOTE_SESSION_ID> -->`
