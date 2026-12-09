@@ -75,6 +75,55 @@ def test_a_commit_with_no_checks_at_all_has_an_empty_list() -> None:
     assert next(p for p in snapshot.pulls if p.number == number).checks == []
 
 
+def test_a_check_that_ran_twice_appears_once_with_its_worst_result() -> None:
+    # The same job can run for two events of one commit (seen in enver: "Tell the owner" twice).
+    payload = recorded()
+    pull = payload["data"]["repository"]["pullRequests"]["nodes"][0]
+    pull["commits"]["nodes"][0]["commit"]["statusCheckRollup"] = {
+        "contexts": {
+            "nodes": [
+                {
+                    "__typename": "CheckRun",
+                    "name": "Notify",
+                    "status": "COMPLETED",
+                    "conclusion": "SUCCESS",
+                },
+                {
+                    "__typename": "CheckRun",
+                    "name": "Backend",
+                    "status": "COMPLETED",
+                    "conclusion": "SUCCESS",
+                },
+                {
+                    "__typename": "CheckRun",
+                    "name": "Notify",
+                    "status": "IN_PROGRESS",
+                    "conclusion": None,
+                },
+                {
+                    "__typename": "CheckRun",
+                    "name": "Backend",
+                    "status": "COMPLETED",
+                    "conclusion": "FAILURE",
+                },
+                {
+                    "__typename": "CheckRun",
+                    "name": "Notify",
+                    "status": "COMPLETED",
+                    "conclusion": "SKIPPED",
+                },
+            ]
+        }
+    }
+    number = pull["number"]
+    snapshot = parse_snapshot("ebotiab/naia-sandbox", payload)
+    checks = next(p for p in snapshot.pulls if p.number == number).checks
+    assert [(check.name, check.state) for check in checks] == [
+        ("Notify", "pending"),
+        ("Backend", "failure"),
+    ]
+
+
 def test_a_pull_request_whose_author_is_gone_still_parses() -> None:
     payload = recorded()
     payload["data"]["repository"]["pullRequests"]["nodes"][0]["author"] = None

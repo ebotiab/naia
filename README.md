@@ -13,6 +13,17 @@ issues, pull requests and checks, and keeps nothing that GitHub already knows.
 
 It runs only on your Mac. The research, the decisions and the roadmap are in
 [docs/plan.md](docs/plan.md) (in Spanish).
+
+### Start it
+
+```sh
+make setup     # once: dependencies
+make dev       # the API on 127.0.0.1:8000 and the visor on http://localhost:5173
+```
+
+NaIA shows the repositories listed in `~/.naia/projects.toml`
+([projects.example.toml](projects.example.toml) has the format). It reads GitHub through the
+`gh` CLI with your own login (`gh auth login`), and keeps no token.
 <!-- project:end -->
 
 - **API**: FastAPI on Python 3.14, traces in Logfire.

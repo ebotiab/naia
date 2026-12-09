@@ -208,8 +208,25 @@ def _pull(node: dict[str, Any]) -> PullRequest:
         created_at=node["createdAt"],
         updated_at=node["updatedAt"],
         closes=[issue["number"] for issue in node["closingIssuesReferences"]["nodes"]],
-        checks=[_check(context) for context in rollup["contexts"]["nodes"]] if rollup else [],
+        checks=_checks(rollup["contexts"]["nodes"]) if rollup else [],
     )
+
+
+#: When a check ran more than once for a commit, the result that counts: the worst one.
+_WORST_FIRST: list[CheckState] = ["failure", "pending", "success"]
+
+
+def _checks(contexts: list[dict[str, Any]]) -> list[Check]:
+    """One check per name, in the order GitHub first lists them.
+
+    The same job can run for two events of one commit, so GitHub lists its name twice. The board
+    asks "is anything red, is anything still running": the worst result answers both.
+    """
+    worst: dict[str, CheckState] = {}
+    for check in map(_check, contexts):
+        known = worst.get(check.name, "success")
+        worst[check.name] = min(known, check.state, key=_WORST_FIRST.index)
+    return [Check(name=name, state=state) for name, state in worst.items()]
 
 
 #: A check run that finished like this did not fail. GitHub's own merge rule reads them the same.
