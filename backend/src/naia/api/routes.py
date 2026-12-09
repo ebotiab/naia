@@ -1,21 +1,23 @@
-"""The API's routes. The visor needs one: everything it shows comes from /api/overview."""
+"""The API's routes. The visor reads /api/overview for everything but a change's pictures (/api/shots)."""
 
 import secrets
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from .. import __version__
 from ..actions import ActionLog, Launched
 from ..approve import ActionProblem, Approved, approve_design
-from ..github import Runner, run_gh
+from ..github import GitHubProblem, Runner, run_gh
 from ..launch import SecretReader, launch_claude, read_keychain
 from ..observability import deployed_commit
 from ..overview import Overview, OverviewService
 from ..projects import Project, Repo
+from ..shots import ShotSet, ShotsProblem, ShotStore, Side
 from .guard import only_the_visor, require_owner
 
 router = APIRouter()
@@ -42,6 +44,12 @@ def get_action_log(request: Request) -> ActionLog:
     """The record of what NaIA did for the owner (actions.py)."""
     log: ActionLog = request.app.state.actions
     return log
+
+
+def get_shot_store(request: Request) -> ShotStore:
+    """The screenshots NaIA holds on this Mac (shots.py)."""
+    store: ShotStore = request.app.state.shots
+    return store
 
 
 def get_runner() -> Runner:
@@ -77,6 +85,10 @@ class Approval(BaseModel):
     pull: int = Field(gt=0)
     #: The commit the visor showed: the approval is for it and no other.
     head: str = Field(pattern=r"^[0-9a-f]{40}$")
+
+
+#: A commit, written in full: a set of screenshots belongs to one and to no other.
+Head = Annotated[str, Query(pattern=r"^[0-9a-f]{40}$")]
 
 
 @router.get("/healthz", tags=["system"])
@@ -160,3 +172,59 @@ async def launch(
         )
     except ActionProblem as problem:
         raise HTTPException(problem.status, problem.message) from problem
+
+
+@router.get("/shots", tags=["shots"], dependencies=[Depends(only_the_visor)])
+async def shots(
+    repo: Annotated[Repo, Query()],
+    head: Head,
+    service: Annotated[OverviewService, Depends(get_overview_service)],
+    store: Annotated[ShotStore, Depends(get_shot_store)],
+) -> ShotSet:
+    """The screens a commit of a pull request changed, from the screenshots its project took.
+
+    `state` is `none` when the project sent none for this commit. The first call for a commit
+    brings them from GitHub and can take a few seconds. 502 with one plain sentence in `detail`
+    when GitHub cannot be read or what the project sent cannot be used.
+    """
+    _project(service, repo)
+    try:
+        return await store.find(repo, head)
+    except ShotsProblem as problem:
+        raise HTTPException(502, problem.message) from problem
+    except GitHubProblem as problem:
+        raise HTTPException(502, str(problem)) from problem
+
+
+@router.get(
+    "/shots/image",
+    tags=["shots"],
+    dependencies=[Depends(only_the_visor)],
+    response_class=FileResponse,
+    responses={200: {"content": {"image/png": {}}, "description": "The picture."}},
+)
+async def shot_image(
+    repo: Annotated[Repo, Query()],
+    head: Head,
+    screen: Annotated[int, Query(ge=0)],
+    side: Side,
+    service: Annotated[OverviewService, Depends(get_overview_service)],
+    store: Annotated[ShotStore, Depends(get_shot_store)],
+) -> FileResponse:
+    """One picture of a set that `/api/shots` returned: a screen, before or after.
+
+    404 when NaIA does not hold it. The pictures show the owner's projects: only the visor's own
+    page may load them, and the browser is told so too.
+    """
+    _project(service, repo)
+    file = store.picture(repo, head, screen, side)
+    if file is None:
+        raise HTTPException(404, "NaIA does not hold this picture.")
+    return FileResponse(
+        file,
+        media_type="image/png",
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cross-Origin-Resource-Policy": "same-origin",
+        },
+    )

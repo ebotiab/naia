@@ -14,6 +14,7 @@ from ..actions import ActionLog
 from ..observability import configure_logfire, instrument_api
 from ..overview import OverviewService
 from ..settings import get_settings
+from ..shots import ShotStore
 from . import routes
 
 
@@ -53,6 +54,7 @@ def create_app() -> FastAPI:
     instrument_api(app)
     app.state.actions = ActionLog(settings.data_file)
     app.state.overview = OverviewService(settings.projects_file, log=app.state.actions)
+    app.state.shots = ShotStore(settings.shots_folder)
     # New at every start: what the visor must show to change anything (api/guard.py).
     app.state.owner_token = secrets.token_urlsafe(32)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)

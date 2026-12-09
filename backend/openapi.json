@@ -277,6 +277,197 @@
           }
         }
       }
+    },
+    "/api/shots": {
+      "get": {
+        "tags": [
+          "shots"
+        ],
+        "summary": "Shots",
+        "description": "The screens a commit of a pull request changed, from the screenshots its project took.\n\n`state` is `none` when the project sent none for this commit. The first call for a commit\nbrings them from GitHub and can take a few seconds. 502 with one plain sentence in `detail`\nwhen GitHub cannot be read or what the project sent cannot be used.",
+        "operationId": "shots_api_shots_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+              "title": "Repo"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$",
+              "title": "Head"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          },
+          {
+            "name": "sec-fetch-site",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sec-Fetch-Site"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShotSet"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shots/image": {
+      "get": {
+        "tags": [
+          "shots"
+        ],
+        "summary": "Shot Image",
+        "description": "One picture of a set that `/api/shots` returned: a screen, before or after.\n\n404 when NaIA does not hold it. The pictures show the owner's projects: only the visor's own\npage may load them, and the browser is told so too.",
+        "operationId": "shot_image_api_shots_image_get",
+        "parameters": [
+          {
+            "name": "repo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+              "title": "Repo"
+            }
+          },
+          {
+            "name": "head",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$",
+              "title": "Head"
+            }
+          },
+          {
+            "name": "screen",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "Screen"
+            }
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "before",
+                "after"
+              ],
+              "type": "string",
+              "title": "Side"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          },
+          {
+            "name": "sec-fetch-site",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sec-Fetch-Site"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/png": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -554,6 +745,39 @@
         ],
         "title": "ProjectView"
       },
+      "Screen": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "view": {
+            "type": "string",
+            "title": "View"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "changed",
+              "added",
+              "removed"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "view",
+          "status"
+        ],
+        "title": "Screen"
+      },
       "Session": {
         "properties": {
           "token": {
@@ -566,6 +790,37 @@
           "token"
         ],
         "title": "Session"
+      },
+      "ShotSet": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "none"
+            ],
+            "title": "State"
+          },
+          "screens": {
+            "items": {
+              "$ref": "#/components/schemas/Screen"
+            },
+            "type": "array",
+            "title": "Screens",
+            "default": []
+          },
+          "same": {
+            "type": "integer",
+            "title": "Same",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "ShotSet",
+        "description": "What changed on screen in one commit of a pull request.\n\n`none`: the project sent no screenshots of this commit. `ready` with no screens: it sent them\nand they show no difference."
       },
       "Task": {
         "properties": {

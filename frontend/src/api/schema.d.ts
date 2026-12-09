@@ -113,6 +113,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shots
+         * @description The screens a commit of a pull request changed, from the screenshots its project took.
+         *
+         *     `state` is `none` when the project sent none for this commit. The first call for a commit
+         *     brings them from GitHub and can take a few seconds. 502 with one plain sentence in `detail`
+         *     when GitHub cannot be read or what the project sent cannot be used.
+         */
+        get: operations["shots_api_shots_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shots/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shot Image
+         * @description One picture of a set that `/api/shots` returned: a screen, before or after.
+         *
+         *     404 when NaIA does not hold it. The pictures show the owner's projects: only the visor's own
+         *     page may load them, and the browser is told so too.
+         */
+        get: operations["shot_image_api_shots_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -222,10 +269,48 @@ export interface components {
             /** Tasks */
             tasks: components["schemas"]["Task"][];
         };
+        /** Screen */
+        Screen: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** View */
+            view: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "changed" | "added" | "removed";
+        };
         /** Session */
         Session: {
             /** Token */
             token: string;
+        };
+        /**
+         * ShotSet
+         * @description What changed on screen in one commit of a pull request.
+         *
+         *     `none`: the project sent no screenshots of this commit. `ready` with no screens: it sent them
+         *     and they show no difference.
+         */
+        ShotSet: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "none";
+            /**
+             * Screens
+             * @default []
+             */
+            screens: components["schemas"]["Screen"][];
+            /**
+             * Same
+             * @default 0
+             */
+            same: number;
         };
         /** Task */
         Task: {
@@ -430,6 +515,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Launched"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shots_api_shots_get: {
+        parameters: {
+            query: {
+                repo: string;
+                head: string;
+            };
+            header?: {
+                origin?: string | null;
+                "sec-fetch-site"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShotSet"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shot_image_api_shots_image_get: {
+        parameters: {
+            query: {
+                repo: string;
+                head: string;
+                screen: number;
+                side: "before" | "after";
+            };
+            header?: {
+                origin?: string | null;
+                "sec-fetch-site"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
                 };
             };
             /** @description Validation Error */

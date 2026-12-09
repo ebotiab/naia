@@ -239,6 +239,10 @@ class ShotStore:
         # What GitHub said a moment ago when there was nothing to keep on disk.
         self._recent: dict[tuple[str, str], tuple[datetime, ShotSet | ShotsProblem]] = {}
 
+    @property
+    def folder(self) -> Path:
+        return self._folder
+
     async def find(self, repo: str, head: str) -> ShotSet:
         """The screenshots of a commit. Raises GitHubProblem or ShotsProblem."""
         key = (repo, head)
