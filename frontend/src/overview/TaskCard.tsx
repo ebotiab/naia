@@ -1,5 +1,6 @@
 import { formatWhen } from '../lib/format'
 import { useText } from '../text/useText.ts'
+import { LaunchControl } from './LaunchControl'
 import type { Task } from './useOverview'
 
 /** A task on the board: its title, its project, who works on it, and when it last changed. */
@@ -33,6 +34,7 @@ export function TaskCard({ task }: { task: Task }) {
         )}
         <span className="ml-auto">{formatWhen(task.updated_at, language)}</span>
       </p>
+      {task.issue && <LaunchControl task={task} issue={task.issue.number} />}
     </li>
   )
 }

@@ -48,6 +48,15 @@ class Action(BaseModel):
     finished_at: datetime | None
 
 
+class Launched(BaseModel):
+    """A launch as the visor shows it on its task."""
+
+    at: datetime
+    #: The session's page on claude.ai, when the launch answered with one.
+    session_url: str | None
+    outcome: Outcome
+
+
 class ActionLog:
     """The file is opened for each call and created on the first: nothing is held open."""
 

@@ -92,3 +92,80 @@ test('an unknown project in the address shows every project', async ({ page }) =
   await expect(page.getByText('Add an endpoint')).toBeVisible()
   await expect(page.getByText('Faster meals screen')).toBeVisible()
 })
+
+const SESSION = { 'GET /api/session': { json: { token: 'this-start' } } }
+const SESSION_URL = 'https://claude.ai/code/session_01'
+/** The visor words a launch by the real clock: "2 min ago". */
+const twoMinutesAgo = () => new Date(Date.now() - 2 * 60_000 - 5_000).toISOString()
+
+test('a task that waits to be started is launched in Claude with one press', async ({ page }) => {
+  const ready = task({ id: 'r', state: 'ready', title: 'Document the thing', can_launch: true })
+  const launched = {
+    at: twoMinutesAgo(),
+    session_url: SESSION_URL,
+    outcome: 'done' as const,
+  }
+  let after = false
+  const api = await mockApi(page, {
+    ...SESSION,
+    'GET /api/overview': () => ({
+      json: overview([
+        project('naia-sandbox', [after ? { ...ready, can_launch: false, launched } : ready]),
+      ]),
+    }),
+    'POST /api/launch': () => {
+      after = true
+      return { json: launched }
+    },
+  })
+  await page.goto('/board')
+  const card = page.getByRole('listitem').filter({ hasText: 'Document the thing' })
+  await card.getByRole('button', { name: en.launch }).click()
+  await expect(card).toContainText(en.launchedWhen('2 min ago'))
+  await expect(card.getByRole('link', { name: en.openSession })).toHaveAttribute(
+    'href',
+    SESSION_URL,
+  )
+  await expect(card.getByRole('button', { name: en.launch })).toHaveCount(0)
+  expect(api.sent('POST /api/launch')).toEqual([{ repo: 'ebotiab/naia-sandbox', issue: 7 }])
+  const sent = api.requests.find((request) => request.key === 'POST /api/launch')
+  expect(sent?.headers['x-naia-token']).toBe('this-start')
+})
+
+test('a launch Claude did not take says why, and a project with no routine has no button', async ({
+  page,
+}) => {
+  const detail = 'Claude did not accept the launch (HTTP 401).'
+  const ready = task({ id: 'r', state: 'ready', title: 'Document the thing', can_launch: true })
+  const plain = task({ id: 'p', repo: 'ebotiab/enver', state: 'ready', title: 'No routine here' })
+  await mockApi(page, {
+    ...SESSION,
+    'GET /api/overview': {
+      json: overview([project('naia-sandbox', [ready]), project('enver', [plain])]),
+    },
+    'POST /api/launch': { status: 502, json: { detail } },
+  })
+  await page.goto('/board')
+  const card = page.getByRole('listitem').filter({ hasText: 'Document the thing' })
+  await card.getByRole('button', { name: en.launch }).click()
+  await expect(card.getByRole('alert')).toHaveText(detail)
+  const other = page.getByRole('listitem').filter({ hasText: 'No routine here' })
+  await expect(other.getByRole('button', { name: en.launch })).toHaveCount(0)
+})
+
+test('a launch NaIA lost track of says so instead of offering another', async ({ page }) => {
+  const lost = task({
+    id: 'r',
+    state: 'ready',
+    title: 'Document the thing',
+    launched: { at: twoMinutesAgo(), session_url: null, outcome: 'unknown' },
+  })
+  await mockApi(page, {
+    ...SESSION,
+    'GET /api/overview': { json: overview([project('naia-sandbox', [lost])]) },
+  })
+  await page.goto('/board')
+  const card = page.getByRole('listitem').filter({ hasText: 'Document the thing' })
+  await expect(card).toContainText(en.launchUnknown)
+  await expect(card.getByRole('button', { name: en.launch })).toHaveCount(0)
+})

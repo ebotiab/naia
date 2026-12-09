@@ -34,6 +34,18 @@ class Labels(BaseModel):
     queue: str = "queue"
 
 
+class ClaudeRoutine(BaseModel):
+    """Where the project's Claude routine is kept: a service name in the macOS Keychain.
+
+    Under that service, the account `routine-fire-url` holds the routine's address and
+    `routine-fire-token` its token (launch.py). The file names the entry; it never holds a secret.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    keychain: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
+
+
 class Project(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -44,6 +56,8 @@ class Project(BaseModel):
     #: The commit status that holds a visible change until the owner approves it.
     gate: str = "Design"
     labels: Labels = Labels()
+    #: The routine that starts a Claude cloud session on this repository; None: no launching.
+    claude: ClaudeRoutine | None = None
 
     @model_validator(mode="after")
     def name_from_repo(self) -> Self:

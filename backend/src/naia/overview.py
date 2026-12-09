@@ -13,8 +13,10 @@ from pathlib import Path
 import logfire
 from pydantic import BaseModel
 
+from .actions import ActionLog, Launched
 from .board import Task, derive_tasks
 from .github import GitHubProblem, Snapshot, fetch_snapshot
+from .launch import LAUNCH_WINDOW
 from .projects import Project, ProjectsProblem, load_projects
 
 
@@ -50,11 +52,13 @@ class OverviewService:
         fetch: Callable[[str], Awaitable[Snapshot]] = fetch_snapshot,
         ttl: timedelta = timedelta(seconds=30),
         clock: Callable[[], datetime] = _utc_now,
+        log: ActionLog | None = None,
     ) -> None:
         self.projects_file = projects_file.expanduser()
         self._fetch = fetch
         self._ttl = ttl
         self._clock = clock
+        self._log = log
         #: Per repository: when it was read, and what GitHub answered. Failed reads are not kept.
         self._kept: dict[str, tuple[datetime, Snapshot]] = {}
 
@@ -128,5 +132,27 @@ class OverviewService:
             url=url,
             problem=None,
             truncated=snapshot.truncated,
-            tasks=derive_tasks(project, snapshot, now),
+            tasks=[
+                self._with_launch(project, task, now)
+                for task in derive_tasks(project, snapshot, now)
+            ],
         )
+
+    def _with_launch(self, project: Project, task: Task, now: datetime) -> Task:
+        """The task with what only NaIA knows: whether it can be launched, and if it just was."""
+        if (
+            project.claude is None
+            or self._log is None
+            or task.state != "ready"
+            or task.issue is None
+        ):
+            return task
+        latest = self._log.latest("launch", project.repo, task.issue.number)
+        if latest is None or latest.outcome == "failed" or now - latest.started_at >= LAUNCH_WINDOW:
+            return task.model_copy(update={"can_launch": True})
+        launched = Launched(
+            at=latest.started_at,
+            session_url=latest.detail.get("session_url"),
+            outcome=latest.outcome,
+        )
+        return task.model_copy(update={"launched": launched})

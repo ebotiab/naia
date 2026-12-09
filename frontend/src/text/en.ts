@@ -78,6 +78,10 @@ export const en = {
   projects: 'Projects',
   allProjects: 'All projects',
   emptyColumn: 'Nothing here.',
+  launch: 'Launch in Claude',
+  launchedWhen: (when: string) => `Launched ${when}.`,
+  launchUnknown: 'NaIA cannot tell whether it started. Look at claude.ai/code.',
+  openSession: 'Open the session',
   issue: (number: number) => `Issue #${number}`,
   pull: (number: number) => `Pull request #${number}`,
 

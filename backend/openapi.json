@@ -163,6 +163,76 @@
           }
         }
       }
+    },
+    "/api/launch": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Launch",
+        "description": "Start a Claude cloud session on an approved issue that nobody took.\n\n409 when the task is not waiting to be started, was launched a moment ago, or the project has\nno routine; 502 when Claude refused or did not answer. `detail` is one plain sentence.",
+        "operationId": "launch_api_launch_post",
+        "parameters": [
+          {
+            "name": "x-naia-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Naia-Token"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Launch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Launched"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -276,6 +346,64 @@
           "commit"
         ],
         "title": "Health"
+      },
+      "Launch": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+            "title": "Repo"
+          },
+          "issue": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Issue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "issue"
+        ],
+        "title": "Launch"
+      },
+      "Launched": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "session_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Url"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "started",
+              "done",
+              "failed",
+              "unknown"
+            ],
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "session_url",
+          "outcome"
+        ],
+        "title": "Launched",
+        "description": "A launch as the visor shows it on its task."
       },
       "Link": {
         "properties": {
@@ -503,6 +631,21 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "can_launch": {
+            "type": "boolean",
+            "title": "Can Launch",
+            "default": false
+          },
+          "launched": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Launched"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

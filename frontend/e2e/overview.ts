@@ -24,6 +24,8 @@ export function task(fields: Partial<Task> & Pick<Task, 'state'>): Task {
     updated_at: '2026-12-09T12:00:00Z',
     head: null,
     automatic: false,
+    can_launch: false,
+    launched: null,
     ...fields,
   }
 }

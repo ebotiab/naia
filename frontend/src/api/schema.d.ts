@@ -90,6 +90,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/launch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Launch
+         * @description Start a Claude cloud session on an approved issue that nobody took.
+         *
+         *     409 when the task is not waiting to be started, was launched a moment ago, or the project has
+         *     no routine; 502 when Claude refused or did not answer. `detail` is one plain sentence.
+         */
+        post: operations["launch_api_launch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -137,6 +160,31 @@ export interface components {
             version: string;
             /** Commit */
             commit: string | null;
+        };
+        /** Launch */
+        Launch: {
+            /** Repo */
+            repo: string;
+            /** Issue */
+            issue: number;
+        };
+        /**
+         * Launched
+         * @description A launch as the visor shows it on its task.
+         */
+        Launched: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Session Url */
+            session_url: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "started" | "done" | "failed" | "unknown";
         };
         /** Link */
         Link: {
@@ -211,6 +259,12 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Can Launch
+             * @default false
+             */
+            can_launch: boolean;
+            launched?: components["schemas"]["Launched"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -328,6 +382,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Approved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_api_launch_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-naia-token"?: string;
+                origin?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Launch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Launched"];
                 };
             };
             /** @description Validation Error */

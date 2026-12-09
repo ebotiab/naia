@@ -20,6 +20,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from .actions import Launched
 from .github import Check, Issue, PullRequest, Snapshot
 from .projects import Project
 
@@ -63,6 +64,11 @@ class Task(BaseModel):
     #: The checks of the pull request's last commit; empty without one.
     checks: list[Check]
     updated_at: datetime
+    #: The two below are not GitHub's: the overview adds them from the project and NaIA's record.
+    #: Ready, in a project with a routine, and not launched a moment ago.
+    can_launch: bool = False
+    #: The latest launch of this issue, while it is recent.
+    launched: Launched | None = None
 
 
 def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Task]:

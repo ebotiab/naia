@@ -24,6 +24,23 @@ make dev       # the API on 127.0.0.1:8000 and the visor on http://localhost:517
 NaIA shows the repositories listed in `~/.naia/projects.toml`
 ([projects.example.toml](projects.example.toml) has the format). It reads GitHub through the
 `gh` CLI with your own login (`gh auth login`), and keeps no token.
+
+### Approve and launch
+
+- **Approve.** A visible change that waits for you has an "Approve and merge" button. NaIA
+  approves the exact commit the card shows and asks GitHub to merge it. The repository must
+  require a commit status named `Design` on `main` (the project's `gate`).
+- **Launch.** A task that is approved and that nobody took has a "Launch in Claude" button when
+  its project has a routine. Create the routine at claude.ai/code/routines with an API trigger,
+  then store its two values in your Keychain under a name of your choice and give that name to the
+  project (`[project.claude] keychain = "<name>"`):
+
+  ```sh
+  security add-generic-password -s <name> -a routine-fire-url -w '<the routine's address>'
+  security add-generic-password -s <name> -a routine-fire-token -w   # asks for the token: it stays out of your shell history
+  ```
+
+NaIA writes each approval and each launch in `~/.naia/naia.db`, before and after it happens.
 <!-- project:end -->
 
 - **API**: FastAPI on Python 3.14, traces in Logfire.

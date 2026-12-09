@@ -72,6 +72,10 @@ export const es: Text = {
   projects: 'Proyectos',
   allProjects: 'Todos los proyectos',
   emptyColumn: 'Nada por aquí.',
+  launch: 'Lanzar en Claude',
+  launchedWhen: (when: string) => `Lanzada ${when}.`,
+  launchUnknown: 'NaIA no sabe si llegó a empezar. Míralo en claude.ai/code.',
+  openSession: 'Abrir la sesión',
   issue: (number: number) => `Issue n.º ${number}`,
   pull: (number: number) => `Pull request n.º ${number}`,
 

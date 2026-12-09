@@ -5,6 +5,12 @@
 [[project]]
 repo = "ebotiab/naia-sandbox"
 
+# Optional: lets you launch a task of this project in a Claude cloud session from NaIA. `keychain`
+# is the name of an entry in your macOS Keychain that holds the project's routine (its address and
+# its token); the README says how to create both. This file never holds the token itself.
+[project.claude]
+keychain = "naia-spike"
+
 # A project with its own label names says which is which. Everything here is optional:
 # `name` is what NaIA calls the project, `gate` the commit status that holds a visible change
 # until you approve it (default "Design").

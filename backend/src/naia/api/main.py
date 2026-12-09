@@ -51,8 +51,8 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     instrument_api(app)
-    app.state.overview = OverviewService(settings.projects_file)
     app.state.actions = ActionLog(settings.data_file)
+    app.state.overview = OverviewService(settings.projects_file, log=app.state.actions)
     # New at every start: what the visor must show to change anything (api/guard.py).
     app.state.owner_token = secrets.token_urlsafe(32)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
