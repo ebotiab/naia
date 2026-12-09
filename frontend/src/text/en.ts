@@ -76,6 +76,30 @@ export const en = {
   checkStates: { success: 'passed', pending: 'waiting', failure: 'failed' },
   engines: { claude: 'Claude', codex: 'Codex' },
 
+  // A change's screenshots, before and after.
+  shotsChanged: (count: number) =>
+    count === 1 ? '1 screen changed.' : `${count} screens changed.`,
+  shotsSame: (count: number) =>
+    count === 1 ? '1 other screen looks the same.' : `${count} other screens look the same.`,
+  noShots: 'This project sent no screenshots of this change.',
+  shotsNoDifference: 'The screenshots show no difference.',
+  shotsProblem: 'The screenshots could not be loaded.',
+  seeScreen: (name: string, view: string) => `See before and after: ${name}, ${view}`,
+  moreScreens: (count: number) => `and ${count} more`,
+  screens: 'Screens',
+  screenStatus: { changed: 'Changed', added: 'New screen', removed: 'Removed screen' },
+  before: 'Before',
+  after: 'After',
+  beforeOf: (name: string, view: string) => `${name}, ${view}, before`,
+  afterOf: (name: string, view: string) => `${name}, ${view}, after`,
+  compareHow: 'How to compare',
+  sideBySide: 'Side by side',
+  oneAtATime: 'One at a time',
+  whichSide: 'Which one to show',
+  markChanges: 'Mark what changed',
+  marks: (count: number) => (count === 1 ? '1 area changed' : `${count} areas changed`),
+  close: 'Close',
+
   // Board.
   boardHeading: 'Board',
   states: {

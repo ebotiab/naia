@@ -1,4 +1,5 @@
 import { formatWhen } from '../lib/format'
+import { ShotStrip } from '../shots/ShotStrip'
 import { useText } from '../text/useText.ts'
 import { ApproveControl } from './ApproveControl'
 import type { Task } from './useOverview'
@@ -7,7 +8,7 @@ const dot = { success: 'bg-kelp', pending: 'bg-beacon', failure: 'bg-coral' }
 
 /**
  * One thing that waits for the owner, always in the same shape: which task, what happens in one
- * sentence, why it matters in another, and one way forward. The technical detail (who works on it,
+ * sentence, why it matters in another, what it looks like if it can be seen, and one way forward. The technical detail (who works on it,
  * the checks) stays folded under "Details".
  */
 export function DecisionCard({ task }: { task: Task }) {
@@ -21,6 +22,7 @@ export function DecisionCard({ task }: { task: Task }) {
     (task.reason === 'design' || task.reason === 'unmerged') && task.pull && task.head
       ? { pull: task.pull.number, head: task.head }
       : null
+  const approveLabel = task.reason === 'unmerged' ? text.mergeAgain : text.approve
 
   return (
     <article className="rounded-3xl border border-shoal bg-white p-6 sm:p-8 dark:border-trench dark:bg-reef">
@@ -32,15 +34,10 @@ export function DecisionCard({ task }: { task: Task }) {
       <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance">{task.title}</h2>
       <p className="mt-3 text-lg">{reason.what}</p>
       <p className="mt-1 text-tide dark:text-haze">{reason.why}</p>
+      {approvable && <ShotStrip task={task} {...approvable} approveLabel={approveLabel} />}
 
       <div className="mt-6 flex flex-wrap items-start gap-x-6 gap-y-4">
-        {approvable && (
-          <ApproveControl
-            task={task}
-            {...approvable}
-            label={task.reason === 'unmerged' ? text.mergeAgain : text.approve}
-          />
-        )}
+        {approvable && <ApproveControl task={task} {...approvable} label={approveLabel} />}
         {target && (
           <a
             href={target.url}

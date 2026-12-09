@@ -71,6 +71,29 @@ export const es: Text = {
   checkStates: { success: 'superada', pending: 'esperando', failure: 'fallida' },
   engines: { claude: 'Claude', codex: 'Codex' },
 
+  shotsChanged: (count: number) =>
+    count === 1 ? 'Cambió 1 pantalla.' : `Cambiaron ${count} pantallas.`,
+  shotsSame: (count: number) =>
+    count === 1 ? 'Otra pantalla se ve igual.' : `Otras ${count} pantallas se ven igual.`,
+  noShots: 'Este proyecto no envió capturas de este cambio.',
+  shotsNoDifference: 'Las capturas no muestran ninguna diferencia.',
+  shotsProblem: 'No se han podido cargar las capturas.',
+  seeScreen: (name: string, view: string) => `Ver antes y después: ${name}, ${view}`,
+  moreScreens: (count: number) => `y ${count} más`,
+  screens: 'Pantallas',
+  screenStatus: { changed: 'Cambió', added: 'Pantalla nueva', removed: 'Pantalla eliminada' },
+  before: 'Antes',
+  after: 'Después',
+  beforeOf: (name: string, view: string) => `${name}, ${view}, antes`,
+  afterOf: (name: string, view: string) => `${name}, ${view}, después`,
+  compareHow: 'Cómo comparar',
+  sideBySide: 'Lado a lado',
+  oneAtATime: 'De una en una',
+  whichSide: 'Cuál mostrar',
+  markChanges: 'Marcar lo que cambió',
+  marks: (count: number) => (count === 1 ? '1 zona cambió' : `${count} zonas cambiaron`),
+  close: 'Cerrar',
+
   boardHeading: 'Tablero',
   states: {
     idea: 'Idea',
