@@ -1,0 +1,19 @@
+# The projects NaIA shows. Copy to ~/.naia/projects.toml (or point NAIA_PROJECTS_FILE at your copy)
+# and list your own repositories. NaIA reads the file on every refresh: no restart needed.
+
+# A project generated from full-stack-blueprint needs only its repository.
+[[project]]
+repo = "ebotiab/naia-sandbox"
+
+# A project with its own label names says which is which. Everything here is optional:
+# `name` is what NaIA calls the project, `gate` the commit status that holds a visible change
+# until you approve it (default "Design").
+[[project]]
+repo = "ebotiab/enver"
+name = "enver"
+
+[project.labels]
+approved = "listo"                      # you said "go": agents may take the issue
+blocked = ["bloqueada", "aparcada"]     # the agent stopped and waits for you
+in_progress = ["en curso"]              # someone is working on it
+queue = "cola"                          # the pinned issue that orders the queue
