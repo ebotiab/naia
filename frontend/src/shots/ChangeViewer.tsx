@@ -224,7 +224,7 @@ export function ChangeViewer({
           )}
         </div>
 
-        <footer className={`border-t px-5 py-4 sm:px-6 ${line}`}>
+        <footer className={`flex border-t px-5 py-4 sm:px-6 ${line}`}>
           <ApproveControl task={task} pull={pull} head={head} label={approveLabel} />
         </footer>
       </div>

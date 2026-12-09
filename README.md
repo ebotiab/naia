@@ -41,6 +41,17 @@ NaIA shows the repositories listed in `~/.naia/projects.toml`
   ```
 
 NaIA writes each approval and each launch in `~/.naia/naia.db`, before and after it happens.
+
+### See a change before and after
+
+A visible change that waits for you shows a small picture of each screen it touched. Press one to
+compare the screen before and after, with what differs boxed, and approve from there.
+
+The project takes the pictures, in a workflow that runs on each pull request, and NaIA brings
+them from GitHub the first time you look (it keeps them in `~/.naia/shots` for two weeks).
+[docs/design-gate/](docs/design-gate/README.md) has the three files a project needs and what
+they agree on with NaIA. A project without them still works: its card says it sent no
+screenshots, and you open the change on GitHub.
 <!-- project:end -->
 
 - **API**: FastAPI on Python 3.14, traces in Logfire.

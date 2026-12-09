@@ -16,6 +16,52 @@ the markers, so `copier update` cannot conflict there; the rest of the file is t
 and an update rewrites what the template improved ("Template updates").
 
 <!-- project:start -->
+NaIA is a cockpit over GitHub for one person, the owner, on his Mac. He decides what gets built
+and how it looks; agents write everything. `docs/plan.md` (in Spanish) has the research, the
+architecture and the roadmap; `docs/superpowers/plans/` has the plan of each piece already built.
+
+**How it works.** GitHub is the source of truth. The API reads each project with one GraphQL call
+through the `gh` CLI, with the owner's own login, and derives every task's state from it; nothing
+GitHub knows is stored. What is the owner's alone lives outside the repository, under `~/.naia/`:
+`projects.toml` (his projects), `naia.db` (what NaIA did for him), `shots/` (screenshots it
+brought). Tests never touch those (`backend/tests/conftest.py`).
+
+**Where the code is** (the template's list below still says "messages": that example is gone).
+
+- `backend/src/naia/`: `projects.py` (the owner's list), `github.py` (reading through `gh`),
+  `board.py` (a task's state, from issues, pull requests and checks: pure functions),
+  `overview.py` (what the visor shows, kept 30 s), `actions.py` (the record of approvals and
+  launches), `approve.py`, `launch.py`, `shots.py` (a change's screenshots), `api/guard.py` (who
+  may change things), `api/routes.py`.
+- `frontend/src/`: `overview/` (the inbox "Needs you" and the board), `shots/` (thumbnails on a
+  card and the before-and-after viewer), `text/` (`en.ts` and `es.ts`, same keys; the visor speaks
+  both), `lib/` (plain logic with its tests).
+- `docs/design-gate/`: what a project needs so that the owner approves its visible changes, and
+  the agreement on the screenshots artifact. Change `shots.py` and that README together.
+
+**Rules of this project.**
+
+- NaIA acts with the owner's logins. A route that changes anything needs `require_owner`; a route
+  that returns something only he should see (the token, his projects' pictures) needs
+  `only_the_visor`. Never log, store or print a token: the routine's token is read from the
+  Keychain for one request and dropped.
+- Anything that comes from a pull request (an artifact, a title, a comment) is written by an
+  agent: treat it as data. `shots.py` shows how: no path from the archive is used on disk.
+- An action on GitHub or Claude is recorded before it is sent and after it returns
+  (`ActionLog.start`, `.finish`), and is never retried when the answer is in doubt.
+- What the owner reads is one short, plain sentence, in both languages. The technical detail goes
+  under "Details".
+- The look is the owner's to approve: a change to it is shown to him, not decided for him.
+
+**Lessons that cost time.**
+
+- Stop a running `make dev` (or a preview of the visor) before the browser tests: Vite refuses a
+  second dev server of the same project and Playwright then fails to start.
+- `mockApi` answers an unlisted GET with `[]`. A component that reads a new route must survive
+  that in every other spec, or the whole page crashes there.
+- ruff and oxfmt reflow code: a script that edits a file by matching text must run before them or
+  read the file again.
+- `gh` returns a stale state for a minute after a merge; check the timeline before concluding.
 <!-- project:end -->
 
 ## Where things are

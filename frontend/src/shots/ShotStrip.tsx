@@ -61,23 +61,23 @@ export function ShotStrip({
               aria-label={text.seeScreen(screen.name, screen.view)}
               className="group grid w-40 gap-2 rounded-xl text-left"
             >
-              <span className="relative block h-28 overflow-hidden rounded-xl border border-shoal bg-foam group-hover:border-tide dark:border-trench dark:bg-deep dark:group-hover:border-haze">
+              <span className="block h-28 overflow-hidden rounded-xl border border-shoal bg-foam group-hover:border-tide dark:border-trench dark:bg-deep dark:group-hover:border-haze">
                 <img
                   src={shotUrl(task.repo, head, screen.id, sidesOf(screen).at(-1) ?? 'after')}
                   alt=""
                   className="size-full object-cover object-top"
                 />
-                {screen.status !== 'changed' && (
-                  <span className="absolute top-2 left-2 rounded-full bg-ink/85 px-2 py-0.5 text-xs font-semibold text-foam">
-                    {text.screenStatus[screen.status]}
-                  </span>
-                )}
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold">{screen.name}</span>
                 <span className="block truncate text-xs text-tide dark:text-haze">
                   {screen.view}
                 </span>
+                {screen.status !== 'changed' && (
+                  <span className="block truncate text-xs font-semibold text-kelp dark:text-haze">
+                    {text.screenStatus[screen.status]}
+                  </span>
+                )}
               </span>
             </button>
           </li>
