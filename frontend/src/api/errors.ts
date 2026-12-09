@@ -1,0 +1,36 @@
+// What went wrong with a request. The typed client reports a failed request as the body of the
+// API's answer, without its HTTP status, so a screen could not tell a 404 from a 422. keepStatus
+// (a middleware of the client, src/api/client.ts) copies the status into that body; statusOf reads
+// it back and problem turns it into what the screen says.
+import { text } from '../text'
+
+/** The same answer, with its HTTP status inside the body when the request failed. */
+export async function keepStatus(response: Response): Promise<Response | undefined> {
+  if (response.ok) return undefined
+  const { status, statusText } = response
+  const raw = await response.clone().text()
+  let body: unknown
+  try {
+    body = JSON.parse(raw)
+  } catch {
+    body = raw
+  }
+  const fields = typeof body === 'object' && body !== null ? body : { detail: body }
+  return Response.json({ ...fields, status }, { status, statusText })
+}
+
+/** The HTTP status of a failed request; undefined when the API did not answer at all. */
+export function statusOf(error: unknown): number | undefined {
+  if (typeof error !== 'object' || error === null || !('status' in error)) return undefined
+  return typeof error.status === 'number' ? error.status : undefined
+}
+
+/**
+ * What to tell the user about a failed request: the words `says` gives for its status, or that
+ * the API is not responding.
+ *
+ *   {save.error && <p role="alert">{problem(save.error, { 409: text.nameTaken })}</p>}
+ */
+export function problem(error: unknown, says: Record<number, string> = {}): string {
+  return says[statusOf(error) ?? 0] ?? text.unavailable
+}
