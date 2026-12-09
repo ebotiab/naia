@@ -12,7 +12,7 @@
           "system"
         ],
         "summary": "Healthz",
-        "description": "Liveness check for the platform; it does not touch the database.",
+        "description": "Liveness check: it reads nothing.",
         "operationId": "healthz_api_healthz_get",
         "responses": {
           "200": {
@@ -28,88 +28,23 @@
         }
       }
     },
-    "/api/messages": {
+    "/api/overview": {
       "get": {
         "tags": [
-          "messages"
+          "overview"
         ],
-        "summary": "List Messages",
-        "description": "Messages from memory, newest first.",
-        "operationId": "list_messages_api_messages_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Message"
-                  },
-                  "type": "array",
-                  "title": "Response List Messages Api Messages Get"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "messages"
-        ],
-        "summary": "Create Message",
-        "description": "Add a message.",
-        "operationId": "create_message_api_messages_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewMessage"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Message"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/messages/{message_id}": {
-      "get": {
-        "tags": [
-          "messages"
-        ],
-        "summary": "Get Message",
-        "description": "One message; 404 when there is none with that id.",
-        "operationId": "get_message_api_messages__message_id__get",
+        "summary": "Overview",
+        "description": "Every project with its tasks, from GitHub. `refresh` skips the few seconds NaIA keeps an answer.\n\nIt answers 200 even when a project, or the list of projects, cannot be read: each carries its\nown `problem`, so the rest still shows.",
+        "operationId": "overview_api_overview_get",
         "parameters": [
           {
-            "name": "message_id",
-            "in": "path",
-            "required": true,
+            "name": "refresh",
+            "in": "query",
+            "required": false,
             "schema": {
-              "type": "integer",
-              "title": "Message Id"
+              "type": "boolean",
+              "default": false,
+              "title": "Refresh"
             }
           }
         ],
@@ -119,7 +54,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Message"
+                  "$ref": "#/components/schemas/Overview"
                 }
               }
             }
@@ -140,6 +75,30 @@
   },
   "components": {
     "schemas": {
+      "Check": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "success",
+              "pending",
+              "failure"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "state"
+        ],
+        "title": "Check",
+        "description": "One check run or commit status of a pull request's last commit."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -183,44 +142,221 @@
         ],
         "title": "Health"
       },
-      "Message": {
+      "Link": {
         "properties": {
-          "id": {
+          "number": {
             "type": "integer",
-            "title": "Id"
+            "title": "Number"
           },
-          "text": {
+          "url": {
             "type": "string",
-            "title": "Text"
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "url"
+        ],
+        "title": "Link"
+      },
+      "Overview": {
+        "properties": {
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectView"
+            },
+            "type": "array",
+            "title": "Projects"
           },
-          "created_at": {
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "projects_file": {
+            "type": "string",
+            "title": "Projects File"
+          },
+          "read_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Read At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "projects",
+          "problem",
+          "projects_file",
+          "read_at"
+        ],
+        "title": "Overview"
+      },
+      "ProjectView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            },
+            "type": "array",
+            "title": "Tasks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "repo",
+          "url",
+          "problem",
+          "truncated",
+          "tasks"
+        ],
+        "title": "ProjectView"
+      },
+      "Task": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "project": {
+            "type": "string",
+            "title": "Project"
+          },
+          "repo": {
+            "type": "string",
+            "title": "Repo"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "idea",
+              "ready",
+              "in_progress",
+              "checking",
+              "needs_you",
+              "done"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "design",
+                  "blocked",
+                  "stuck",
+                  "stalled"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "claude",
+                  "codex"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Link"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pull": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Link"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "text",
-          "created_at"
+          "project",
+          "repo",
+          "title",
+          "state",
+          "reason",
+          "engine",
+          "issue",
+          "pull",
+          "checks",
+          "updated_at"
         ],
-        "title": "Message"
-      },
-      "NewMessage": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 280,
-            "minLength": 1,
-            "title": "Text"
-          }
-        },
-        "type": "object",
-        "required": [
-          "text"
-        ],
-        "title": "NewMessage"
+        "title": "Task"
       },
       "ValidationError": {
         "properties": {

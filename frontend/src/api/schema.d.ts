@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Healthz
-         * @description Liveness check for the platform; it does not touch the database.
+         * @description Liveness check: it reads nothing.
          */
         get: operations["healthz_api_healthz_get"];
         put?: never;
@@ -24,7 +24,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/messages": {
+    "/api/overview": {
         parameters: {
             query?: never;
             header?: never;
@@ -32,34 +32,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List Messages
-         * @description Messages from memory, newest first.
+         * Overview
+         * @description Every project with its tasks, from GitHub. `refresh` skips the few seconds NaIA keeps an answer.
+         *
+         *     It answers 200 even when a project, or the list of projects, cannot be read: each carries its
+         *     own `problem`, so the rest still shows.
          */
-        get: operations["list_messages_api_messages_get"];
-        put?: never;
-        /**
-         * Create Message
-         * @description Add a message.
-         */
-        post: operations["create_message_api_messages_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/messages/{message_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Message
-         * @description One message; 404 when there is none with that id.
-         */
-        get: operations["get_message_api_messages__message_id__get"];
+        get: operations["overview_api_overview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -72,6 +51,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Check
+         * @description One check run or commit status of a pull request's last commit.
+         */
+        Check: {
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "success" | "pending" | "failure";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -86,22 +78,70 @@ export interface components {
             /** Commit */
             commit: string | null;
         };
-        /** Message */
-        Message: {
-            /** Id */
-            id: number;
-            /** Text */
-            text: string;
+        /** Link */
+        Link: {
+            /** Number */
+            number: number;
+            /** Url */
+            url: string;
+        };
+        /** Overview */
+        Overview: {
+            /** Projects */
+            projects: components["schemas"]["ProjectView"][];
+            /** Problem */
+            problem: string | null;
+            /** Projects File */
+            projects_file: string;
             /**
-             * Created At
+             * Read At
              * Format: date-time
              */
-            created_at: string;
+            read_at: string;
         };
-        /** NewMessage */
-        NewMessage: {
-            /** Text */
-            text: string;
+        /** ProjectView */
+        ProjectView: {
+            /** Name */
+            name: string;
+            /** Repo */
+            repo: string;
+            /** Url */
+            url: string;
+            /** Problem */
+            problem: string | null;
+            /** Truncated */
+            truncated: boolean;
+            /** Tasks */
+            tasks: components["schemas"]["Task"][];
+        };
+        /** Task */
+        Task: {
+            /** Id */
+            id: string;
+            /** Project */
+            project: string;
+            /** Repo */
+            repo: string;
+            /** Title */
+            title: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "idea" | "ready" | "in_progress" | "checking" | "needs_you" | "done";
+            /** Reason */
+            reason: ("design" | "blocked" | "stuck" | "stalled") | null;
+            /** Engine */
+            engine: ("claude" | "codex") | null;
+            issue: components["schemas"]["Link"] | null;
+            pull: components["schemas"]["Link"] | null;
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -145,9 +185,11 @@ export interface operations {
             };
         };
     };
-    list_messages_api_messages_get: {
+    overview_api_overview_get: {
         parameters: {
-            query?: never;
+            query?: {
+                refresh?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -160,62 +202,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Message"][];
-                };
-            };
-        };
-    };
-    create_message_api_messages_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewMessage"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Message"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_message_api_messages__message_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                message_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Message"];
+                    "application/json": components["schemas"]["Overview"];
                 };
             };
             /** @description Validation Error */

@@ -1,12 +1,13 @@
-"""Example routes. Replace /api/messages with your own; keep /api/healthz for the platform."""
+"""The API's routes. The visor needs one: everything it shows comes from /api/overview."""
 
-import datetime as dt
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel
 
 from .. import __version__
 from ..observability import deployed_commit
+from ..overview import Overview, OverviewService
 
 router = APIRouter()
 
@@ -17,46 +18,25 @@ class Health(BaseModel):
     commit: str | None
 
 
-class Message(BaseModel):
-    id: int
-    text: str
-    created_at: dt.datetime
-
-
-class NewMessage(BaseModel):
-    text: str = Field(min_length=1, max_length=280)
-
-
-#: This project has no database: the example keeps its messages here, until the process restarts.
-MESSAGES = [
-    Message(id=1, text="Hello from FastAPI", created_at=dt.datetime(2026, 1, 1, tzinfo=dt.UTC))
-]
+def get_overview_service(request: Request) -> OverviewService:
+    """The app's one OverviewService (api/main.py creates it); tests put their own in its place."""
+    service: OverviewService = request.app.state.overview
+    return service
 
 
 @router.get("/healthz", tags=["system"])
 async def healthz() -> Health:
-    """Liveness check for the platform; it does not touch the database."""
+    """Liveness check: it reads nothing."""
     return Health(status="ok", version=__version__, commit=deployed_commit())
 
 
-@router.get("/messages", tags=["messages"])
-async def list_messages() -> list[Message]:
-    """Messages from memory, newest first."""
-    return MESSAGES[::-1]
+@router.get("/overview", tags=["overview"])
+async def overview(
+    service: Annotated[OverviewService, Depends(get_overview_service)], refresh: bool = False
+) -> Overview:
+    """Every project with its tasks, from GitHub. `refresh` skips the few seconds NaIA keeps an answer.
 
-
-@router.post("/messages", status_code=201, tags=["messages"])
-async def create_message(new: NewMessage) -> Message:
-    """Add a message."""
-    message = Message(id=len(MESSAGES) + 1, text=new.text, created_at=dt.datetime.now(dt.UTC))
-    MESSAGES.append(message)
-    return message
-
-
-@router.get("/messages/{message_id}", tags=["messages"])
-async def get_message(message_id: int) -> Message:
-    """One message; 404 when there is none with that id."""
-    for message in MESSAGES:
-        if message.id == message_id:
-            return message
-    raise HTTPException(404, "No such message.")
+    It answers 200 even when a project, or the list of projects, cannot be read: each carries its
+    own `problem`, so the rest still shows.
+    """
+    return await service.overview(refresh=refresh)

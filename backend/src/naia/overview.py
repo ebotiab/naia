@@ -1,0 +1,98 @@
+"""Everything the visor shows, in one answer: each project's tasks, read from GitHub.
+
+A repository's snapshot is kept for a few seconds, so a visor that refreshes itself (or two tabs)
+does not ask GitHub every time. Tasks are derived on every request with the time of that request:
+a wait that just crossed a threshold shows at once, even from a kept snapshot.
+"""
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from pydantic import BaseModel
+
+from .board import Task, derive_tasks
+from .github import GitHubProblem, Snapshot, fetch_snapshot
+from .projects import Project, ProjectsProblem, load_projects
+
+
+class ProjectView(BaseModel):
+    name: str
+    repo: str
+    #: The repository's page on GitHub.
+    url: str
+    #: Why GitHub could not be read for this project, as one plain sentence; else None.
+    problem: str | None
+    #: The repository has more open issues or pull requests than NaIA reads: tasks are the latest.
+    truncated: bool
+    tasks: list[Task]
+
+
+class Overview(BaseModel):
+    projects: list[ProjectView]
+    #: Why the list of projects could not be used, as one plain sentence; else None.
+    problem: str | None
+    #: Where the list of projects lives, so the visor can say what to edit.
+    projects_file: str
+    read_at: datetime
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class OverviewService:
+    def __init__(
+        self,
+        projects_file: Path,
+        fetch: Callable[[str], Awaitable[Snapshot]] = fetch_snapshot,
+        ttl: timedelta = timedelta(seconds=30),
+        clock: Callable[[], datetime] = _utc_now,
+    ) -> None:
+        self.projects_file = projects_file.expanduser()
+        self._fetch = fetch
+        self._ttl = ttl
+        self._clock = clock
+        #: Per repository: when it was read, and what GitHub answered. Failed reads are not kept.
+        self._kept: dict[str, tuple[datetime, Snapshot]] = {}
+
+    async def overview(self, *, refresh: bool = False) -> Overview:
+        """Every project with its tasks. `refresh` asks GitHub again whatever is kept."""
+        now = self._clock()
+        try:
+            projects = load_projects(self.projects_file)
+            problem = None
+        except ProjectsProblem as error:
+            projects, problem = [], str(error)
+        views = await asyncio.gather(*(self._view(project, now, refresh) for project in projects))
+        return Overview(
+            projects=views, problem=problem, projects_file=str(self.projects_file), read_at=now
+        )
+
+    async def _view(self, project: Project, now: datetime, refresh: bool) -> ProjectView:
+        url = f"https://github.com/{project.repo}"
+        kept = self._kept.get(project.repo)
+        if kept is not None and not refresh and now - kept[0] < self._ttl:
+            snapshot = kept[1]
+        else:
+            try:
+                snapshot = await self._fetch(project.repo)
+            except GitHubProblem as error:
+                return ProjectView(
+                    name=project.name,
+                    repo=project.repo,
+                    url=url,
+                    problem=str(error),
+                    truncated=False,
+                    tasks=[],
+                )
+            self._kept[project.repo] = (now, snapshot)
+        return ProjectView(
+            name=project.name,
+            repo=project.repo,
+            url=url,
+            problem=None,
+            truncated=snapshot.truncated,
+            tasks=derive_tasks(project, snapshot, now),
+        )
