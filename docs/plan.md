@@ -1,0 +1,282 @@
+# NaIA — investigación y plan
+
+Fecha: 2026-12-09. Estado: plan aprobado el 2026-12-09. No se ha escrito código ni se ha ejecutado la fase 0.
+
+## Contexto
+
+Quieres una app personal para dirigir varios proyectos de vibe coding: tú decides qué se hace y el diseño; los agentes programan todo y te interrumpen lo mínimo. El trabajo debe seguir con el portátil suspendido, así que los agentes corren en sesiones cloud de Claude Code y de Codex. Desde NaIA ves proyectos y sesiones, mandas tareas, las paras y revisas resultados.
+
+Decisiones que ya has tomado (9 dic 2026):
+
+| Tema | Decisión |
+|---|---|
+| Facturación | Solo suscripciones (Claude Max + ChatGPT Pro). Sin APIs de pago por uso. |
+| Acceso | Solo en el Mac en la primera versión. |
+| Tu revisión | Apruebas solo los cambios visuales; el resto se fusiona en verde tras revisión automática. |
+| Primer proyecto | El propio repo de NaIA, junto a enver: NaIA se desarrolla desde NaIA en cuanto exista la cabina mínima. enver se conecta tal como está. |
+| Motores | Los dos implementan. Codex tiene más cupo semanal y hace el volumen; Claude hace lo exigente y la revisión. |
+| Tareas | Escribes lo que quieres en una frase; un agente redacta el issue (objetivo, restricciones, "hecho cuando") y tú lo apruebas. |
+| Aprobación de diseño | Con una GitHub App personal, para que un agente no pueda falsificarla. |
+| Idioma | Interfaz y documentación de usuario en inglés por defecto, con opción en español. Código y comentarios en inglés. |
+| GitHub Agent HQ | Descartado: exige otra suscripción y no usa tus cupos de Claude y ChatGPT. |
+| Proyectos a dirigir | NaIA, enver, Oniel y el artículo y biografía de tu abuelo (`abuelo-enrique`). |
+| Repos públicos | Aceptados por ahora: no se tratan como riesgo mientras tengan poco interés para terceros. |
+| Cómo te habla NaIA | Además de interrumpirte poco, lo que tengas que saber o decidir se presenta claro, breve, ameno y visual: nada de texto denso y técnico. Si el asunto es complejo, con un diagrama o una imagen. Decidir debe ser rápido y sencillo. |
+
+**Conclusión de la investigación.** Ninguno de los dos proveedores ofrece una API para listar, leer o parar sesiones cloud de suscripción, pero sí vías oficiales para crearlas y enviarles mensajes. Por eso NaIA no debe ser un "cliente de sesiones", sino una **cabina sobre GitHub**: GitHub es la fuente de verdad (issues, etiquetas, PRs, checks, despliegues) y los proveedores son motores que se lanzan y se dirigen con adaptadores finos.
+
+**Lo que dice tu propio historial.** En enver lanzar ya funciona (fusión 6–15 minutos tras abrir el PR, 36 despliegues sin fallo). El dolor está en el **retrabajo visual** (hasta 5 PRs de arreglo por función) y en la **visibilidad** entre repos. El MVP ataca eso primero.
+
+---
+
+## 1. Tu blueprint y enver: qué reutilizar y qué falta
+
+Analizado: `~/Documents/full-stack-blueprint` (v0.16.1, igual que GitHub) y `~/Documents/enver` (leído de `origin/main`; anclado a la plantilla v0.11.0, issue #85 abierto para actualizar).
+
+**Reutilizable tal cual** (rutas en `full-stack-blueprint/template/`):
+
+- **Contrato de autonomía** en `AGENTS.md.jinja`: cola con etiqueta `approved` (l. 130–133), "Decide; do not ask" y la lista cerrada de "Ask first" (l. 143–151), test antes que código (l. 152–155), "When to stop" tras tres intentos → `parked` (l. 158–162), niveles light/standard/demanding (l. 216–220), "Merge on green / Merging is deploying" (l. 244–251).
+- **Skills** en `.agents/skills/` (con `.claude/skills` como enlace): `take-the-next-issue` (pensada como prompt completo de una sesión desatendida), `ship-a-change` (secciones del PR y alternativa REST cuando `gh` no funciona en cloud), `write-an-issue`, `look-at-production`, `change-the-api`.
+- **Arranque cloud**: `.claude/settings.json` (hook `SessionStart`) + `scripts/cloud-setup.sh.jinja`. La versión de enver, que hace lo lento en segundo plano, es mejor.
+- **GitHub**: `scripts/github-setup.sh` (etiquetas y cola), `.github/ISSUE_TEMPLATE/task.yml` (Level / Why / What to do / Rules to keep / Done when / Out of scope).
+- **CI**: `.github/workflows/ci.yml.jinja` con los checks agregados `Backend` y `Frontend`, acciones fijadas por SHA y zizmor; `dependabot.yml.jinja` con espera de 7 días.
+- **De enver**: `.github/workflows/blocked.yml` y el job `notify` de `deploy.yml` (resuelven que GitHub no te avisa porque los agentes actúan con tu cuenta), `.codex/environments/environment.toml`, `docs/design.md`.
+
+**Lo que falta para "yo solo decido qué y el diseño"**:
+
+1. **Orquestador**: el blueprint lo excluye a propósito ("ships no orchestrator"). Es la razón de ser de NaIA.
+2. **Revisión automática obligatoria**: el "segundo par de ojos" es hoy una sesión manual. En enver hay cero reviews de GitHub.
+3. **Puerta de diseño**: no hay capturas en los PR ni forma de que apruebes lo visual antes de fusionar.
+4. **Reclamo de tareas fiable**: en cloud no se asigna el issue (`ship-a-change` l. 117) y el PR aparece mucho después; dos sesiones pueden coger la misma tarea.
+5. **Rutas de control sin vigilancia**: `what-changed.sh.jinja` (l. 36, 39) excluye `.claude/*` de ambos checks, así que un PR que cambie los hooks pasa sin comprobación.
+6. **Protección de `main` y auto-merge** son pasos manuales; los PR de Dependabot se quedan sin atender (enver #142, #143).
+7. **Estado legible por máquina**: las etiquetas difieren entre proyectos en significado, no solo en idioma (enver tiene `bloqueada` y `en curso`; el blueprint lo carga todo en `parked`).
+8. **Entorno Codex Cloud** en la plantilla, **avisos** en la plantilla (solo enver los tiene) y control de concurrencia global.
+
+**Lo que encaja mal para construir NaIA con el blueprint**: no hay opción "local, sin despliegue" (`api_deploy`), la base de datos es PostgreSQL o nada, no sirve el frontend compilado desde el mismo proceso, y la espera de 7 días en dependencias bloquea herramientas que cambian cada semana (las CLIs de los proveedores deben quedar fuera de los lockfiles).
+
+---
+
+## 2. Mejores prácticas a finales de 2026
+
+Las páginas de documentación de Claude Code y Codex no muestran fecha: se citan como "consultado 9 dic 2026".
+
+| Tema | Recomendación actual | Fuente |
+|---|---|---|
+| Instrucciones | Archivo corto (< 200 líneas): solo lo que el agente no puede descubrir del repo. `CLAUDE.md` con `@AGENTS.md`. Codex corta en `project_doc_max_bytes` (32 KiB por defecto). | [Claude Code best practices](https://code.claude.com/docs/en/best-practices) y [memory](https://code.claude.com/docs/en/memory) (consultado 9 dic 2026); [Codex AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md.md) (ídem); [OpenAI, Harness engineering](https://openai.com/index/harness-engineering/) (11 feb 2026) |
+| Skills | Todo procedimiento repetido va a una skill; las de efectos (deploy, release) solo las invoca la persona. En cloud solo cargan las del repo. | [Claude Code skills](https://code.claude.com/docs/en/skills) (consultado 9 dic 2026) |
+| Hooks | Lo que debe cumplirse siempre va en hooks y reglas de denegación, no en prosa. | [Hooks](https://code.claude.com/docs/en/hooks) (consultado 9 dic 2026); [Codex hooks](https://learn.chatgpt.com/docs/hooks.md) (ídem) |
+| Subagentes | Útiles para lectura en paralelo y para un revisor independiente; cuestan más tokens. | [Subagents in Claude Code](https://claude.com/blog/subagents-in-claude-code); [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents.md) (consultado 9 dic 2026) |
+| Specs y planes | Tarea = Objetivo / Restricciones / **Hecho cuando**. Spec ligera; no hay evidencia de que el spec pesado ayude (Thoughtworks lo mantiene en "Assess" y avisa de la "documentation sprawl"). | Claude Code y Codex best practices (consultado 9 dic 2026); [Thoughtworks Radar](https://www.thoughtworks.com/en-us/radar/techniques) vol. 35 (nov 2026) |
+| TDD y verificación | Dar al agente una comprobación pasa/falla y pedir evidencia (salida de comandos, capturas). Prohibir debilitar tests. Quien escribe no es quien juzga. | [Anthropic, Harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps) (24 mar 2026); [Simon Willison, Red/green TDD](https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/) (feb 2026) |
+| CI como red | `main` protegida sin excepciones y checks obligatorios. Anthropic pide aprobación humana final; OpenAI deja fusionar a los agentes con puertas mínimas. | Claude Code best practices; OpenAI Harness engineering (11 feb 2026) |
+| Revisión automática | Revisor que no escribió el código, idealmente de otro proveedor. La revisión humana es el cuello de botella: reservarla para lo de riesgo. | [Claude Code Review](https://claude.com/blog/code-review) (9 mar 2026); [Codex en GitHub](https://learn.chatgpt.com/docs/third-party/github.md) (consultado 9 dic 2026); Thoughtworks vol. 35 ("Risk-tiered human oversight") |
+| Paralelismo | Un checkout por sesión; 2–5 tareas independientes que no toquen los mismos ficheros. | Claude Code y Codex best practices |
+| Seguridad | Inyección por issues y comentarios (caso "Clinejection", 17 feb 2026): no dar herramientas de escritura a disparadores no fiables. Secretos como "network secrets", no variables de entorno. | [Post-mortem de Cline](https://cline.bot/blog/post-mortem-unauthorized-cline-cli-npm); [Simon Willison](https://simonwillison.net/2026/Mar/6/clinejection/) (6 mar 2026); [Cloud environments](https://code.claude.com/docs/en/cloud-environments) |
+
+Tu blueprint ya cumple la mayoría. Los huecos respecto a estas prácticas: revisor independiente obligatorio, evidencia visual y reglas críticas en hooks.
+
+---
+
+## 3. Control externo de las sesiones cloud
+
+Leyenda: **V** = verificado en documentación oficial o en la CLI instalada · **I** = inferido · **No** = no existe o no está documentado.
+
+### Claude Code cloud (claude.ai/code, suscripción)
+
+| Operación | Cómo | Estado |
+|---|---|---|
+| Crear | `POST https://api.anthropic.com/v1/claude_code/routines/{id}/fire` con token por rutina; devuelve `claude_code_session_id` y `claude_code_session_url`. La rutina (repo + entorno + prompt) se crea solo en la web. | **V** ([routines-fire](https://platform.claude.com/docs/en/api/claude-code/routines-fire), comprobado por mí) |
+| Crear sin NaIA | Rutina con disparador de GitHub (eventos de PR, issue, release) o de horario (mínimo 1 hora). | **V** ([routines](https://code.claude.com/docs/en/routines)) |
+| Crear (alternativa) | `claude --cloud "tarea"` desde la CLI con sesión iniciada | **V** (ayuda de tu CLI 2.1.332); salida JSON: **No** documentada |
+| Enviar mensaje | `claude -p "msg" --cloud <session-id> --output-format json` → `{ok, session_id, url}` | **V** ([claude-code-on-the-web](https://code.claude.com/docs/en/claude-code-on-the-web), comprobado por mí) |
+| Listar | Solo interactivo. `claude agents --json` lista solo sesiones **locales**. | **No** hay API |
+| Parar | Solo en la interfaz web (Stop / Archive) | **No** hay API |
+| Leer estado | Sin API. Los hooks del repo (`Notification`, `SessionEnd`, `Stop`; también de tipo `http`) sí se ejecutan en sesiones cloud de un solo repo. | Hooks: **V**. Que puedan escribir en GitHub o alcanzar una URL propia: **I** |
+| Leer resultado | Rama `claude/*`, PR y checks por la API de GitHub. Transcripción: sin API. | **I** / **No** |
+| Autenticación | Token por rutina para `/fire`; login de claude.ai en la CLI para mensajes (caduca a los 30 días). No acepta API keys. | **V** |
+| Límites | 30 disparos/hora por rutina, 100/hora por cuenta, sin clave de idempotencia. Rutinas en "research preview". Tope de concurrencia: existe, número no documentado. | **V** |
+| Portátil dormido | Sigue ejecutándose; cuenta contra tu plan, sin cargo por la VM. | **V** |
+
+Otras superficies: **Remote Control** no sirve (necesita tu equipo encendido, **V**). **Agent SDK / `claude -p`** dan control total pero corren en tu máquina. **Claude Managed Agents** tiene API completa pero se factura por API: descartado. **Auto-fix** hace que una sesión cloud vigile su PR y reaccione a fallos de CI y comentarios de revisión (**V**). **Claude Code Review** gestionado es solo Team/Enterprise (**V**).
+
+### Codex Cloud (ChatGPT, suscripción)
+
+| Operación | Cómo | Estado |
+|---|---|---|
+| Crear | `codex exec --cloud --env <ENV_ID> --json "prompt"` (CLI 0.175.0, publicada hoy) | **V** ([notas de la versión](https://github.com/openai/codex/releases/tag/rust-v0.175.0), comprobado por mí) |
+| Enviar mensaje | `codex exec --cloud resume <THREAD_UUID> "msg"` | **V** (PR #65586) |
+| Listar | Solo interactivo (`codex agents`). | **No** en la CLI nueva |
+| Parar | SIGINT mientras el proceso está conectado | **I** (leído en el código) |
+| Leer estado | Eventos JSONL solo mientras se está conectado. Sale con error si la tarea pide aprobación o respuesta. | **V** |
+| Leer resultado | Mensaje final; diff y PR por GitHub. Que el agente abra el PR por sí mismo en el Cloud nuevo: sin confirmar. | **V** / **I** |
+| Revisar PRs | `@codex review` y revisión automática en GitHub, incluida en el plan. | **V** ([Codex en GitHub](https://learn.chatgpt.com/docs/third-party/github.md)) |
+| Autenticación | Login de ChatGPT en `~/.codex/auth.json` (se renueva solo); una máquina por fichero. No hay API pública ni webhooks. | **V** |
+| Portátil dormido | Sigue ejecutándose; cuenta contra tu plan. | **V** |
+
+**Aviso importante**: tu Mac tiene `codex-cli 0.165.0`, donde aún existen `codex cloud exec | list --json | status | diff` (comprobado en la ayuda). La 0.175.0 de hoy **elimina** esos comandos. Codex Cloud se ha reconstruido y lo antiguo pasa a "Legacy". El adaptador de Codex es la pieza más inestable del plan.
+
+### Lo que hoy no se puede hacer por vías oficiales
+
+1. Listar sesiones cloud o leer su estado o transcripción por API (ninguno de los dos).
+2. Parar una sesión cloud por programa (Claude: nunca; Codex: solo si sigues conectado).
+3. Recibir webhooks de "terminó" o "necesita respuesta".
+4. Crear rutinas de Claude o entornos de Codex por API (alta manual por proyecto).
+5. Un token duradero para dirigir sesiones de Claude (re-login cada 30 días).
+6. Lanzar Codex Cloud sin una máquina con la CLI abierta (no tiene disparadores propios).
+
+Las vías no oficiales (endpoints internos de claude.ai o chatgpt.com, automatizar el navegador) chocan con los términos de uso y cambian sin aviso: **no se usan**.
+
+---
+
+## 4. Herramientas existentes
+
+| Herramienta | Qué hace | Por qué no basta |
+|---|---|---|
+| App de escritorio de Claude y app de Codex | Ya gestionan bien sus propias sesiones cloud (lista, transcripción, parar, PRs). | Cada una solo ve las suyas; no hay vista por proyecto entre proveedores. **NaIA enlaza a ellas, no las rehace.** |
+| [GitHub Agent HQ](https://github.blog/changelog/2026-02-04-claude-and-codex-are-now-available-in-public-preview-on-github/) (4 feb 2026) | Asignar issues a Claude, Codex o Copilot y seguirlos desde GitHub. | Requiere Copilot Pro+ y factura por Copilot, no usa tus suscripciones. Es lo más parecido a tu visión. |
+| [Linear + Codex](https://learn.chatgpt.com/docs/third-party/linear) y Linear coding sessions | Asignar un issue a Codex lanza una tarea cloud con tu plan. | Claude en Linear se factura por créditos de Linear; añade otra herramienta de tareas. |
+| Conductor, Vibe Kanban, Nimbalyst, Happy, Claude-Code-Agent-Monitor | Orquestan o controlan CLIs **locales**. | Necesitan tu equipo encendido. (Fuentes secundarias; el estado de Conductor y Vibe Kanban es confuso a nov 2026.) |
+| OpenHands, background-agents (OpenInspect), ProPR | Agentes en segundo plano autoalojados. | Infraestructura propia y pago por API. |
+
+No he encontrado ninguna herramienta que dirija a la vez las sesiones cloud de **suscripción** de ambos proveedores. El hueco es real pero estrecho: vista entre repos y proveedores, puerta de diseño y bandeja de "necesita tu atención".
+
+---
+
+## Arquitectura recomendada
+
+**App web local en tu Mac, con GitHub como fuente de verdad, la cola avanzando en la nube y adaptadores finos por proveedor.**
+
+```
+┌─ Tu Mac ───────────────────────────────────────────────┐
+│ NaIA (FastAPI + React, solo 127.0.0.1)                 │
+│  ├─ Lector de GitHub (gh) → tablero y bandeja          │
+│  ├─ Revisión de diseño: capturas antes / después       │
+│  ├─ Adaptador Claude: /fire · claude -p --cloud        │
+│  └─ SQLite (sesiones y registro de acciones) · Keychain│
+└──────────────┬──────────────────────┬──────────────────┘
+               │ lanzar / mensaje     │ leer / aprobar / fusionar
+        ┌──────▼──────┐        ┌──────▼──────────────────┐
+        │ Claude cloud│◀───────│ GitHub (por proyecto)   │
+        │ (rutinas)   │ evento │ issues · PRs · checks   │
+        │ Codex revisa│───────▶│ capturas · despliegues  │
+        └─────────────┘  PRs   └─────────────────────────┘
+```
+
+1. **GitHub es la fuente de verdad.** Tarea = issue con el formulario del blueprint. NaIA deriva el tablero solo de GitHub (una consulta por repo cada 30 s), así que al abrir el portátil se pone al día sin haber perdido nada. La base local guarda únicamente lo que no se puede reconstruir: sesiones lanzadas y registro de acciones.
+2. **La cola avanza sin tu Mac, con los dos motores.** Una tarea ya lanzada sigue en la nube en ambos proveedores. Lo que un portátil dormido no puede hacer es *lanzar la siguiente*. Claude lo resuelve con rutinas (disparador de GitHub o de horario, prompt = skill `take-the-next-issue`). Codex no tiene disparadores propios, así que hay tres vías, por este orden:
+   - **Lote**: lanzar varias tareas de Codex desde NaIA antes de cerrar el portátil.
+   - **Despachador**: la rutina de Claude asigna tareas a Codex con un comentario `@codex` en el issue. Está por comprobar y depende del Codex Cloud "Legacy".
+   - **Host siempre encendido**, si las dos anteriores no bastan.
+
+   **Reparto por nivel**: Codex hace el volumen (`light`, `standard`); Claude hace lo `demanding`, lo sensible al diseño y la revisión. NaIA propone motor, modelo y esfuerzo según el nivel y tú puedes cambiarlo. NaIA es la cabina, no el despachador.
+3. **Estados unificados**, derivados de GitHub:
+
+   | Estado | Se deriva de |
+   |---|---|
+   | Idea | Issue abierto sin `approved` |
+   | Lista | `approved`, sin reclamo ni PR |
+   | En curso | Reclamo o rama, sin PR. Marca "parada" si no hay actividad en un tiempo según el nivel |
+   | Comprobando | PR abierto con CI o revisión pendientes |
+   | **Te necesita** | Etiqueta de bloqueo, diseño pendiente con lo demás en verde, sesión parada o despliegue fallido |
+   | Publicando | PR fusionado, despliegue aún sin confirmar |
+   | Hecha | Issue cerrado y despliegue correcto |
+
+4. **Puerta de diseño en dos pasos.** Un filtro de rutas decide si se generan capturas; la **diferencia de píxeles** decide si te necesita (así un PR de Dependabot o una refactorización no te interrumpen). El check `Design` es un estado sobre el commit exacto, evaluado por un workflow que usa la definición de `main` y no la del PR. Comprobado el 9 dic 2026 en `naia-sandbox`: funciona con el disparador `workflow_run` (cuando arranca la CI); el previsto inicialmente, `pull_request_target`, está bloqueado por GitHub en repos públicos desde el 2 dic 2026. Tú apruebas en NaIA viendo antes / después; NaIA marca el estado y fusiona. Si el agente empuja otro commit, la aprobación caduca.
+5. **Capturas deterministas.** Sobre los tests e2e con API simulada que ya tiene el blueprint (`e2e/api.ts.jinja`), con reloj congelado y sin animaciones. CI renderiza `main` y el PR en la misma máquina (sin imágenes guardadas en el repo), en escritorio, móvil, WebKit iPhone y modo oscuro: varias rondas de enver fueron defectos solo de iOS.
+6. **Las sesiones con puerta terminan antes.** Un PR visual acaba la sesión en "CI verde, esperando diseño" en vez de quedarse sondeando horas. `write-an-issue` separa la parte de API (se fusiona en verde) de la parte visual (espera tu OK), para que un PR en espera no bloquee la cola.
+7. **Revisión cruzada obligatoria.** Cada PR lo revisa el motor contrario: Codex revisa los de Claude (revisión automática incluida en tu plan) y una rutina revisora de Claude revisa los de Codex. `Review` es un check obligatorio ligado al commit: máximo dos rondas con auto-fix y después pasa a "Te necesita". Las rutas de control (`.claude/`, `.github/`, `AGENTS.md`, `.agents/`) exigen tu aprobación igual que lo visual.
+8. **Lanzar una sola vez.** `/fire` no es idempotente: NaIA anota la intención con un código único antes de disparar, nunca reintenta un resultado dudoso, y la sesión reclama el issue con un comentario que lleva ese código y su identificador. Si hay un reclamo anterior, cede. Así también se adoptan las sesiones lanzadas desde las apps oficiales (por prefijo de rama `claude/` o `codex/` y `Closes #N`).
+9. **Cada cosa que te llega es una tarjeta de decisión.** Todo lo que aparece en "Te necesita" tiene la misma forma: qué pasa en una frase, por qué importa, las opciones con la recomendada marcada, y un botón por opción. Lleva una imagen cuando ayuda: el antes y el después en un cambio visual, un diagrama en algo complejo. Los agentes no te escriben en bruto: una skill (`ask-the-owner`) les obliga a preguntar en ese formato, y NaIA reescribe en lenguaje llano lo que llegue técnico. El detalle técnico queda a un clic, nunca delante.
+10. **Adaptadores mínimos**: capacidades, salud (versión, sesión iniciada, caducidad), lanzar, enviar, parar y URL. "Parar" es mejor esfuerzo: mensaje de parada y enlace a la app oficial. Transcripción y diff en vivo se ven en claude.ai o ChatGPT.
+11. **NaIA se construye con tu blueprint** (FastAPI + React), con tres desviaciones: SQLite, sin destino de despliegue y sin cuentas. La desarrollan agentes cloud en Linux: los adaptadores se prueban en CI contra CLIs simuladas con respuestas grabadas; `make smoke` real solo en tu Mac. Como ejecuta código escrito por agentes con tus credenciales, **actualizarla es una acción tuya explícita**, escucha solo en 127.0.0.1 y valida origen y token.
+
+**Alternativas descartadas**
+
+| Alternativa | Por qué no |
+|---|---|
+| App nativa (SwiftUI) | Los agentes cloud corren en Linux: no pueden compilarla ni probarla. Se puede envolver la web más adelante (barra de menús). |
+| Web desplegada desde el inicio | Enviar mensajes a Claude y lanzar Codex exige CLIs con tu login: habría que guardar credenciales de suscripción en un servidor. Fase posterior. |
+| APIs de pago (Managed Agents, Agents API) | Control completo, pero fuera de tu decisión. Quedan como salida si las vías de suscripción se cierran. |
+| Base de datos propia como fuente de verdad | Duplicaría GitHub y se desincronizaría con cada sesión lanzada desde las apps oficiales. |
+| Puerta de diseño en el despliegue (GitHub Environments) | Un cambio visual pendiente bloquearía todos los despliegues posteriores, y rechazarlo exigiría revertir. |
+| Revisor Claude en GitHub Actions con token de suscripción | Pone una credencial tuya como secreto del repo, expuesta a workflows editados en un PR. Mejor una rutina revisora. |
+
+---
+
+## Riesgos principales
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Sin API de estado ni de parada | NaIA no sabe con certeza si una sesión sigue viva; "parar" no es garantizable. | Marca "parada" por inactividad; hooks `Notification` y `SessionEnd` que etiquetan el issue; enlace a la app oficial. |
+| Los agentes actúan con tu identidad de GitHub | El propio agente podría marcar `Design` como aprobado. | Comprobado el 9 dic 2026: una sesión cloud de Claude **no puede** marcar `Design`, ni fusionar con la puerta pendiente, ni quitar la protección (se lo impide el proxy de GitHub de la sesión y la protección de rama). Sí puede poner etiquetas, así que la puerta nunca debe basarse en etiquetas. Sigue pendiente Codex, y la GitHub App de la fase 2 se mantiene porque la barrera actual depende de una política de Anthropic. |
+| Rutinas de Claude en "research preview" | `/fire` y los disparadores pueden cambiar o limitarse. | Alternativa `claude --cloud`; adaptador aislado con pruebas de contrato. |
+| CLI de Codex en plena reescritura | El adaptador puede romperse con cada versión; cerrar la tapa podría cancelar tareas. | El adaptador de Codex se valida en la fase 0 antes de depender de él, con versión fijada e instalación aparte. Si falla, Codex queda como revisor hasta que su CLI se estabilice. |
+| Codex no puede *iniciar* tareas con el Mac dormido | Su cupo, mayor que el de Claude, se desaprovecha por la noche. | Lanzar en lote antes de cerrar; comprobar el despachador por `@codex`; si no basta, adelantar el host siempre encendido. |
+| La revisión llega después de la fusión | Hoy enver fusiona en 6–15 minutos; un comentario tardío no frena nada. | `Review` como check obligatorio ligado al commit. |
+| Inyección de instrucciones por issues, comentarios o el payload de `/fire` | Un texto malicioso podría dirigir al agente. | Payload mínimo (`issue=N launch=código`), repos privados, rutas de control con aprobación tuya. |
+| Los repos `naia` y `enver` son públicos (comprobado el 9 dic 2026) | Cualquiera puede comentar en un issue o PR, y esos comentarios llegan a los agentes (auto-fix, `@codex`, rutinas con disparador de GitHub). | Aceptado por ti el 9 dic 2026 mientras los repos tengan poco interés para terceros. Se revisa si eso cambia. |
+| Tu plan de GitHub no protege ramas en repos privados (comprobado el 9 dic 2026: HTTP 403 en `naia-sandbox`) | Sin protección de rama no hay puerta de diseño ni checks obligatorios. | Los proyectos se mantienen públicos, que ya aceptaste. Queda abierto `abuelo-enrique`: hoy no tiene repo en GitHub y, si debe ser privado, no tendría protección de rama sin GitHub Pro. |
+| NaIA ejecuta código de agentes con tus credenciales | Una fusión automática maliciosa llegaría a tu máquina. | Actualización manual mostrando los commits; solo 127.0.0.1; token por instalación. |
+| Re-login de Claude cada 30 días; alta manual de rutinas | Fricción periódica. | Aviso de caducidad en NaIA; asistente de alta por proyecto. |
+| Deriva de plantilla (enver va 5 versiones por detrás) | Cada proyecto se comporta distinto. | `.naia.yml` por repo (mapa de etiquetas, rutas visuales, comando de capturas) y un "doctor" que degrada funciones en vez de exigir actualizar. |
+| Las capturas no ven defectos de comportamiento | Parte del retrabajo de enver era funcional (#146, #151). | Lo cubre la revisión cruzada; previews con datos de demo en una fase posterior. |
+
+---
+
+## MVP y hoja de ruta
+
+**MVP (sobre el propio repo de NaIA y sobre enver)**: tu bandeja "Te necesita" con revisión antes / después, un tablero de lectura y un botón para lanzar una tarea en Claude o en Codex. Desde ese momento, NaIA se sigue construyendo desde NaIA.
+
+Hasta que exista esa cabina mínima, las sesiones que la construyen se lanzan a mano desde las apps oficiales; el repo de NaIA nace ya con su cola de issues para que el cambio sea inmediato.
+
+| Fase | Entrega | Hecho cuando |
+|---|---|---|
+| **0. Comprobación** (scripts desechables, sin app) | Verificar cada primitiva con tus cuentas reales y grabar las respuestas. | Hay un sí/no por primitiva y respuestas grabadas para las pruebas. |
+| **1. Cabina mínima** | Repo de NaIA generado del blueprint, con su cola de issues, dado de alta como primer proyecto junto a enver. Job de capturas y check `Design` en ambos. En NaIA: bandeja "Te necesita" con antes / después (aprobar = estado + fusión), tablero de lectura y botón de lanzar en Claude o en Codex con motor, modelo y esfuerzo propuestos según el nivel. Revisión cruzada automática. Interfaz en inglés con opción en español. | La siguiente tarea de NaIA la lanzas desde NaIA; cierras el portátil y al abrirlo la ves fusionada. Un PR visual no se fusiona hasta tu OK. |
+| **2. Robustez** | "Frase → issue" redactado por un agente; GitHub App para un `Design` infalsificable; `Review` obligatorio; reclamo con código; hooks de bloqueo; enviar mensaje y parar; rutina que hace avanzar la cola y despacha a Codex con el Mac dormido. | Dos lanzamientos del mismo issue no producen dos PRs; una sesión muerta aparece en "Te necesita". |
+| **3. Varios proyectos** | Versión del blueprint "lista para NaIA"; `.naia.yml`; doctor y alta de proyectos; rutina para Dependabot. Alta de Oniel (repo `Oniel`, ya con `AGENTS.md` y CI) y de `abuelo-enrique`. Este último no es una app y hoy solo existe en tu Mac: NaIA debe admitir proyectos sin frontend ni CI de la plantilla, donde lo que revisas es texto y no capturas, y necesita un repo en GitHub para que las sesiones cloud puedan trabajar en él. | Un proyecto nuevo queda operativo desde NaIA en menos de 15 minutos. |
+| **4. Siempre encendido** | El mismo proceso en un host siempre activo; estado en vivo; acceso desde el móvil. | Respondes a un bloqueo desde el móvil sin abrir el portátil. |
+
+### Primeros pasos concretos (fase 0, en este orden)
+
+Cada paso: qué se ejecuta → qué cuenta como éxito → alternativa si falla.
+
+1. **Poderes del token de sesión.** Desde una sesión cloud de Claude: etiquetar, publicar un estado, fusionar con un check pendiente. → Etiqueta y estado funcionan; la fusión se rechaza. → Ir directamente a la GitHub App.
+2. **`/fire`.** Disparar dos veces `issue=1 launch=abc`. → Dos sesiones, y el código aparece en un comentario de reclamo en 3 minutos. → `claude --cloud`.
+3. **Mecánica de la puerta.** Workflow de estado + protección de rama + auto-merge. → Solo se fusiona tras el estado de NaIA. → Check de la GitHub App.
+4. **Capturas.** Ejecutar dos veces sobre el mismo commit de enver. → Cero diferencias, menos de 6 minutos, descargables por API. → Menos dispositivos; corregir el no determinismo.
+5. **Mensaje tras una espera larga.** `claude -p --cloud <id>` a las 12 h, a las 48 h y sobre una sesión terminada. → Actúa o devuelve un error claro. → Sesión nueva "continúa el PR #n".
+6. **Hooks.** `Notification` y `SessionEnd` etiquetando el issue. → La marca aparece. → Solo temporizador de inactividad.
+7. **Disparador de GitHub con el Mac apagado.** → Arranca una sesión al cerrarse un PR. → Disparador por horario.
+8. **Auto-fix.** Comentarios en el PR desde un bot y desde tu cuenta. → Corrección empujada en 10 minutos. → Mensaje por CLI.
+9. **Codex 0.175 en instalación aparte.** Capturar el JSONL; probar desconexión, suspensión y SIGINT; pedirle que abra un PR. → La tarea sobrevive y aparece un PR desde `codex/*`. → Codex solo como revisor.
+10. **Revisión de Codex.** Latencia e identidad del bot. → Menos de 10 minutos y detectable por programa. → Rutina revisora de Claude.
+
+11. **Despachar a Codex con el Mac dormido.** Una sesión cloud de Claude comenta `@codex haz el issue #N` con tu cuenta. → Arranca una tarea de Codex y aparece un PR desde `codex/*`. → Lanzar en lote desde NaIA; si no basta, host siempre encendido.
+12. **Motor, modelo y esfuerzo por lanzamiento.** Probar si `/fire`, `claude --cloud` y `codex exec --cloud` aceptan elegir modelo y esfuerzo en cada lanzamiento. → Se respetan. → Una rutina o entorno por nivel.
+
+Las comprobaciones 9, 11 y 12 pasan a ser prioritarias: de ellas depende que Codex implemente desde la fase 1.
+
+---
+
+## Verificación
+
+- **Fase 0**: cada primitiva queda registrada con el comando, la salida real y el veredicto.
+- **Adaptadores**: pruebas de contrato en CI contra CLIs simuladas con las respuestas grabadas; `make smoke` en tu Mac contra las cuentas reales.
+- **Tablero y bandeja**: pruebas con respuestas grabadas de la API de GitHub de enver; Playwright sobre la interfaz.
+- **Puerta de diseño**: un PR de prueba que cambia un color debe quedar en "Te necesita"; uno que solo toca el backend debe fusionarse solo.
+- **Extremo a extremo**: la condición "Hecho cuando" de cada fase, ejecutada sobre enver.
+
+---
+
+## Preguntas que quedan para ti
+
+Respondidas el 2026-12-09; las respuestas están en la tabla de decisiones del principio. Se conservan aquí como registro.
+
+1. **¿Empezamos por enver tal como está** (plantilla v0.11.0, etiquetas en español, con `.naia.yml`), o lo actualizas antes a la plantilla actual (issue #85)? Recomiendo lo primero.
+2. **¿Quién redacta los issues?** Propongo que escribas una frase y un agente la convierta en issue con el formulario, que tú apruebas. La alternativa es que rellenes el formulario.
+3. **¿Aceptas que al principio Claude implemente y Codex solo revise?** Es lo que permiten hoy las vías oficiales con el Mac dormido.
+4. **¿Te parece bien crear una GitHub App personal** (unos 10 minutos, fase 2) para que tu aprobación de diseño no la pueda falsificar un agente?
+5. **¿Pruebas GitHub Agent HQ antes de construir?** Exige Copilot Pro+ durante la prueba.
+6. **¿Idioma de la interfaz de NaIA?** Supongo español.

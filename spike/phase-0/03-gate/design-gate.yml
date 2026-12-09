@@ -1,0 +1,59 @@
+# Check 3: the design gate.
+#
+# Copy this file to .github/workflows/design-gate.yml on the sandbox's main branch.
+#
+# It runs when the CI workflow starts for a pull request. GitHub always takes a
+# `workflow_run` workflow from the default branch, so a pull request cannot edit its
+# own gate. It checks out no code and downloads no artifact.
+#
+# The first version used `pull_request_target`. Since 2 December 2026 GitHub blocks that
+# trigger on public repositories unless the owner opts out of the protection.
+#
+# Spike version: it decides by changed paths only. The real gate will also compare
+# screenshots, so that a refactor with no visual change does not wait for the owner.
+
+name: Design gate
+
+on:
+  # The audit flags this trigger because some uses run a pull request's code or trust its
+  # artifacts with write access. This workflow does neither: it only lists file names.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI]
+    types: [requested]
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  gate:
+    name: Decide
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set the Design status on the head commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          # A pull request from a fork arrives without a number. It gets no status,
+          # so it stays blocked.
+          if ! [[ "$PR" =~ ^[0-9]+$ ]]; then
+            echo "No pull request of this repository for $SHA. Leaving it without a status."
+            exit 0
+          fi
+          files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')"
+          owner_paths='^(frontend/|\.claude/|\.github/|\.agents/|AGENTS\.md$|CLAUDE\.md$|scripts/cloud-setup\.sh$)'
+          if grep -qE "$owner_paths" <<<"$files"; then
+            state=pending
+            description="Waiting for the owner's approval"
+          else
+            state=success
+            description="No visual or control-path change"
+          fi
+          gh api "repos/$REPO/statuses/$SHA" \
+            -f state="$state" -f context=Design -f description="$description" >/dev/null
+          echo "PR #$PR at $SHA: Design=$state"
