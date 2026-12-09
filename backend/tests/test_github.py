@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from naia import github
-from naia.github import GitHubProblem, fetch_snapshot, parse_snapshot, run_gh
+from naia.github import GitHubProblem, download_gh, fetch_snapshot, parse_snapshot, run_gh
 
 FIXTURE = Path(__file__).parent / "fixtures" / "snapshot-naia-sandbox.json"
 
@@ -224,3 +224,18 @@ async def test_a_cli_that_does_not_answer_in_time_is_stopped(
     monkeypatch.setattr(github, "TIMEOUT", 0.2)
     with pytest.raises(GitHubProblem, match="did not answer"):
         await run_gh(["api", "graphql"])
+
+
+async def test_download_gh_writes_what_gh_prints(fake_gh: Path, tmp_path: Path) -> None:
+    script(fake_gh, 'printf "%s|%s" "$1" "$2"')
+    to = tmp_path / "artifact.zip"
+    await download_gh(["api", "repos/o/n/actions/artifacts/7/zip"], to)
+    assert to.read_bytes() == b"api|repos/o/n/actions/artifacts/7/zip"
+
+
+async def test_download_gh_leaves_no_file_when_gh_fails(fake_gh: Path, tmp_path: Path) -> None:
+    script(fake_gh, 'printf "half a file"; echo "HTTP 404: Not Found" >&2; exit 1')
+    to = tmp_path / "artifact.zip"
+    with pytest.raises(GitHubProblem, match="404"):
+        await download_gh(["api", "repos/o/n/actions/artifacts/7/zip"], to)
+    assert not to.exists()

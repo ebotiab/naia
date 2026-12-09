@@ -9,7 +9,8 @@ import asyncio
 import json
 from collections.abc import Awaitable, Callable
 from datetime import datetime
-from typing import Any, Literal
+from pathlib import Path
+from typing import IO, Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
@@ -17,6 +18,8 @@ CheckState = Literal["success", "pending", "failure"]
 
 #: Seconds `gh` gets to answer before it is stopped.
 TIMEOUT = 20.0
+#: Seconds it gets to bring a file: an artifact of screenshots is a few megabytes.
+DOWNLOAD_TIMEOUT = 120.0
 
 #: A session that takes an issue says so in a comment that starts with this (the launch protocol).
 CLAIM_MARK = "<!-- naia:claim"
@@ -74,6 +77,8 @@ class GitHubProblem(Exception):
 
 #: Runs `gh` with these arguments and returns what it printed.
 Runner = Callable[[list[str]], Awaitable[str]]
+#: Runs `gh` with these arguments and keeps what it printed in a file.
+Downloader = Callable[[list[str], Path], Awaitable[None]]
 
 _ISSUE = """
   number title url updatedAt closedAt state
@@ -110,9 +115,28 @@ query($owner: String!, $name: String!) {{
 
 async def run_gh(args: list[str]) -> str:
     """Run the GitHub CLI and return its output; a GitHubProblem says why it could not."""
+    output = await _gh(args, asyncio.subprocess.PIPE, TIMEOUT)
+    return output.decode(errors="replace")
+
+
+async def download_gh(args: list[str], to: Path) -> None:
+    """Run the GitHub CLI and keep what it prints, as it is, in a file (an artifact's archive).
+
+    A download that fails leaves no file behind.
+    """
+    try:
+        with to.open("wb") as file:
+            await _gh(args, file, DOWNLOAD_TIMEOUT)
+    except GitHubProblem:
+        await asyncio.to_thread(to.unlink, missing_ok=True)
+        raise
+
+
+async def _gh(args: list[str], stdout: int | IO[bytes], seconds: float) -> bytes:
+    """Run `gh` and return what reached the pipe, if its output went to one."""
     try:
         process = await asyncio.create_subprocess_exec(
-            "gh", *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+            "gh", *args, stdout=stdout, stderr=asyncio.subprocess.PIPE
         )
     except FileNotFoundError as error:
         raise GitHubProblem(
@@ -123,15 +147,15 @@ async def run_gh(args: list[str]) -> str:
             f"The GitHub CLI (gh) could not be started: {error.strerror or error}."
         ) from error
     try:
-        async with asyncio.timeout(TIMEOUT):
+        async with asyncio.timeout(seconds):
             output, complaint = await process.communicate()
     except TimeoutError as error:
         process.kill()
         await process.wait()
-        raise GitHubProblem(f"GitHub did not answer in {TIMEOUT:g} seconds.") from error
+        raise GitHubProblem(f"GitHub did not answer in {seconds:g} seconds.") from error
     if process.returncode != 0:
         raise GitHubProblem(_explain(complaint.decode(errors="replace")))
-    return output.decode(errors="replace")
+    return output or b""
 
 
 def _explain(complaint: str) -> str:
