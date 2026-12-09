@@ -8,11 +8,11 @@ a session URL, a pull request number, an HTTP status, a file under `results/`.
 | 1 | Session token powers | 2026-12-09 | pass | `results/01-probe-report.md`, comment on issue #7, pull request #14 | A Claude cloud session cannot approve, merge or unprotect. The status-based gate holds against it; a label-based gate would not have. |
 | 2 | `/fire` starts a session and it claims the issue | 2026-12-09 | pass | Issue #8, pull request #13, two files under `results/02-fire-*` | Launch through `/fire` with a launch code. The claim comment prevents duplicate work. |
 | 3 | Design gate holds until approved | 2026-12-09 | pass, after changing the trigger | Sandbox pull requests #10, #11, #12 | The gate runs on `workflow_run`, not `pull_request_target`. Approval is a status on one commit plus auto-merge. |
-| 4 | Screenshots are deterministic | 2026-12-09 | pass on this Mac; untested on GitHub's runners | Local branch `spike/naia-shots` of enver, commit `38b3da2`; 11 files identical in 14 runs | Screenshots can be the basis of the design gate. Before and after must be taken on the same runner in the same job. |
-| 5 | Message after 12 h / 48 h / ended session | 2026-12-09 | partial: works right away | `results/05-send-20261209T112202Z.json`, comment on #8 at 11:22:31 | Steering works on a session that finished its task 7 minutes earlier. The 12 h and 48 h cases are still to run. NaIA must detect an expired login and ask the owner to sign in. |
+| 4 | Screenshots are deterministic | 2026-12-09 | pass, on this Mac and on GitHub's runners | enver: local branch `spike/naia-shots`, commit `38b3da2`, 11 files identical in 14 runs. GitHub: sandbox pull request #22, workflow `Screenshots`, 6 files identical in 10 takes and across two runs | Screenshots can be the basis of the design gate. enver's own screens are still to run on GitHub. |
+| 5 | Message after 12 h / 48 h / ended session | 2026-12-09 | partial: works right away and after 3 h 40 min idle | `results/05-send-20261209T112202Z.json`, comment on #8 at 11:22:31; `results/05-send-20261209T150557Z.json` (check 8) | Steering works on a session that has been idle for hours. The 12 h and 48 h cases are still to run (times in the README). NaIA must detect an expired login and ask the owner to sign in. |
 | 6 | Hooks leave a marker on GitHub | 2026-12-09 | pass, with the `Stop` hook | `naia:signal kind=turn-end` on issues #9 and #4 | The end of a turn is the signal. `Notification` and `SessionEnd` did not fire in an idle cloud session. |
 | 7 | GitHub trigger starts a session with the Mac off | 2026-12-09 | pass (the Mac was awake but took no part) | Routine "NaIA sandbox queue", pull requests #18, #20, #21 | A routine on "pull request merged" makes the queue advance by itself. The Mac-asleep run is still worth doing once. |
-| 8 | Auto-fix answers review comments | | | | |
+| 8 | Auto-fix answers review comments | 2026-12-09 | pass for the owner's comments; bot comments and CI failures untested | Sandbox pull request #14: review comment at 15:08:34, fix pushed at 15:09:22 | A session asked to watch its pull request fixes a comment in under a minute. NaIA can turn this on with one message. |
 | 9 | Codex 0.175: task survives detach, opens a pull request | | | | |
 | 10 | Codex review: latency and bot identity | | | | |
 | 11 | `@codex` comment starts a task (11a from the Mac, 11b from Claude) | | | | |
@@ -188,6 +188,73 @@ Limits to carry into the design:
   desktop, where the sidebar ends before the content does.
 - The suite had one flaky test before this work (`assistant.spec.ts:458`), unrelated.
 
+## Check 4 on GitHub's runners (2026-12-09)
+
+Run on the sandbox, because nothing of this work is pushed to enver. Pull request #22
+(not to be merged) adds the same helper and browser settings, takes a screenshot in the
+two existing home tests, and adds one test screen made to be hard to draw: 90 cards with
+round borders, shadows, gradients and thin icon strokes, filled in at uneven moments.
+The workflow `Screenshots` takes every screenshot five times with the browser settings
+and five times without, and compares the files.
+
+| What was measured | Result |
+|---|---|
+| Six files, five takes with the settings, same job | Identical |
+| The same without the settings | Identical |
+| Two runs of the job (run 48331915261, attempts 1 and 2) | Same six SHA-256 sums |
+| Ten takes of the six files | 102 s and 94 s; the whole job, 2 min 40 s |
+| Download through the API (`gh run download`) | Works; one set is 7.2 MB, sums verified after download |
+| Runner | `ubuntu-latest`: image ubuntu26 20261129.15.1, x86_64 |
+
+What this settles, and what it does not:
+
+- **Run-to-run stability holds on GitHub's runners** for these screens, in the same job
+  and between two jobs.
+- **Both attempts ran on the same runner image.** When GitHub updates the image, fonts
+  may change, so before and after must still be rendered in the same job.
+- **The hard screen did not reproduce enver's differences**, on the Mac or on GitHub: it
+  came out identical with and without the browser settings. So this run does not show
+  whether the settings are needed on Linux. They cost nothing, so they stay.
+- **enver's own screens have not run on GitHub.** That needs a pull request in enver,
+  which is the owner's decision.
+
+## Check 8 in detail (2026-12-09)
+
+Auto-fix is turned on by telling the session to watch its pull request
+([documentation](https://code.claude.com/docs/en/claude-code-on-the-web#auto-fix-pull-requests),
+read 2026-12-09). The documentation does not say whether a message sent with
+`claude -p --cloud` counts, so that was the test.
+
+| Time (UTC) | What happened |
+|---|---|
+| 11:25:17 | The session opened pull request #14, then sat idle. |
+| 15:05:56 | Sent with `05-send.sh`: "Watch pull request #14 and auto-fix it [...] Do not merge it". Accepted (`ok: true`), 3 h 40 min after the session's last work. |
+| 15:08:34 | A review comment on one line, from the owner's account: use `text-green-700`, and update the test. |
+| 15:09:22 | The session pushed commit `e1ba25a` with exactly that change. 48 seconds. |
+| 15:09:25 | It replied in the review thread: "Done: [...]". |
+| 15:09:38 | The gate set `Design=pending` on the new commit. CI green. The session did not merge. |
+| 15:11:11 | A general comment on the pull request (not on a line): add a one-line comment above the rule. |
+| 15:11:40 | The session pushed commit `83979c9`. 29 seconds. |
+| 15:11:43 | It replied with a pull request comment, attributed to the Claude GitHub App. |
+| 15:12 | Told to stop watching. Pull request #14 stays open for the owner, now with three commits. |
+
+What this settles for the design:
+
+- **One message turns the watch on**, hours after the session went idle. NaIA can do it
+  right after a launch, or the routine's instructions can ask for it.
+- **The session reacts to comments from the owner's own account**, which is also the
+  account it acts as, both on a line and on the pull request as a whole. The
+  documentation mentions only review comments and is silent on authors.
+- **The reply in a review thread carries no GitHub App attribution**
+  (`performed_via_github_app` is empty), while the reply as a pull request comment
+  carries it, like the claim comments of check 2. In a review thread only the footer
+  says it comes from Claude Code, so NaIA must not rely on the attribution there.
+- **A fix makes the design approval start again**, as intended: new commit, new
+  `Design=pending`.
+- **Not tested**: a comment from a bot (Codex's review will be the real case, check 10),
+  a failing CI run, and how long the watch lasts.
+- This also adds a point to check 5: a message reached a session idle for 3 h 40 min.
+
 ## Check 6 in detail (2026-12-09)
 
 - With `Notification` (matcher `agent_needs_input|idle_prompt|permission_prompt`) and
@@ -244,7 +311,8 @@ What this settles for the design:
   GitHub refuses it. The approve script now merges directly in that case.
 
 Left on the sandbox: pull requests #14 and #20, both visible changes waiting for the
-owner, and Dependabot's #2 and #3.
+owner, and Dependabot's #2 and #3. Pull request #22 (check 4 on GitHub) is closed and
+its branch `spike/shots-on-runners` kept.
 
 ## Notes
 
