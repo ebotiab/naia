@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { changedRegions, type Pixels } from './regions'
+import { changedRegions, removedRegions, type Pixels } from './regions'
 
 /** A picture of one colour, with the pixels `paint` names in another. */
 function picture(width: number, height: number, paint: [x: number, y: number][] = []): Pixels {
@@ -86,5 +86,31 @@ describe('changedRegions', () => {
   it('reads each row of the before picture by its own width', () => {
     // The same pixel is painted in both: with different widths it sits at different offsets.
     expect(changedRegions(picture(100, 60, [[10, 20]]), picture(80, 60, [[10, 20]]))).toEqual([])
+  })
+})
+
+describe('removedRegions', () => {
+  it('finds nothing when the page kept its size or grew', () => {
+    expect(removedRegions(picture(100, 100), picture(100, 100))).toEqual([])
+    expect(removedRegions(picture(100, 100), picture(120, 140))).toEqual([])
+  })
+
+  it('marks, on the before picture, what a shorter page lost below', () => {
+    expect(removedRegions(picture(100, 140), picture(100, 100))).toEqual([
+      { x: 0, y: 100, width: 100, height: 40 },
+    ])
+  })
+
+  it('marks what a narrower page lost at the side', () => {
+    expect(removedRegions(picture(120, 30), picture(100, 30))).toEqual([
+      { x: 100, y: 0, width: 20, height: 30 },
+    ])
+  })
+
+  it('marks both when the page got shorter and narrower', () => {
+    expect(removedRegions(picture(120, 140), picture(100, 100))).toEqual([
+      { x: 100, y: 0, width: 20, height: 100 },
+      { x: 0, y: 100, width: 120, height: 40 },
+    ])
   })
 })

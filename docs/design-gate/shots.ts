@@ -22,13 +22,21 @@ const STILL = `
 
 export async function shot(page: Page, name: string) {
   if (process.env.SHOTS !== '1') return
+  // The picture goes to <view>/<name>.png, and the job that compares pictures looks nowhere else:
+  // one that landed deeper, or beside the views, would pass as "unchanged" without being looked at.
+  const view = test.info().project.name
+  if (!view || /[\\/]/.test(view) || /[\\/]/.test(name)) {
+    throw new Error(
+      `shot('${name}'): the picture's name and the Playwright project's name ('${view}') must not be empty or contain a slash.`,
+    )
+  }
   await page.evaluate(async () => {
     await document.fonts.ready
     // Every picture drawn, not only asked for (a broken one stays broken: that is the screen).
     await Promise.all(Array.from(document.images, (image) => image.decode().catch(() => {})))
   })
   await page.screenshot({
-    path: `${DIR}/${test.info().project.name}/${name}.png`,
+    path: `${DIR}/${view}/${name}.png`,
     fullPage: true,
     animations: 'disabled',
     caret: 'hide',

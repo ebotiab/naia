@@ -81,6 +81,7 @@ export const en = {
     count === 1 ? '1 screen changed.' : `${count} screens changed.`,
   shotsSame: (count: number) =>
     count === 1 ? '1 other screen looks the same.' : `${count} other screens look the same.`,
+  loadingShots: 'Loading the screenshots…',
   noShots: 'This project sent no screenshots of this change.',
   shotsNoDifference: 'The screenshots show no difference.',
   shotsProblem: 'The screenshots could not be loaded.',

@@ -333,3 +333,118 @@ async def test_picture_is_the_file_of_a_screen_or_none(tmp_path: Path) -> None:
     assert shots_store.picture(REPO, HEAD, 1, "before") is None  # an added screen has no before
     assert shots_store.picture(REPO, HEAD, 99, "after") is None
     assert shots_store.picture(REPO, "f" * 40, 0, "after") is None
+
+
+def damaged(folder: Path, how: str) -> Path:
+    """A set whose first picture is stored in a way zipfile opens and then cannot read."""
+    archive = folder / f"{how}.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as packed:
+        packed.writestr("manifest.json", manifest([screen("home", "added")]), zipfile.ZIP_STORED)
+        packed.writestr("after/desktop/home.png", PNG + bytes(range(256)) * 40)
+        info = packed.getinfo("after/desktop/home.png")
+    raw = bytearray(archive.read_bytes())
+    local = info.header_offset
+    central = raw.rindex(b"PK\x01\x02")
+    if how == "corrupt":
+        # Rubbish where the compressed picture is.
+        start = local + 30 + len(info.filename)
+        raw[start : start + 40] = b"\xff" * 40
+    else:
+        # Marked as encrypted, in the file's own header and in the archive's list.
+        raw[local + 6] |= 1
+        raw[central + 8] |= 1
+    archive.write_bytes(bytes(raw))
+    return archive
+
+
+@pytest.mark.parametrize("how", ["corrupt", "encrypted"])
+def test_unpack_refuses_a_picture_it_cannot_read_and_leaves_nothing(
+    tmp_path: Path, how: str
+) -> None:
+    to = tmp_path / "set"
+    with pytest.raises(ShotsProblem, match="cannot be opened"):
+        unpack(damaged(tmp_path, how), to)
+    assert not to.exists()
+    assert not to.with_name("set.part").exists()
+
+
+def test_unpack_writes_nothing_outside_its_folder_whatever_the_entries_are_called(
+    tmp_path: Path,
+) -> None:
+    entry = screen("home", "changed") | {"before": "../../evil.png", "after": "/abs/evil.png"}
+    archive = make_zip(
+        tmp_path,
+        {"manifest.json": manifest([entry]), "../../evil.png": PNG, "/abs/evil.png": PNG},
+    )
+    inside = tmp_path / "deep" / "er" / "set"
+    unpack(archive, inside)
+    assert sorted(path.name for path in inside.iterdir()) == [
+        "0-after.png",
+        "0-before.png",
+        "set.json",
+    ]
+    everything = sorted(path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*.png"))
+    assert everything == ["deep/er/set/0-after.png", "deep/er/set/0-before.png"]
+
+
+async def test_a_refused_archive_is_not_downloaded_again_while_it_is_the_newest(
+    tmp_path: Path,
+) -> None:
+    github = GitHub(tmp_path)
+    github.archive = make_zip(tmp_path, {"manifest.json": b"{not json"}, name="broken.zip")
+    now = NOW
+    shots_store = store(tmp_path, github, clock=lambda: now)
+    with pytest.raises(ShotsProblem):
+        await shots_store.find(REPO, HEAD)
+    now = NOW + dt.timedelta(minutes=5)
+    with pytest.raises(ShotsProblem, match="list of screens"):
+        await shots_store.find(REPO, HEAD)
+    # It asked GitHub again whether there is a newer one, and did not bring the same one twice.
+    assert len(github.asked) == 2
+    assert len(github.downloaded) == 1
+
+    # The project's job ran again and sent a good one.
+    github.artifacts = [artifact(7), artifact(8, created="2026-12-09T17:30:00Z")]
+    github.archive = a_set(tmp_path)
+    now = NOW + dt.timedelta(minutes=10)
+    assert (await shots_store.find(REPO, HEAD)).state == "ready"
+    assert github.downloaded[-1] == ["api", f"repos/{REPO}/actions/artifacts/8/zip"]
+
+
+async def test_a_download_github_did_not_finish_is_not_tried_again_at_once(tmp_path: Path) -> None:
+    from naia.github import GitHubProblem
+
+    github = GitHub(tmp_path)
+    tried = 0
+
+    async def slow(args: list[str], to: Path) -> None:
+        nonlocal tried
+        tried += 1
+        raise GitHubProblem("GitHub did not answer in 120 seconds.")
+
+    now = NOW
+    shots_store = ShotStore(tmp_path / "shots", run=github.run, download=slow, clock=lambda: now)
+    for _ in range(2):
+        with pytest.raises(GitHubProblem, match="120 seconds"):
+            await shots_store.find(REPO, HEAD)
+    assert tried == 1
+    now = NOW + dt.timedelta(seconds=61)
+    with pytest.raises(GitHubProblem):
+        await shots_store.find(REPO, HEAD)
+    assert tried == 2
+    assert list((tmp_path / "shots").rglob("*.zip")) == []
+
+
+async def test_a_set_that_is_still_looked_at_is_not_removed_for_being_old(tmp_path: Path) -> None:
+    github = GitHub(tmp_path)
+    now = NOW
+    shots_store = store(tmp_path, github, clock=lambda: now)
+    await shots_store.find(REPO, HEAD)
+    # Thirteen days later the owner looks at it again; two days after that, another set arrives.
+    now = NOW + dt.timedelta(days=13)
+    await shots_store.find(REPO, HEAD)
+    now = NOW + dt.timedelta(days=15)
+    other = "b" * 40
+    github.artifacts = [artifact(9, head=other)]
+    await shots_store.find(REPO, other)
+    assert shots_store.picture(REPO, HEAD, 0, "after") is not None

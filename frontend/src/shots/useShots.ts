@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { $api } from '../api/client'
 import type { components } from '../api/schema'
-import { changedRegions, type Region } from '../lib/regions'
+import { changedRegions, removedRegions, type Region } from '../lib/regions'
 
 export type ShotSet = components['schemas']['ShotSet']
 export type Screen = components['schemas']['Screen']
@@ -39,19 +39,26 @@ export function shotUrl(repo: string, head: string, screen: number, side: Side):
   return `/api/shots/image?${new URLSearchParams({ repo, head, screen: String(screen), side })}`
 }
 
+/** Boxes over one picture, in its own pixels, and its size to place them by. */
 export type Marks = { regions: Region[]; width: number; height: number }
+/** What to box on each picture of a pair. */
+export type Difference = { before: Marks; after: Marks }
 
 /**
- * Where the after picture differs from the before one, as boxes in the after picture's pixels.
- * Not a request to the API: the browser compares two pictures it already has. It goes through the
- * query cache only so that a pair is compared once, however often its screen is opened.
+ * Where two pictures of a screen differ: on the after picture, what changed or was added; on the
+ * before picture, what a page that got smaller lost. Not a request to the API: the browser
+ * compares two pictures it already has. It goes through the query cache only so that a pair is
+ * compared once, however often its screen is opened.
  */
-export function useMarks(before: string | null, after: string | null) {
+export function useDifference(before: string | null, after: string | null) {
   return useQuery({
-    queryKey: ['marks', before, after],
-    queryFn: async (): Promise<Marks> => {
+    queryKey: ['difference', before, after],
+    queryFn: async (): Promise<Difference> => {
       const [old, now] = await Promise.all([pixelsOf(before ?? ''), pixelsOf(after ?? '')])
-      return { regions: changedRegions(old, now), width: now.width, height: now.height }
+      return {
+        before: { regions: removedRegions(old, now), width: old.width, height: old.height },
+        after: { regions: changedRegions(old, now), width: now.width, height: now.height },
+      }
     },
     enabled: before !== null && after !== null,
     staleTime: Infinity,

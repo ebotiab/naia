@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import { ApproveControl } from '../overview/ApproveControl'
 import type { Task } from '../overview/useOverview'
@@ -6,7 +6,7 @@ import { useText } from '../text/useText.ts'
 import {
   shotUrl,
   sidesOf,
-  useMarks,
+  useDifference,
   type Marks,
   type Screen,
   type ShotSet,
@@ -22,15 +22,10 @@ function showOver(dialog: HTMLDialogElement | null) {
   if (dialog && !dialog.open) dialog.showModal()
 }
 
-/** Brings the first mark into view: on a long page the change may be far below. */
-function reveal(mark: HTMLElement | null) {
-  mark?.scrollIntoView({ block: 'center', inline: 'nearest' })
-}
-
 /**
  * A change's screens, one at a time, each before and after, over the whole window. The two
- * pictures share one scrolling area, so a long page moves as one; what differs is boxed on the
- * after picture in the colour that means "look here". The change is approved from here too, at
+ * pictures share one scrolling area, so a long page moves as one; what differs is boxed in the
+ * colour that means "look here". The change is approved from here too, at
  * the commit these pictures were taken from.
  */
 export function ChangeViewer({
@@ -60,8 +55,19 @@ export function ChangeViewer({
   const screen = shots.screens.find((one) => one.id === current) ?? shots.screens[0]
   const comparable = screen?.status === 'changed'
   const url = (which: Side) => (screen ? shotUrl(task.repo, head, screen.id, which) : '')
-  const marks = useMarks(comparable ? url('before') : null, comparable ? url('after') : null)
-  const shown = marked ? marks.data : undefined
+  const difference = useDifference(
+    comparable ? url('before') : null,
+    comparable ? url('after') : null,
+  )
+  const shown = marked ? difference.data : undefined
+  // The first mark of a screen is brought into view once: on a long page the change may be far
+  // below. After that the page stays where the owner left it, whatever he switches.
+  const revealed = useRef<number | null>(null)
+  function reveal(mark: HTMLElement | null) {
+    if (!mark || !screen || revealed.current === screen.id) return
+    revealed.current = screen.id
+    mark.scrollIntoView({ block: 'center', inline: 'nearest' })
+  }
   const line = 'border-shoal dark:border-trench'
 
   return (
@@ -105,6 +111,8 @@ export function ChangeViewer({
                     <img
                       src={shotUrl(task.repo, head, one.id, sidesOf(one).at(-1) ?? 'after')}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                       className="h-10 w-14 shrink-0 rounded-md border border-shoal object-cover object-top dark:border-trench"
                     />
                     <span className="min-w-0">
@@ -191,7 +199,7 @@ export function ChangeViewer({
                     </label>
                     {shown && (
                       <output className="text-sm text-tide dark:text-haze">
-                        {text.marks(shown.regions.length)}
+                        {text.marks(shown.before.regions.length + shown.after.regions.length)}
                       </output>
                     )}
                   </>
@@ -200,24 +208,38 @@ export function ChangeViewer({
                 )}
               </div>
 
-              <div className="overflow-auto bg-foam p-4 sm:p-6 dark:bg-deep">
+              <div
+                key={screen.id}
+                data-testid="stage"
+                className="overflow-auto bg-foam p-4 sm:p-6 dark:bg-deep"
+              >
                 {comparable && together ? (
                   <div className="grid grid-cols-2 items-start gap-4 sm:gap-6">
                     <Shown label={text.before}>
-                      <Picture src={url('before')} alt={text.beforeOf(screen.name, screen.view)} />
+                      <Picture
+                        src={url('before')}
+                        alt={text.beforeOf(screen.name, screen.view)}
+                        marks={shown?.before}
+                        onMark={reveal}
+                      />
                     </Shown>
                     <Shown label={text.after}>
                       <Picture
                         src={url('after')}
                         alt={text.afterOf(screen.name, screen.view)}
-                        marks={shown}
+                        marks={shown?.after}
+                        onMark={reveal}
                       />
                     </Shown>
                   </div>
                 ) : (
-                  <One screen={screen} side={comparable ? side : sidesOf(screen)[0]} url={url}>
-                    {comparable && side === 'after' ? shown : undefined}
-                  </One>
+                  <One
+                    screen={screen}
+                    side={comparable ? side : sidesOf(screen)[0]}
+                    url={url}
+                    marks={comparable ? shown?.[side] : undefined}
+                    onMark={reveal}
+                  />
                 )}
               </div>
             </section>
@@ -237,18 +259,20 @@ function One({
   screen,
   side = 'after',
   url,
-  children: marks,
+  marks,
+  onMark,
 }: {
   screen: Screen
   side?: Side
   url: (side: Side) => string
-  children?: Marks
+  marks?: Marks
+  onMark: (mark: HTMLElement | null) => void
 }) {
   const { text } = useText()
   const alt = side === 'before' ? text.beforeOf : text.afterOf
   return (
     <Shown label={side === 'before' ? text.before : text.after}>
-      <Picture src={url(side)} alt={alt(screen.name, screen.view)} marks={marks} />
+      <Picture src={url(side)} alt={alt(screen.name, screen.view)} marks={marks} onMark={onMark} />
     </Shown>
   )
 }
@@ -267,8 +291,21 @@ function Shown({ label, children }: { label: string; children: React.ReactNode }
 
 const percent = (part: number, whole: number) => `${(part / whole) * 100}%`
 
-/** A screenshot at its own size or smaller, never stretched, with what changed boxed on it. */
-function Picture({ src, alt, marks }: { src: string; alt: string; marks?: Marks }) {
+/**
+ * A screenshot at its own size or smaller, never stretched, with boxes over it. `onMark` is given
+ * the first box when it is drawn.
+ */
+function Picture({
+  src,
+  alt,
+  marks,
+  onMark,
+}: {
+  src: string
+  alt: string
+  marks?: Marks
+  onMark: (mark: HTMLElement | null) => void
+}) {
   return (
     <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-lg bg-white outline outline-shoal dark:outline-trench">
       <img src={src} alt={alt} className="block h-auto max-w-full" />
@@ -277,7 +314,7 @@ function Picture({ src, alt, marks }: { src: string; alt: string; marks?: Marks 
           {marks.regions.map((region, index) => (
             <span
               key={`${region.x}-${region.y}`}
-              ref={index === 0 ? reveal : undefined}
+              ref={index === 0 ? onMark : undefined}
               data-testid="mark"
               className="absolute rounded-md border-2 border-beacon ring-4 ring-beacon/30"
               style={{

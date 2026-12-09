@@ -17,6 +17,7 @@ This module only reads GitHub.
 """
 
 import asyncio
+import os
 import re
 import shutil
 import zipfile
@@ -27,7 +28,7 @@ from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, StringConstraints, ValidationError
 
-from .github import Downloader, Runner, download_gh, run_gh
+from .github import Downloader, GitHubProblem, Runner, download_gh, run_gh
 
 #: What happened to a screen the owner has to look at. A screen that looks the same is only counted.
 Status = Literal["changed", "added", "removed"]
@@ -160,14 +161,10 @@ def unpack(archive: Path, to: Path) -> ShotSet:
     except ShotsProblem:
         shutil.rmtree(part, ignore_errors=True)
         raise
-    except (
-        zipfile.BadZipFile,
-        zipfile.LargeZipFile,
-        NotImplementedError,
-        EOFError,
-        OSError,
-    ) as error:
-        # A damaged or odd archive, or a disk that refused: zipfile raises any of these.
+    except Exception as error:
+        # A damaged or odd archive, or a disk that refused. zipfile and the decompressors behind it
+        # raise a dozen kinds of error for those (BadZipFile, zlib.error, RuntimeError for an
+        # encrypted entry…), and none is worth telling apart: the set is not usable.
         shutil.rmtree(part, ignore_errors=True)
         raise ShotsProblem("the archive GitHub sent cannot be opened") from error
     shutil.rmtree(to, ignore_errors=True)
@@ -237,7 +234,11 @@ class ShotStore:
         # One download per set at a time: the card and the viewer ask for the same one together.
         self._locks: dict[tuple[str, str], asyncio.Lock] = {}
         # What GitHub said a moment ago when there was nothing to keep on disk.
-        self._recent: dict[tuple[str, str], tuple[datetime, ShotSet | ShotsProblem]] = {}
+        self._recent: dict[
+            tuple[str, str], tuple[datetime, ShotSet | ShotsProblem | GitHubProblem]
+        ] = {}
+        # The artifact that could not be used, and why: it is not brought again. A newer one is.
+        self._refused: dict[tuple[str, str], tuple[int, str]] = {}
 
     @property
     def folder(self) -> Path:
@@ -248,18 +249,22 @@ class ShotStore:
         key = (repo, head)
         async with self._locks.setdefault(key, asyncio.Lock()):
             place = self._place(repo, head)
-            kept = _kept(place)
+            now = self._clock()
+            kept = _kept(place, now)
             if kept is not None:
                 return kept
-            now = self._clock()
             recent = self._recent.get(key)
             if recent is not None and now - recent[0] < ASK_AGAIN_AFTER:
-                if isinstance(recent[1], ShotsProblem):
-                    raise ShotsProblem(recent[1].reason)
-                return recent[1]
+                answer = recent[1]
+                if isinstance(answer, ShotsProblem):
+                    raise ShotsProblem(answer.reason)
+                if isinstance(answer, GitHubProblem):
+                    raise GitHubProblem(str(answer))
+                return answer
             try:
                 found = await self._fetch(repo, head, place)
-            except ShotsProblem as problem:
+            except (ShotsProblem, GitHubProblem) as problem:
+                # Asking again at once would only repeat it, and a download is not small.
                 self._recent[key] = (now, problem)
                 raise
             if found.state == "none":
@@ -308,6 +313,9 @@ class ShotStore:
         newest = max(mine, key=lambda artifact: artifact.created_at)
         if newest.size_in_bytes > MAX_ARCHIVE:
             raise ShotsProblem("the archive is too large")
+        refused = self._refused.get((repo, head))
+        if refused is not None and refused[0] == newest.id:
+            raise ShotsProblem(refused[1])
         place.parent.mkdir(parents=True, exist_ok=True)
         archive = place.with_name(f"{head}.zip")
         try:
@@ -317,8 +325,12 @@ class ShotStore:
             if archive.stat().st_size > MAX_ARCHIVE:
                 raise ShotsProblem("the archive is too large")
             found = await asyncio.to_thread(unpack, archive, place)
+        except ShotsProblem as problem:
+            self._refused[(repo, head)] = (newest.id, problem.reason)
+            raise
         finally:
             archive.unlink(missing_ok=True)
+        self._refused.pop((repo, head), None)
         await asyncio.to_thread(self._forget_old)
         return found
 
@@ -337,12 +349,15 @@ class ShotStore:
                 continue
 
 
-def _kept(place: Path) -> ShotSet | None:
-    """The set already unpacked there, if it can still be read."""
+def _kept(place: Path, now: datetime) -> ShotSet | None:
+    """The set already unpacked there, if it can still be read. Asking for it keeps it: a set is
+    removed for not having been looked at (KEEP_FOR), not for its age."""
     try:
-        return ShotSet.model_validate_json((place / "set.json").read_text(encoding="utf-8"))
+        found = ShotSet.model_validate_json((place / "set.json").read_text(encoding="utf-8"))
+        os.utime(place, (now.timestamp(), now.timestamp()))
     except FileNotFoundError, NotADirectoryError:
         return None
     except OSError, ValidationError:
         shutil.rmtree(place, ignore_errors=True)
         return None
+    return found

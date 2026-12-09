@@ -30,11 +30,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: after
+          # The merge and its two parents: the first is the main it was merged into.
+          fetch-depth: 2
           persist-credentials: false
+      - name: Find the main it was merged into
+        id: base
+        shell: bash
+        run: echo "sha=$(git -C after rev-parse 'HEAD^1')" >> "$GITHUB_OUTPUT"
       - name: Check out main as it is
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ steps.base.outputs.sha }}
           path: before
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -55,8 +61,8 @@ jobs:
               echo "$side: no e2e/shots.ts, so no pictures."
               continue
             fi
-            # Only the tests that take a picture.
-            mapfile -t specs < <(grep -lE '\bshot\(' e2e/*.spec.ts || true)
+            # Only the test files that take a picture.
+            mapfile -t specs < <(grep -rlE '\bshot\(' e2e --include='*.spec.ts' --include='*.spec.tsx' || true)
             if [ "${#specs[@]}" -eq 0 ]; then
               echo "$side: no test takes a picture."
               continue
@@ -69,12 +75,20 @@ jobs:
       - name: Compare them and pack what changed
         shell: bash
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ steps.base.outputs.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           mkdir -p raw/before raw/after out
-          pictures() { (cd "raw/$1" && find . -mindepth 2 -maxdepth 2 -name '*.png' -printf '%P\n'); }
+          pictures() { (cd "raw/$1" && find . -type f -name '*.png' | sed 's|^\./||'); }
+          # Every picture is at <view>/<name>.png. One anywhere else would be left out of the
+          # comparison without a word, and its screen would pass as unchanged: stop instead.
+          odd="$({ pictures before; pictures after; } | grep -vE '^[^/]+/[^/]+\.png$' || true)"
+          if [ -n "$odd" ]; then
+            echo "::error::These pictures are not at <view>/<name>.png, so they cannot be compared. Give every Playwright project a name, and no slash to a picture's name."
+            echo "$odd"
+            exit 1
+          fi
           screens='[]'
           while IFS= read -r file; do
             view="${file%%/*}"

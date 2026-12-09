@@ -68,6 +68,24 @@ export function changedRegions(before: Pixels, after: Pixels): Region[] {
   })
 }
 
+/**
+ * What the before picture has and the after picture has no room for, as boxes in the before
+ * picture's pixels: the strip at the side of a page that got narrower, then the strip below one
+ * that got shorter. `changedRegions` cannot show these: there is nothing on the after picture to
+ * box.
+ */
+export function removedRegions(before: Pixels, after: Pixels): Region[] {
+  const regions: Region[] = []
+  const kept = Math.min(before.height, after.height)
+  if (before.width > after.width) {
+    regions.push({ x: after.width, y: 0, width: before.width - after.width, height: kept })
+  }
+  if (before.height > after.height) {
+    regions.push({ x: 0, y: kept, width: before.width, height: before.height - kept })
+  }
+  return regions
+}
+
 /** One number a pixel, so that two pixels are compared at once. */
 function words(pixels: Pixels): Uint32Array {
   const { data } = pixels

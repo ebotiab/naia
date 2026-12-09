@@ -75,6 +75,8 @@ is refused: the card then says why, and the change can still be opened on GitHub
 | changes `.claude/`, `.github/`, `.agents/`, `AGENTS.md`, `CLAUDE.md`, `scripts/cloud-setup.sh`, `frontend/e2e/shots.ts` or `frontend/playwright.config.ts` | pending | the owner, in NaIA |
 | makes a screen look different, adds one or removes one | pending | the owner, in NaIA |
 | could not have its pictures taken or read | pending | the owner, after a look on GitHub |
+| had no screen compared at all (no test took a picture, or none where the job looks) | pending | the owner, after a look on GitHub |
+| does not go into the main branch (it is stacked on another branch) | pending | the owner |
 | leaves every screen as it is on main | success | nobody: it merges when its checks pass |
 
 The owner's approval is the same status set to `success` on the commit he saw. A commit pushed
@@ -92,6 +94,17 @@ afterwards has no status until its own pictures are compared.
 - **An agent acts with the owner's GitHub login** and could set the status itself. NaIA's record
   of approvals (`~/.naia/naia.db`) is where a real one is written; a status that only a GitHub
   App can set is phase 2.
+- **Only test files that call `shot(` themselves are run** by the Screenshots job
+  (`e2e/**/*.spec.ts` and `.spec.tsx`). A picture taken through a helper of your own is not found;
+  if that leaves no picture at all, the gate waits for the owner instead of passing.
+- **A picture is at `<view>/<name>.png`.** `shot()` refuses a name with a slash and a Playwright
+  project without a name, and the job fails on a picture anywhere else, because it would be left
+  out of the comparison in silence.
+- **A pull request moved to main from another branch** keeps the pictures taken against its old
+  base, and waits for the owner, until its next commit.
+- **Running the Screenshots job again on an approved commit** sets the status again from the
+  pictures, over the owner's approval. NaIA merges as soon as he approves, so there is rarely a
+  commit left in that state.
 - **A pull request opened before the project had `shots.yml`** gets no pictures and no status
   until main is merged into its branch.
 - **The browser tests run twice** in the Screenshots job (main and the pull request), and only

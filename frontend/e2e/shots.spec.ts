@@ -1,7 +1,7 @@
 import { en } from '../src/text/en.ts'
 import { expect, mockApi, test } from './api.ts'
 import { overview, project, task } from './overview.ts'
-import { png, serveShots, type ShotSet } from './shots.ts'
+import { png, serveShots, type ShotSet } from './png.ts'
 
 const HEAD = 'a'.repeat(40)
 const PULL = 'https://github.com/ebotiab/naia-sandbox/pull/14'
@@ -238,4 +238,102 @@ test('the viewer closes with its button and with Escape, and the card is still t
   await page.keyboard.press('Escape')
   await expect(viewer).toBeHidden()
   await expect(home).toBeVisible()
+})
+
+/** The viewer on one changed screen whose two pictures are these. */
+async function compare(page: import('@playwright/test').Page, before: Buffer, after: Buffer) {
+  const one: ShotSet = {
+    state: 'ready',
+    screens: [{ id: 0, name: 'home', view: 'desktop', status: 'changed' }],
+    same: 0,
+  }
+  await mockApi(page, { 'GET /api/overview': board, 'GET /api/shots': { json: one } })
+  await serveShots(page, { '0-before': before, '0-after': after })
+  await page.goto('/')
+  await page
+    .getByRole('article')
+    .getByRole('button', { name: en.seeScreen('home', 'desktop') })
+    .click()
+  return page.getByRole('dialog')
+}
+
+test('a page that got shorter has what it lost marked on the before picture', async ({ page }) => {
+  const viewer = await compare(page, png(200, 160), png(200, 120))
+  await expect(viewer.getByText(en.marks(1))).toBeVisible()
+  const mark = viewer.getByTestId('mark')
+  await expect(mark).toHaveCount(1)
+  const before = await viewer
+    .getByRole('img', { name: en.beforeOf('home', 'desktop') })
+    .boundingBox()
+  const box = await mark.boundingBox()
+  if (!before || !box) throw new Error('The picture or its mark is not on screen.')
+  // The last 40 of its 160 rows, across the whole picture.
+  expect(box.x).toBeCloseTo(before.x, 0)
+  expect(box.width).toBeCloseTo(before.width, 0)
+  expect(box.y - before.y).toBeCloseTo(before.height * 0.75, 0)
+  expect(box.height).toBeCloseTo(before.height * 0.25, 0)
+})
+
+test('a change far down a long page is brought into view once, and then the page stays put', async ({
+  page,
+}) => {
+  const viewer = await compare(page, png(200, 3000), png(200, 3000, [[40, 2600, 20, 10]]))
+  const mark = viewer.getByTestId('mark')
+  await expect(mark).toBeInViewport()
+  // The owner scrolls back up and takes the marks off and on: the page does not jump down again.
+  const stage = viewer.getByTestId('stage')
+  await stage.evaluate((area) => area.scrollTo(0, 0))
+  const marks = viewer.getByRole('checkbox', { name: en.markChanges })
+  await marks.uncheck()
+  await marks.check()
+  await expect(mark).toHaveCount(1)
+  expect(await stage.evaluate((area) => area.scrollTop)).toBe(0)
+})
+
+test('the card says the screenshots are coming while NaIA brings them', async ({ page }) => {
+  await mockApi(page, { 'GET /api/overview': board })
+  await serveShots(page, pictures)
+  await page.route(
+    (url) => url.pathname === '/api/shots',
+    async (route) => {
+      await new Promise((done) => setTimeout(done, 1500))
+      await route.fulfill({ json: changes })
+    },
+  )
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText(en.loadingShots)
+  await expect(card).toContainText(en.shotsChanged(2))
+  await expect(card).not.toContainText(en.loadingShots)
+})
+
+test('screenshots already on the card stay when reading them again fails', async ({ page }) => {
+  let down = false
+  let failed = 0
+  await mockApi(page, {
+    'GET /api/overview': board,
+    'GET /api/session': { json: { token: 'the-token' } },
+    'POST /api/approve': () => {
+      down = true
+      return { status: 409, json: { detail: 'This change moved on.' } }
+    },
+    'GET /api/shots': () => {
+      if (!down) return { json: changes }
+      failed += 1
+      return { status: 502, json: { detail: 'GitHub is down.' } }
+    },
+  })
+  await serveShots(page, pictures)
+  await page.goto('/')
+  const card = page.getByRole('article')
+  const home = card.getByRole('button', { name: en.seeScreen('home', 'desktop') })
+  await expect(home).toBeVisible()
+  // A refused approval makes the visor read everything again; this time the screenshots fail.
+  await card.getByRole('button', { name: en.approve }).click()
+  await card.getByRole('button', { name: en.approveYes }).click()
+  await expect(card.getByText('This change moved on.')).toBeVisible()
+  // It is tried twice (one more try after a 5xx) before the visor gives up.
+  await expect.poll(() => failed, { timeout: 10_000 }).toBeGreaterThanOrEqual(2)
+  await expect(home).toBeVisible()
+  await expect(card.getByText('GitHub is down.')).toHaveCount(0)
 })

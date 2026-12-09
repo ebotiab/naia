@@ -30,17 +30,21 @@ export function ShotStrip({
   const [open, setOpen] = useState<number | null>(null)
   const quiet = 'mt-5 text-sm text-tide dark:text-haze'
 
-  if (shots.isPending) return null
-  if (shots.isError) {
-    return (
+  // What was read stays on the card even if reading it again failed: the pictures of a commit
+  // do not change.
+  const set = shots.data
+  if (!set) {
+    return shots.isError ? (
       <p role="alert" className="mt-5 text-sm text-coral">
         {detailOf(shots.error) ?? text.shotsProblem}
       </p>
+    ) : (
+      <p className={quiet}>{text.loadingShots}</p>
     )
   }
   // Only `ready` carries pictures: anything else is a project that sent none.
-  if (shots.data.state !== 'ready') return <p className={quiet}>{text.noShots}</p>
-  const { screens, same } = shots.data
+  if (set.state !== 'ready') return <p className={quiet}>{text.noShots}</p>
+  const { screens, same } = set
   if (screens.length === 0) return <p className={quiet}>{text.shotsNoDifference}</p>
   const next = screens[SHOWN]
 
@@ -100,7 +104,7 @@ export function ShotStrip({
           pull={pull}
           head={head}
           approveLabel={approveLabel}
-          shots={shots.data}
+          shots={set}
           startAt={open}
           onClose={() => setOpen(null)}
         />

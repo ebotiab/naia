@@ -47,6 +47,7 @@ jobs:
           PR: ${{ github.event.workflow_run.pull_requests[0].number }}
           RUN: ${{ github.event.workflow_run.id }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
           # A pull request from a fork arrives without a number. It gets no status,
@@ -62,10 +63,25 @@ jobs:
             exit 0
           }
 
+          # The status is for one commit of one pull request into the main branch. Pictures of a
+          # commit the pull request has left behind decide nothing, and a pull request into
+          # another branch was compared with that branch, not with main: it never passes alone.
+          pull="$(gh api "repos/$REPO/pulls/$PR" --jq '"\(.state) \(.base.ref) \(.head.sha)"')"
+          read -r state base head <<<"$pull" || true
+          if [ "${state:-}" != open ] || [ "${head:-}" != "$SHA" ]; then
+            echo "PR #$PR is closed or has moved on from $SHA. Leaving it without a status."
+            exit 0
+          fi
+          if [ "$base" != "$DEFAULT" ]; then
+            decide pending "Waiting for the owner: it does not go into $DEFAULT"
+          fi
+
           # What decides how agents work, what the checks check, or how the pictures are taken,
-          # is the owner's to approve whatever it looks like.
+          # is the owner's to approve whatever it looks like. A file moved away from one of those
+          # paths counts as well.
           control='^(\.claude/|\.github/|\.agents/|AGENTS\.md$|CLAUDE\.md$|scripts/cloud-setup\.sh$|frontend/e2e/shots\.ts$|frontend/playwright\.config\.ts$)'
-          files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')"
+          files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
           if grep -qE "$control" <<<"$files"; then
             decide pending "Waiting for the owner: it changes how agents or checks work"
           fi
@@ -80,12 +96,20 @@ jobs:
             decide pending "Waiting for the owner: there are no screenshots to compare"
           fi
           gh api "repos/$REPO/actions/artifacts/$id/zip" > shots.zip
-          differ="$(unzip -p shots.zip manifest.json | head -c 1048576 \
-            | jq '[.screens[] | select(.status != "same")] | length' || true)"
-          if ! [[ "$differ" =~ ^[0-9]+$ ]]; then
+          # Two numbers come out of the pull request's file, and nothing else: how many screens
+          # were compared and how many of them differ.
+          counted="$(unzip -p shots.zip manifest.json | head -c 1048576 \
+            | jq -r '"\(.screens | length) \([.screens[] | select(.status != "same")] | length)"' || true)"
+          read -r compared differ <<<"$counted" || true
+          if ! [[ "${compared:-}" =~ ^[0-9]+$ && "${differ:-}" =~ ^[0-9]+$ ]]; then
             decide pending "Waiting for the owner: the list of screenshots could not be read"
           fi
+          # No picture at all is not "nothing changed": the tests took none, or put them where
+          # the job does not look.
+          if [ "$compared" -eq 0 ]; then
+            decide pending "Waiting for the owner: no screen was compared"
+          fi
           if [ "$differ" -eq 0 ]; then
-            decide success "Every screen looks the same as on main"
+            decide success "Every screen looks the same as on $DEFAULT"
           fi
           decide pending "Waiting for the owner: $differ of its screens look different"
