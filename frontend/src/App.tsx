@@ -1,25 +1,20 @@
-import { Link, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 
-import { MessageList } from './messages/MessageList'
-import { MessagePage } from './messages/MessagePage'
+import { Frame } from './Frame'
 import { NotFound } from './NotFound'
+import { Board } from './overview/Board'
+import { NeedsYou } from './overview/NeedsYou'
 
-// The frame around every screen and the table of screens: one <Route> per address. A screen is a
-// component in its own file (src/<feature>/…) that reads its data with $api.useQuery
-// (src/api/client.ts).
+// The table of screens: one <Route> per address, inside the frame they share. Both screens read
+// the same data, useOverview (src/overview/useOverview.ts).
 export function App() {
   return (
-    <>
-      <header>
-        <Link to="/">{document.title}</Link>
-      </header>
-      <main>
-        <Routes>
-          <Route index element={<MessageList />} />
-          <Route path="messages/:id" element={<MessagePage />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </main>
-    </>
+    <Frame>
+      <Routes>
+        <Route index element={<NeedsYou />} />
+        <Route path="board" element={<Board />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Frame>
   )
 }

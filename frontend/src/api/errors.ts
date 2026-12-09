@@ -2,7 +2,7 @@
 // API's answer, without its HTTP status, so a screen could not tell a 404 from a 422. keepStatus
 // (a middleware of the client, src/api/client.ts) copies the status into that body; statusOf reads
 // it back and problem turns it into what the screen says.
-import { text } from '../text'
+import type { Text } from '../text/locales.ts'
 
 /** The same answer, with its HTTP status inside the body when the request failed. */
 export async function keepStatus(response: Response): Promise<Response | undefined> {
@@ -26,11 +26,11 @@ export function statusOf(error: unknown): number | undefined {
 }
 
 /**
- * What to tell the user about a failed request: the words `says` gives for its status, or that
- * the API is not responding.
+ * What to tell the owner about a failed request: the words `says` gives for its status, or that
+ * NaIA is not answering.
  *
- *   {save.error && <p role="alert">{problem(save.error, { 409: text.nameTaken })}</p>}
+ *   {overview.isError && <p role="alert">{problem(overview.error, text)}</p>}
  */
-export function problem(error: unknown, says: Record<number, string> = {}): string {
+export function problem(error: unknown, text: Text, says: Record<number, string> = {}): string {
   return says[statusOf(error) ?? 0] ?? text.unavailable
 }

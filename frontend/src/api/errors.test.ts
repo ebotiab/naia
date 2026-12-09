@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { text } from '../text'
+import { en } from '../text/en'
 import { keepStatus, problem, statusOf } from './errors'
 
 describe('keepStatus', () => {
@@ -33,11 +33,11 @@ describe('statusOf', () => {
 
 describe('problem', () => {
   it('uses the words given for the status', () => {
-    expect(problem({ status: 409 }, { 409: 'That name is taken.' })).toBe('That name is taken.')
+    expect(problem({ status: 409 }, en, { 409: 'That name is taken.' })).toBe('That name is taken.')
   })
 
   it('says the API is not responding for anything else', () => {
-    expect(problem({ status: 500 }, { 409: 'That name is taken.' })).toBe(text.unavailable)
-    expect(problem(new TypeError('Failed to fetch'))).toBe(text.unavailable)
+    expect(problem({ status: 500 }, en, { 409: 'That name is taken.' })).toBe(en.unavailable)
+    expect(problem(new TypeError('Failed to fetch'), en)).toBe(en.unavailable)
   })
 })

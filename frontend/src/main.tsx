@@ -7,6 +7,7 @@ import { queryClient } from './api/queryClient'
 import { App } from './App'
 import './index.css'
 import { startTelemetry } from './telemetry'
+import { LanguageProvider } from './text/LanguageProvider'
 
 startTelemetry()
 
@@ -17,9 +18,11 @@ createRoot(root).render(
   <StrictMode>
     {/* The cache of what the API answered (src/api/queryClient.ts) and the address bar. */}
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <LanguageProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </LanguageProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

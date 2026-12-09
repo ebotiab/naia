@@ -1,0 +1,83 @@
+// Everything the visor says, in English: the default language. es.ts says the same in Spanish and
+// must have the same keys (its type is this object's, and text.test.ts compares them). Screens read
+// the current language's object with useText() (useText.ts); the browser tests import this file.
+//
+// Write for the owner, who decides what gets built and how it looks: one short, plain sentence,
+// no jargon. The technical detail (checks, branches) belongs under "Details", never in a headline.
+
+export const en = {
+  loading: 'Loading…',
+  unavailable: 'NaIA is not answering. Check that it is still running on this Mac.',
+  notFound: 'There is nothing at this address.',
+  backHome: 'Back to what needs you',
+
+  // The frame around every screen.
+  navNeedsYou: 'Needs you',
+  navBoard: 'Board',
+  language: 'Language',
+  refresh: 'Refresh',
+  readWhen: (when: string) => `Read from GitHub ${when}`,
+  justNow: 'just now',
+
+  // Needs you.
+  needsYouHeading: (count: number) =>
+    count === 1 ? '1 thing needs you.' : `${count} things need you.`,
+  nothingNeedsYou: 'Nothing needs you right now.',
+  movingAlone: (count: number) =>
+    count === 1 ? '1 task is moving on its own.' : `${count} tasks are moving on their own.`,
+  seeBoard: 'See the board',
+  openOnGitHub: 'Open on GitHub',
+  details: 'Details',
+  waitingSince: (when: string) => `Waiting since ${when}`,
+  workedBy: 'Worked on by',
+  nobody: 'no agent',
+  checksHeading: 'Checks',
+  noChecks: 'No checks have run.',
+  reasons: {
+    design: {
+      what: 'A visible change is ready and waits for your approval.',
+      why: 'Nothing is merged until you have looked at it.',
+    },
+    blocked: {
+      what: 'The agent stopped and needs an answer from you.',
+      why: 'The task will not move until you reply.',
+    },
+    stuck: {
+      what: 'This change has been open for a while and nobody is moving it.',
+      why: 'It may need a push, or to be closed.',
+    },
+    stalled: {
+      what: 'Work on this task started, then went quiet.',
+      why: 'The session may have ended without finishing.',
+    },
+  },
+  checkStates: { success: 'passed', pending: 'waiting', failure: 'failed' },
+  engines: { claude: 'Claude', codex: 'Codex' },
+
+  // Board.
+  boardHeading: 'Board',
+  states: {
+    idea: 'Idea',
+    ready: 'Ready',
+    in_progress: 'In progress',
+    checking: 'Checking',
+    needs_you: 'Needs you',
+    done: 'Done',
+  },
+  projects: 'Projects',
+  allProjects: 'All projects',
+  emptyColumn: 'Nothing here.',
+  changed: (when: string) => `Changed ${when}`,
+  issue: (number: number) => `Issue #${number}`,
+  pull: (number: number) => `Pull request #${number}`,
+
+  // Notices.
+  projectProblem: (project: string) => `${project} could not be read.`,
+  truncated: (project: string) => `${project}: only the most recent tasks are shown.`,
+  projectsFileProblem: 'Your list of projects cannot be used.',
+  noProjectsHeading: 'Add your first project',
+  noProjectsBody: 'NaIA shows the repositories listed in this file. Create it with one entry each:',
+}
+
+/** The shape every language has: es.ts is checked against it. */
+export type Text = typeof en

@@ -1,7 +1,29 @@
-/* Tailwind CSS 4: no config file; themes and plugins go here, in CSS (https://tailwindcss.com/docs).
-   Components are styled with utility classes in className. The rules below only give the plain
-   elements of the generated pages (main, forms, buttons) a base look, in one place. */
+/* Tailwind CSS 4: no config file; the theme lives here, in CSS (https://tailwindcss.com/docs).
+   Components are styled with utility classes in className.
+
+   The look: a quiet sea with one light on it. Cool, pale surfaces and deep ink for everything that
+   takes care of itself; one warm colour, `beacon`, kept for what needs the owner and used for
+   nothing else. If something is lit, it is waiting for him. */
 @import 'tailwindcss';
+
+@theme {
+  /* Rounded system type: on the owner's Mac this is SF Pro Rounded, friendly without being loud. */
+  --font-sans: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+
+  --color-foam: #f2f6f7; /* the page, in light */
+  --color-ink: #10222e; /* text, and the page's deepest surfaces */
+  --color-tide: #56707f; /* secondary text */
+  --color-shoal: #d6e0e5; /* lines and quiet fills */
+  --color-beacon: #f5b301; /* what needs the owner: nothing else uses it */
+  --color-kelp: #2b7a68; /* done, passed */
+  --color-coral: #b93a34; /* failed, could not be read */
+
+  --color-deep: #0b1820; /* the page, in dark */
+  --color-reef: #13252f; /* a surface on it */
+  --color-mist: #e4edf1; /* text, in dark */
+  --color-haze: #8fa6b3; /* secondary text, in dark */
+  --color-trench: #24404f; /* lines, in dark */
+}
 
 @layer base {
   :root {
@@ -9,59 +31,23 @@
   }
 
   body {
-    @apply bg-white text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+    @apply bg-foam font-sans text-ink antialiased dark:bg-deep dark:text-mist;
   }
 
-  main {
-    @apply mx-auto max-w-2xl px-4 py-10;
+  /* One visible focus ring everywhere: the owner may drive the visor from the keyboard. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ink dark:outline-mist;
   }
 
-  h1 {
-    @apply mb-6 text-2xl font-semibold tracking-tight;
+  button,
+  summary {
+    @apply cursor-pointer;
   }
 
-  li {
-    @apply py-1;
-  }
-
-  time {
-    @apply text-sm text-zinc-500 dark:text-zinc-400;
-  }
-
-  [role='alert'] {
-    @apply text-sm text-red-600 dark:text-red-400;
-  }
-
-  a {
-    @apply underline underline-offset-2 hover:text-zinc-600 dark:hover:text-zinc-300;
-  }
-
-  header {
-    @apply mx-auto flex max-w-2xl flex-wrap items-baseline justify-end gap-3 px-4 pt-4 text-sm;
-  }
-
-  /* The visor's name, on the left of whatever else the header holds. */
-  header a {
-    @apply mr-auto font-semibold no-underline;
-  }
-
-  form {
-    @apply mb-6 grid max-w-sm gap-4;
-  }
-
-  label {
-    @apply grid gap-1 text-sm font-medium;
-  }
-
-  input {
-    @apply rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-base font-normal dark:border-zinc-700;
-  }
-
-  button {
-    @apply cursor-pointer rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300;
-  }
-
-  button[type='button'] {
-    @apply bg-transparent text-zinc-600 underline hover:bg-transparent dark:bg-transparent dark:text-zinc-400;
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
   }
 }
