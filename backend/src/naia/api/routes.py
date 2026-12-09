@@ -18,6 +18,11 @@ class Health(BaseModel):
     commit: str | None
 
 
+class Session(BaseModel):
+    #: What the visor sends back as `X-NaIA-Token` to change anything (guard.py).
+    token: str
+
+
 def get_overview_service(request: Request) -> OverviewService:
     """The app's one OverviewService (api/main.py creates it); tests put their own in its place."""
     service: OverviewService = request.app.state.overview
@@ -28,6 +33,12 @@ def get_overview_service(request: Request) -> OverviewService:
 async def healthz() -> Health:
     """Liveness check: it reads nothing."""
     return Health(status="ok", version=__version__, commit=deployed_commit())
+
+
+@router.get("/session", tags=["system"])
+async def session(request: Request) -> Session:
+    """The token of this start of the API. Only a page of the visor's own origin can read it."""
+    return Session(token=request.app.state.owner_token)
 
 
 @router.get("/overview", tags=["overview"])

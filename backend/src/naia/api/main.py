@@ -1,5 +1,6 @@
 """Every route lives under /api, so the visor and the API can share an address."""
 
+import secrets
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -9,6 +10,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .. import __version__
+from ..actions import ActionLog
 from ..observability import configure_logfire, instrument_api
 from ..overview import OverviewService
 from ..settings import get_settings
@@ -50,6 +52,9 @@ def create_app() -> FastAPI:
     )
     instrument_api(app)
     app.state.overview = OverviewService(settings.projects_file)
+    app.state.actions = ActionLog(settings.data_file)
+    # New at every start: what the visor must show to change anything (api/guard.py).
+    app.state.owner_token = secrets.token_urlsafe(32)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
     app.add_middleware(BaseHTTPMiddleware, dispatch=no_store_by_default)
     app.include_router(routes.router, prefix="/api")

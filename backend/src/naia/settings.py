@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     )
     #: The owner's list of projects (projects.py). It lives outside the repository: it is his own.
     projects_file: Path = Path("~/.naia/projects.toml")
+    #: NaIA's own record of what it did for the owner (actions.py): approvals and launches.
+    data_file: Path = Path("~/.naia/naia.db")
+    #: Where the visor is served from. A request that changes something must come from one of
+    #: these (api/guard.py). `make dev` serves it on port 5173.
+    visor_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 
 @lru_cache

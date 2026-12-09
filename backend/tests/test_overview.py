@@ -9,6 +9,7 @@ from naia.api.main import create_app
 from naia.api.routes import get_overview_service
 from naia.github import GitHubProblem, Issue, Snapshot
 from naia.overview import OverviewService
+from naia.settings import Settings
 
 NOW = dt.datetime(2026, 12, 9, 15, 0, tzinfo=dt.UTC)
 TWO = '[[project]]\nrepo = "o/works"\n\n[[project]]\nrepo = "o/broken"\nname = "Broken"\n'
@@ -169,8 +170,9 @@ async def test_no_projects_file_yet_is_no_projects_and_no_problem(tmp_path: Path
     assert (overview.projects, overview.problem) == ([], None)
 
 
-def test_the_app_reads_the_owners_file_from_the_settings() -> None:
-    app = create_app()
-    service = app.state.overview
+def test_the_app_reads_the_owners_file_from_the_settings(tmp_path: Path) -> None:
+    # conftest points the setting at a file of this test; the default is the owner's own.
+    service = create_app().state.overview
     assert isinstance(service, OverviewService)
-    assert service.projects_file == Path("~/.naia/projects.toml").expanduser()
+    assert service.projects_file == tmp_path / "projects.toml"
+    assert Settings.model_fields["projects_file"].default == Path("~/.naia/projects.toml")
