@@ -77,7 +77,7 @@ export function ChangeViewer({
       aria-labelledby={title}
       className="m-auto h-[calc(100dvh-1rem)] max-h-none w-[calc(100vw-1rem)] max-w-none overflow-hidden rounded-3xl bg-white text-ink backdrop:bg-ink/70 sm:h-[calc(100dvh-3rem)] sm:w-[calc(100vw-3rem)] dark:bg-reef dark:text-mist"
     >
-      <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto]">
+      <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]">
         <header className={`flex items-start gap-4 border-b px-5 py-4 sm:px-6 ${line}`}>
           <div className="min-w-0 flex-1">
             <p className="text-sm text-tide dark:text-haze">{task.project}</p>
@@ -94,7 +94,7 @@ export function ChangeViewer({
           </button>
         </header>
 
-        <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)] lg:grid-rows-1">
+        <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[15rem_minmax(0,1fr)] lg:grid-rows-1">
           <nav
             aria-label={text.screens}
             className={`overflow-auto border-b p-3 lg:border-r lg:border-b-0 ${line}`}
@@ -138,7 +138,7 @@ export function ChangeViewer({
           </nav>
 
           {screen && (
-            <section className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
+            <section className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
               <div
                 className={`flex flex-wrap items-center gap-x-5 gap-y-2 border-b px-5 py-3 sm:px-6 ${line}`}
               >

@@ -120,9 +120,9 @@ test('more screens than fit on the card are one press away', async ({ page }) =>
   await expect(viewer.getByRole('img', { name: en.afterOf('screen 4', 'desktop') })).toBeVisible()
 })
 
-async function openViewer(page: import('@playwright/test').Page) {
+async function openViewer(page: import('@playwright/test').Page, overviewOf = board) {
   const api = await mockApi(page, {
-    'GET /api/overview': board,
+    'GET /api/overview': overviewOf,
     'GET /api/shots': { json: changes },
     'GET /api/session': { json: { token: 'the-token' } },
     'POST /api/approve': { json: { merged: 'when_checks_pass' } },
@@ -149,6 +149,17 @@ test('the viewer shows a screen before and after, side by side', async ({ page }
   expect(left && right && left.x + left.width <= right.x).toBe(true)
   // Both are drawn at one size, so the eye compares like with like.
   expect(left?.width).toBeCloseTo(right?.width ?? 0, 0)
+})
+
+test('a long title never pushes the viewer wider than the window', async ({ page }) => {
+  const long = task({
+    ...waiting,
+    title: 'Keep the next set in sight, and what comes after it '.repeat(6),
+  })
+  const { viewer } = await openViewer(page, { json: overview([project('naia-sandbox', [long])]) })
+  // The title is cut short; the way out and the pictures stay where a person can reach them.
+  await expect(viewer.getByRole('button', { name: en.close })).toBeInViewport()
+  expect(await viewer.evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth)).toBe(true)
 })
 
 test('a new screen has only its after picture', async ({ page }) => {
