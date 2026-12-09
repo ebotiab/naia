@@ -67,10 +67,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve
+         * @description Approve a visible change at the commit the owner saw, and merge it.
+         *
+         *     409 when the pull request is no longer green and waiting at the gate, or has a newer commit;
+         *     502 when GitHub refused. Either way `detail` is one plain sentence.
+         */
+        post: operations["approve_api_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Approval */
+        Approval: {
+            /** Repo */
+            repo: string;
+            /** Pull */
+            pull: number;
+            /** Head */
+            head: string;
+        };
+        /** Approved */
+        Approved: {
+            /**
+             * Merged
+             * @enum {string}
+             */
+            merged: "now" | "when_checks_pass";
+        };
         /**
          * Check
          * @description One check run or commit status of a pull request's last commit.
@@ -252,6 +292,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-naia-token"?: string;
+                origin?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approved"];
                 };
             };
             /** @description Validation Error */

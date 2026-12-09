@@ -9,6 +9,7 @@ const waiting = task({
   reason: 'design',
   engine: 'claude',
   pull: { number: 14, url: PULL },
+  head: 'a'.repeat(40),
   checks: [
     { name: 'Frontend', state: 'success' },
     { name: 'Design', state: 'pending' },
@@ -153,4 +154,61 @@ test('a project’s waiting bot updates are one card, and count as one thing', a
   await expect(
     page.getByRole('navigation').getByRole('link', { name: en.navNeedsYou }),
   ).toContainText('2')
+})
+
+const SESSION = { 'GET /api/session': { json: { token: 'this-start' } } }
+
+test('approving asks once, then sends the commit the owner saw', async ({ page }) => {
+  const api = await mockApi(page, {
+    ...SESSION,
+    'GET /api/overview': { json: overview([project('naia-sandbox', [waiting])]) },
+    'POST /api/approve': { json: { merged: 'when_checks_pass' } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('button', { name: en.approve }).click()
+  await expect(card.getByText(en.approveAsk)).toBeVisible()
+  await card.getByRole('button', { name: en.approveNo }).click()
+  await expect(card.getByText(en.approveAsk)).toBeHidden()
+  expect(api.sent('POST /api/approve')).toEqual([])
+
+  await card.getByRole('button', { name: en.approve }).click()
+  await card.getByRole('button', { name: en.approveYes }).click()
+  await expect(card.getByRole('status')).toHaveText(en.approved)
+  expect(api.sent('POST /api/approve')).toEqual([
+    { repo: 'ebotiab/naia-sandbox', pull: 14, head: 'a'.repeat(40) },
+  ])
+  const sent = api.requests.find((request) => request.key === 'POST /api/approve')
+  expect(sent?.headers['x-naia-token']).toBe('this-start')
+})
+
+test('an approval GitHub would not take says why and keeps the card', async ({ page }) => {
+  const detail = 'This change was updated after you looked at it. Look again before approving.'
+  const api = await mockApi(page, {
+    ...SESSION,
+    'GET /api/overview': { json: overview([project('naia-sandbox', [waiting])]) },
+    'POST /api/approve': { status: 409, json: { detail } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('button', { name: en.approve }).click()
+  const asked = (key: string) => api.requests.filter((request) => request.key === key).length
+  await expect.poll(() => asked('GET /api/session')).toBeGreaterThan(0)
+  const sessions = asked('GET /api/session')
+  await card.getByRole('button', { name: en.approveYes }).click()
+  await expect(card.getByRole('alert')).toHaveText(detail)
+  // A refusal means the screen is out of date (or NaIA restarted): everything is read again.
+  await expect.poll(() => asked('GET /api/session')).toBeGreaterThan(sessions)
+  await expect(card.getByRole('button', { name: en.approve })).toBeVisible()
+})
+
+test('only a visible change that waits can be approved', async ({ page }) => {
+  const stuck = task({ state: 'needs_you', reason: 'stuck', pull: { number: 3, url: PULL } })
+  await mockApi(page, {
+    ...SESSION,
+    'GET /api/overview': { json: overview([project('naia-sandbox', [stuck])]) },
+  })
+  await page.goto('/')
+  await expect(page.getByRole('article')).toBeVisible()
+  await expect(page.getByRole('button', { name: en.approve })).toHaveCount(0)
 })

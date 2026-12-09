@@ -34,3 +34,12 @@ export function statusOf(error: unknown): number | undefined {
 export function problem(error: unknown, text: Text, says: Record<number, string> = {}): string {
   return says[statusOf(error) ?? 0] ?? text.unavailable
 }
+
+/**
+ * The sentence the API gave for a request it refused (`detail`): NaIA's API writes it for the
+ * owner. Undefined when there is none, or when it is not a sentence (a validation list).
+ */
+export function detailOf(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('detail' in error)) return undefined
+  return typeof error.detail === 'string' ? error.detail : undefined
+}

@@ -1,5 +1,6 @@
 import { formatWhen } from '../lib/format'
 import { useText } from '../text/useText.ts'
+import { ApproveControl } from './ApproveControl'
 import type { Task } from './useOverview'
 
 const dot = { success: 'bg-kelp', pending: 'bg-beacon', failure: 'bg-coral' }
@@ -14,6 +15,11 @@ export function DecisionCard({ task }: { task: Task }) {
   // A card exists only for a task that needs the owner, and such a task always says why.
   const reason = text.reasons[task.reason ?? 'stuck']
   const target = task.pull ?? task.issue
+  // Only a visible change waiting at the gate can be approved, and only at a known commit.
+  const approvable =
+    task.reason === 'design' && task.pull && task.head
+      ? { pull: task.pull.number, head: task.head }
+      : null
 
   return (
     <article className="rounded-3xl border border-shoal bg-white p-6 sm:p-8 dark:border-trench dark:bg-reef">
@@ -27,12 +33,17 @@ export function DecisionCard({ task }: { task: Task }) {
       <p className="mt-1 text-tide dark:text-haze">{reason.why}</p>
 
       <div className="mt-6 flex flex-wrap items-start gap-x-6 gap-y-4">
+        {approvable && <ApproveControl task={task} {...approvable} />}
         {target && (
           <a
             href={target.url}
             target="_blank"
             rel="noreferrer"
-            className="rounded-full bg-ink px-5 py-2.5 font-semibold text-foam hover:bg-ink/85 dark:bg-mist dark:text-deep dark:hover:bg-mist/85"
+            className={
+              approvable
+                ? 'rounded-full border border-shoal px-5 py-2.5 font-semibold hover:border-tide dark:border-trench dark:hover:border-haze'
+                : 'rounded-full bg-ink px-5 py-2.5 font-semibold text-foam hover:bg-ink/85 dark:bg-mist dark:text-deep dark:hover:bg-mist/85'
+            }
           >
             {text.openOnGitHub}
           </a>

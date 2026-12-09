@@ -15,5 +15,8 @@ export const queryClient: QueryClient = new QueryClient({
     // After any successful change, refetch what is on screen. A form never lists the queries its
     // change affects: it calls mutate(…, { onSuccess }) for what only it knows (closing, clearing).
     onSuccess: () => queryClient.invalidateQueries(),
+    // After a change the API refused, too: a refusal means the screen is out of date (the task
+    // moved on, or NaIA restarted and its token changed), so read everything again.
+    onError: () => queryClient.invalidateQueries(),
   }),
 })

@@ -58,6 +58,27 @@ class OverviewService:
         #: Per repository: when it was read, and what GitHub answered. Failed reads are not kept.
         self._kept: dict[str, tuple[datetime, Snapshot]] = {}
 
+    def project(self, repo: str) -> Project | None:
+        """The project of that repository in the owner's list; None when it is not there."""
+        try:
+            return next((p for p in load_projects(self.projects_file) if p.repo == repo), None)
+        except ProjectsProblem:
+            return None
+
+    async def fresh(self, repo: str) -> Snapshot:
+        """The repository as GitHub has it right now, kept for the next overview."""
+        snapshot = await self._fetch(repo)
+        self._kept[repo] = (self._clock(), snapshot)
+        return snapshot
+
+    def forget(self, repo: str) -> None:
+        """Something just changed in the repository: the next overview asks GitHub again."""
+        self._kept.pop(repo, None)
+
+    @property
+    def clock(self) -> Callable[[], datetime]:
+        return self._clock
+
     async def overview(self, *, refresh: bool = False) -> Overview:
         """Every project with its tasks. `refresh` asks GitHub again whatever is kept."""
         now = self._clock()

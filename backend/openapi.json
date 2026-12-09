@@ -93,10 +93,123 @@
           }
         }
       }
+    },
+    "/api/approve": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Approve",
+        "description": "Approve a visible change at the commit the owner saw, and merge it.\n\n409 when the pull request is no longer green and waiting at the gate, or has a newer commit;\n502 when GitHub refused. Either way `detail` is one plain sentence.",
+        "operationId": "approve_api_approve_post",
+        "parameters": [
+          {
+            "name": "x-naia-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Naia-Token"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Approval"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Approved"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Approval": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+            "title": "Repo"
+          },
+          "pull": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Pull"
+          },
+          "head": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$",
+            "title": "Head"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "pull",
+          "head"
+        ],
+        "title": "Approval"
+      },
+      "Approved": {
+        "properties": {
+          "merged": {
+            "type": "string",
+            "enum": [
+              "now",
+              "when_checks_pass"
+            ],
+            "title": "Merged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "merged"
+        ],
+        "title": "Approved"
+      },
       "Check": {
         "properties": {
           "name": {
