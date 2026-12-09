@@ -329,6 +329,21 @@
               }
             ]
           },
+          "head": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          },
           "checks": {
             "items": {
               "$ref": "#/components/schemas/Check"
@@ -353,6 +368,8 @@
           "engine",
           "issue",
           "pull",
+          "head",
+          "automatic",
           "checks",
           "updated_at"
         ],

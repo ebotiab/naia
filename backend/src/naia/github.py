@@ -34,6 +34,8 @@ class PullRequest(BaseModel):
     title: str
     url: str
     branch: str
+    #: The commit the branch stands on now. An approval is given to this commit and no other.
+    head: str
     #: The login that opened it; empty when the account no longer exists.
     author: str
     draft: bool
@@ -91,7 +93,7 @@ query($owner: String!, $name: String!) {{
     pullRequests(first: 30, states: OPEN, orderBy: {{field: UPDATED_AT, direction: DESC}}) {{
       pageInfo {{ hasNextPage }}
       nodes {{
-        number title url isDraft headRefName createdAt updatedAt
+        number title url isDraft headRefName headRefOid createdAt updatedAt
         author {{ login }}
         closingIssuesReferences(first: 5) {{ nodes {{ number }} }}
         commits(last: 1) {{ nodes {{ commit {{ statusCheckRollup {{ contexts(first: 50) {{ nodes {{
@@ -207,6 +209,7 @@ def _pull(node: dict[str, Any]) -> PullRequest:
         title=node["title"],
         url=node["url"],
         branch=node["headRefName"],
+        head=node["headRefOid"],
         author=(node["author"] or {}).get("login", ""),
         draft=node["isDraft"],
         created_at=node["createdAt"],

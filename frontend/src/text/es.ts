@@ -28,6 +28,12 @@ export const es: Text = {
   nobody: 'ninguno',
   checksHeading: 'Comprobaciones',
   noChecks: 'No se ha ejecutado ninguna comprobación.',
+  updatesHeading: (count: number) =>
+    count === 1
+      ? '1 actualización automática está esperando.'
+      : `${count} actualizaciones automáticas están esperando.`,
+  updatesWhat: 'Las abrió un robot para mantener el proyecto al día, y siguen sin fusionarse.',
+  updatesWhy: 'Suelen fusionarse solas. Las que se quedan necesitan que alguien las mire.',
   reasons: {
     design: {
       what: 'Un cambio visible está listo y espera tu aprobación.',

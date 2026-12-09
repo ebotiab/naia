@@ -56,6 +56,10 @@ class Task(BaseModel):
     engine: Engine | None
     issue: Link | None
     pull: Link | None
+    #: The commit the pull request stands on; None without one. Approving names this commit.
+    head: str | None
+    #: A pull request a bot opened by itself, for no issue (a dependency update).
+    automatic: bool
     #: The checks of the pull request's last commit; empty without one.
     checks: list[Check]
     updated_at: datetime
@@ -114,6 +118,10 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
 _BOTS = {"dependabot", "renovate", "github-actions"}
 
 
+def _is_bot(login: str) -> bool:
+    return login in _BOTS or login.endswith("[bot]")
+
+
 def _issue_of(pull: PullRequest, open_issues: dict[int, Issue]) -> int | None:
     """The open issue a pull request works on: the one GitHub will close, else the one its branch names."""
     for number in pull.closes:
@@ -122,7 +130,7 @@ def _issue_of(pull: PullRequest, open_issues: dict[int, Issue]) -> int | None:
     if pull.closes:
         # It says which issue it closes, and that issue is not open: do not guess another.
         return None
-    if pull.author in _BOTS or pull.author.endswith("[bot]"):
+    if _is_bot(pull.author):
         # A bot's branch ends in a version ("…/checkout-5"), never in the number of an issue.
         return None
     named = re.search(r"-(\d+)$", pull.branch) or re.match(r"(?:.*/)?(\d+)-", pull.branch)
@@ -169,6 +177,8 @@ def _task(
         engine=engine,
         issue=Link(number=issue.number, url=issue.url) if issue else None,
         pull=Link(number=pull.number, url=pull.url) if pull else None,
+        head=pull.head if pull else None,
+        automatic=pull is not None and issue is None and _is_bot(pull.author),
         checks=pull.checks if pull else [],
         updated_at=max(issue.updated_at, pull.updated_at) if issue and pull else lead.updated_at,
     )

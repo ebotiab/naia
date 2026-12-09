@@ -119,3 +119,38 @@ test('does not say nothing needs you when the list of projects is broken', async
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.couldNotCheck)
 })
+
+test('a project’s waiting bot updates are one card, and count as one thing', async ({ page }) => {
+  const bump = (number: number) =>
+    task({
+      id: `ebotiab/enver!${number}`,
+      repo: 'ebotiab/enver',
+      state: 'needs_you',
+      reason: 'stuck',
+      automatic: true,
+      issue: null,
+      title: `Bump group ${number}`,
+      pull: { number, url: `https://github.com/ebotiab/enver/pull/${number}` },
+    })
+  const enver = project('enver', [bump(141), bump(142), bump(143)])
+  await mockApi(page, {
+    'GET /api/overview': { json: overview([enver, project('naia-sandbox', [waiting])]) },
+  })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.needsYouHeading(2))
+  await expect(page.getByRole('article')).toHaveCount(2)
+  const card = page.getByRole('article').filter({ hasText: en.updatesHeading(3) })
+  await expect(card).toContainText('enver')
+  await expect(card.getByRole('link', { name: en.openOnGitHub })).toHaveAttribute(
+    'href',
+    'https://github.com/ebotiab/enver/pulls',
+  )
+  await card.getByText(en.details).click()
+  await expect(card.getByRole('link', { name: 'Bump group 142' })).toHaveAttribute(
+    'href',
+    'https://github.com/ebotiab/enver/pull/142',
+  )
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: en.navNeedsYou }),
+  ).toContainText('2')
+})

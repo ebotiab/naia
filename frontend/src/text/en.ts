@@ -35,6 +35,10 @@ export const en = {
   nobody: 'none',
   checksHeading: 'Checks',
   noChecks: 'No checks have run.',
+  updatesHeading: (count: number) =>
+    count === 1 ? '1 automatic update is waiting.' : `${count} automatic updates are waiting.`,
+  updatesWhat: 'A bot opened them to keep the project up to date, and they have not been merged.',
+  updatesWhy: 'They usually merge by themselves. The ones that stay need a look.',
   reasons: {
     design: {
       what: 'A visible change is ready and waits for your approval.',

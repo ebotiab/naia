@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
 import { formatWhen } from './lib/format'
-import { allTasks, useOverview } from './overview/useOverview'
+import { inbox } from './overview/inbox'
+import { useOverview } from './overview/useOverview'
 import { LANGUAGES } from './text/locales.ts'
 import { useText } from './text/useText.ts'
 
@@ -16,7 +17,7 @@ const tab =
 export function Frame({ children }: { children: ReactNode }) {
   const { text, language, setLanguage } = useText()
   const overview = useOverview()
-  const waiting = allTasks(overview.data).filter((task) => task.state === 'needs_you').length
+  const waiting = inbox(overview.data).length
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6">

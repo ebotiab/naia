@@ -27,6 +27,8 @@ def test_a_pull_request_carries_its_branch_its_issue_and_its_checks() -> None:
     snapshot = parse_snapshot("ebotiab/naia-sandbox", recorded())
     pull = next(p for p in snapshot.pulls if p.number == 14)
     assert pull.branch == "claude/green-heading-7"
+    assert len(pull.head) == 40
+    assert set(pull.head) <= set("0123456789abcdef")
     assert pull.closes == [7]
     assert pull.author == "ebotiab"
     assert pull.url == "https://github.com/ebotiab/naia-sandbox/pull/14"

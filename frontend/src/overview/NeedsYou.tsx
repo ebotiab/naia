@@ -3,7 +3,9 @@ import { Link } from 'react-router'
 import { problem } from '../api/errors'
 import { useText } from '../text/useText.ts'
 import { DecisionCard } from './DecisionCard'
+import { inbox } from './inbox'
 import { Notices } from './Notices'
+import { UpdatesCard } from './UpdatesCard'
 import { allTasks, useOverview } from './useOverview'
 
 /**
@@ -23,7 +25,7 @@ export function NeedsYou() {
   }
 
   const tasks = allTasks(overview.data)
-  const waiting = tasks.filter((task) => task.state === 'needs_you')
+  const waiting = inbox(overview.data)
   // "Nothing needs you" is a promise: only made when every project was read.
   const unread =
     Boolean(overview.data.problem) || overview.data.projects.some((project) => project.problem)
@@ -41,9 +43,13 @@ export function NeedsYou() {
       <Notices overview={overview.data} />
       {waiting.length > 0 ? (
         <div className="mt-8 grid max-w-3xl gap-5">
-          {waiting.map((task) => (
-            <DecisionCard key={task.id} task={task} />
-          ))}
+          {waiting.map((item) =>
+            item.kind === 'task' ? (
+              <DecisionCard key={item.task.id} task={item.task} />
+            ) : (
+              <UpdatesCard key={item.project.repo} project={item.project} tasks={item.tasks} />
+            ),
+          )}
         </div>
       ) : (
         overview.data.projects.length > 0 && (

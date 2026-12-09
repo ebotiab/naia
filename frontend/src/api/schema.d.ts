@@ -135,6 +135,10 @@ export interface components {
             engine: ("claude" | "codex") | null;
             issue: components["schemas"]["Link"] | null;
             pull: components["schemas"]["Link"] | null;
+            /** Head */
+            head: string | null;
+            /** Automatic */
+            automatic: boolean;
             /** Checks */
             checks: components["schemas"]["Check"][];
             /**

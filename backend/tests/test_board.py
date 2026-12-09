@@ -47,6 +47,7 @@ def pull(
         branch=branch,
         author=author,
         draft=False,
+        head=f"{number:040x}",
         created_at=updated,
         updated_at=updated,
         closes=list(closes),
@@ -205,6 +206,25 @@ def test_an_issue_closed_while_its_pull_request_is_still_open_is_one_card_not_tw
     assert (task.id, task.state, task.reason) == ("o/r!14", "needs_you", "design")
 
 
+def test_a_task_carries_the_commit_its_pull_request_stands_on() -> None:
+    task = only(tasks([issue(7, "approved")], [pull(14, closes=(7,))]))
+    assert task.head == f"{14:040x}"
+    assert only(tasks([issue(3)])).head is None
+
+
+def test_a_bots_pull_request_is_automatic_and_a_persons_is_not() -> None:
+    bump = only(tasks([], [pull(30, branch="dependabot/npm/x", author="dependabot")]))
+    app = only(tasks([], [pull(31, branch="x", author="renovate[bot]")]))
+    mine = only(tasks([], [pull(32, branch="fix")]))
+    worked = only(tasks([issue(7, "approved")], [pull(14, closes=(7,), author="dependabot")]))
+    assert (bump.automatic, app.automatic, mine.automatic, worked.automatic) == (
+        True,
+        True,
+        False,
+        False,
+    )
+
+
 def test_a_codex_branch_names_its_engine() -> None:
     assert only(tasks([], [pull(14, branch="codex/thing")])).engine == "codex"
 
@@ -238,6 +258,9 @@ def test_the_sandbox_as_recorded() -> None:
     heading, line = found["ebotiab/naia-sandbox#7"], found["ebotiab/naia-sandbox#6"]
     assert (heading.state, heading.reason, heading.engine) == ("needs_you", "design", "claude")
     assert (line.state, line.reason, line.engine) == ("needs_you", "design", None)
+    assert heading.head is not None
+    assert not heading.automatic
+    assert found["ebotiab/naia-sandbox!2"].automatic
     for number in (2, 3):
         dependabot = found[f"ebotiab/naia-sandbox!{number}"]
         assert (dependabot.state, dependabot.reason, dependabot.issue) == (
