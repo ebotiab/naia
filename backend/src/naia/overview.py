@@ -6,6 +6,7 @@ a wait that just crossed a threshold shows at once, even from a kept snapshot.
 """
 
 import asyncio
+import sqlite3
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -14,7 +15,7 @@ import logfire
 from pydantic import BaseModel
 
 from .actions import ActionLog, Launched
-from .board import Task, derive_tasks
+from .board import Task, derive_tasks, in_order
 from .github import GitHubProblem, Snapshot, fetch_snapshot
 from .launch import LAUNCH_WINDOW
 from .projects import Project, ProjectsProblem, load_projects
@@ -132,27 +133,40 @@ class OverviewService:
             url=url,
             problem=None,
             truncated=snapshot.truncated,
-            tasks=[
-                self._with_launch(project, task, now)
-                for task in derive_tasks(project, snapshot, now)
-            ],
+            tasks=in_order(
+                [
+                    self._with_record(project, task, now)
+                    for task in derive_tasks(project, snapshot, now)
+                ]
+            ),
         )
 
-    def _with_launch(self, project: Project, task: Task, now: datetime) -> Task:
-        """The task with what only NaIA knows: whether it can be launched, and if it just was."""
-        if (
-            project.claude is None
-            or self._log is None
-            or task.state != "ready"
-            or task.issue is None
-        ):
+    def _with_record(self, project: Project, task: Task, now: datetime) -> Task:
+        """The task with what only NaIA's record knows: an approval that did not merge, whether
+        the task can be launched, and whether it just was."""
+        if self._log is None:
             return task
-        latest = self._log.latest("launch", project.repo, task.issue.number)
+        try:
+            return self._from_record(self._log, project, task, now)
+        except sqlite3.Error:
+            # The record is extra knowledge: without it the board still shows what GitHub says.
+            logfire.exception("the record of actions could not be read")
+            return task
+
+    @staticmethod
+    def _from_record(log: ActionLog, project: Project, task: Task, now: datetime) -> Task:
+        if task.pull is not None and task.state != "done":
+            approval = log.latest("approve", project.repo, task.pull.number)
+            if approval is not None and (approval.outcome, approval.code) == ("failed", task.head):
+                return task.model_copy(update={"state": "needs_you", "reason": "unmerged"})
+        if project.claude is None or task.state != "ready" or task.issue is None:
+            return task
+        latest = log.latest("launch", project.repo, task.issue.number)
         if latest is None or latest.outcome == "failed" or now - latest.started_at >= LAUNCH_WINDOW:
             return task.model_copy(update={"can_launch": True})
+        # A line still `started` after its request ended means NaIA was cut short: it cannot tell.
+        outcome = "unknown" if latest.outcome == "started" else latest.outcome
         launched = Launched(
-            at=latest.started_at,
-            session_url=latest.detail.get("session_url"),
-            outcome=latest.outcome,
+            at=latest.started_at, session_url=latest.detail.get("session_url"), outcome=outcome
         )
         return task.model_copy(update={"launched": launched})

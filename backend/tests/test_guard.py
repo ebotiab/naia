@@ -71,3 +71,35 @@ async def test_every_start_has_its_own_token() -> None:
         first, second = await token(one), await token(other)
     assert first != second
     assert len(first) >= 32
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Origin": "https://evil.example"},
+        {"Origin": "http://localhost:3000"},
+        {"Sec-Fetch-Site": "cross-site"},
+        # Another port of localhost is the same "site" for a browser, and still not the visor.
+        {"Sec-Fetch-Site": "same-site"},
+    ],
+)
+async def test_the_token_is_not_given_to_another_page(headers: dict[str, str]) -> None:
+    async with http(create_app()) as client:
+        response = await client.get("/api/session", headers=headers)
+    assert response.status_code == 403
+    assert "token" not in response.text
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"Sec-Fetch-Site": "same-origin"},
+        {"Sec-Fetch-Site": "none"},
+        {"Origin": VISOR, "Sec-Fetch-Site": "same-origin"},
+    ],
+)
+async def test_the_token_is_given_to_the_visor(headers: dict[str, str]) -> None:
+    async with http(create_app()) as client:
+        response = await client.get("/api/session", headers=headers)
+    assert response.status_code == 200

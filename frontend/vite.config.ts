@@ -12,6 +12,9 @@ export default defineConfig({
     // that is IPv6 only, so http://127.0.0.1:5173 is refused there; open http://localhost:5173.
     port: Number(process.env.WEB_PORT ?? 5173),
     proxy: { '/api': { target: apiTarget, changeOrigin: true } },
+    // No page of another origin may read what this server answers, /api included: Vite's default
+    // lets every localhost port, and NaIA's API holds the owner's logins (backend, api/guard.py).
+    cors: false,
   },
   // Vercel gives the environment and the commit at build time; the visor reports errors with them
   // (src/telemetry.ts). Outside Vercel they are empty.

@@ -163,6 +163,14 @@ def test_a_green_pull_request_nobody_merges_needs_the_owner() -> None:
     assert (task.state, task.reason) == ("needs_you", "stuck")
 
 
+def test_a_draft_is_still_being_worked_on_whatever_its_checks_say() -> None:
+    old = NOW - STUCK_AFTER - dt.timedelta(minutes=1)
+    green = pull(14, Backend="success", Design="pending").model_copy(update={"draft": True})
+    idle = pull(15, updated=old, Backend="success").model_copy(update={"draft": True})
+    found = {task.id: task.state for task in tasks([], [green, idle])}
+    assert found == {"o/r!14": "checking", "o/r!15": "checking"}
+
+
 def test_a_pull_request_with_no_checks_is_being_checked() -> None:
     assert only(tasks([], [pull(14)])).state == "checking"
 

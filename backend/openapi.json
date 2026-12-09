@@ -34,8 +34,42 @@
           "system"
         ],
         "summary": "Session",
-        "description": "The token of this start of the API. Only a page of the visor's own origin can read it.",
+        "description": "The token of this start of the API, for the visor and for no other page (guard.py).",
         "operationId": "session_api_session_get",
+        "parameters": [
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          },
+          {
+            "name": "sec-fetch-site",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sec-Fetch-Site"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -43,6 +77,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -561,7 +605,8 @@
                   "design",
                   "blocked",
                   "stuck",
-                  "stalled"
+                  "stalled",
+                  "unmerged"
                 ]
               },
               {

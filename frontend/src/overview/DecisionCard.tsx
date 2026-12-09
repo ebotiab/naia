@@ -15,9 +15,10 @@ export function DecisionCard({ task }: { task: Task }) {
   // A card exists only for a task that needs the owner, and such a task always says why.
   const reason = text.reasons[task.reason ?? 'stuck']
   const target = task.pull ?? task.issue
-  // Only a visible change waiting at the gate can be approved, and only at a known commit.
+  // A visible change waiting at the gate can be approved, and one already approved that GitHub
+  // did not merge can be merged again; either way only at a known commit.
   const approvable =
-    task.reason === 'design' && task.pull && task.head
+    (task.reason === 'design' || task.reason === 'unmerged') && task.pull && task.head
       ? { pull: task.pull.number, head: task.head }
       : null
 
@@ -33,7 +34,13 @@ export function DecisionCard({ task }: { task: Task }) {
       <p className="mt-1 text-tide dark:text-haze">{reason.why}</p>
 
       <div className="mt-6 flex flex-wrap items-start gap-x-6 gap-y-4">
-        {approvable && <ApproveControl task={task} {...approvable} />}
+        {approvable && (
+          <ApproveControl
+            task={task}
+            {...approvable}
+            label={task.reason === 'unmerged' ? text.mergeAgain : text.approve}
+          />
+        )}
         {target && (
           <a
             href={target.url}

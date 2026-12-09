@@ -19,7 +19,9 @@ HEAD = "a" * 40
 PROJECT = Project(repo="o/r")
 
 
-def snapshot(*, head: str = HEAD, design: str = "pending", backend: str = "success") -> Snapshot:
+def snapshot(
+    *, head: str = HEAD, design: str = "pending", backend: str = "success", draft: bool = False
+) -> Snapshot:
     issue = Issue(
         number=7,
         title="Make the heading green",
@@ -37,7 +39,7 @@ def snapshot(*, head: str = HEAD, design: str = "pending", backend: str = "succe
         branch="claude/green-heading-7",
         head=head,
         author="ebotiab",
-        draft=False,
+        draft=draft,
         created_at=NOW,
         updated_at=NOW,
         closes=[7],
@@ -154,6 +156,7 @@ async def test_when_github_will_not_wait_it_merges_right_away(log: ActionLog) ->
         (snapshot(backend="failure"), HEAD, 14, "no longer waiting"),
         (snapshot(backend="pending"), HEAD, 14, "no longer waiting"),
         (snapshot(design="success"), HEAD, 14, "no longer waiting"),
+        (snapshot(draft=True), HEAD, 14, "no longer waiting"),
         (snapshot(), HEAD, 99, "no longer waiting"),
     ],
 )
@@ -191,6 +194,31 @@ async def test_a_status_that_cannot_be_posted_stops_there(log: ActionLog) -> Non
     assert action.outcome == "failed"
 
 
+async def test_an_approved_change_github_did_not_merge_can_be_merged_again(log: ActionLog) -> None:
+    github = GitHub(snapshot(), refuse=("merge",))
+    with pytest.raises(ActionProblem):
+        await approve(github, log)
+    # GitHub now shows the gate approved on that commit; only the merge is missing.
+    github.given, github.refuse, github.calls = snapshot(design="success"), (), []
+    result = await approve(github, log)
+    assert result.merged == "when_checks_pass"
+    assert [call[:2] for call in github.calls] == [["pr", "merge"]]
+    action = log.latest("approve", "o/r", 14)
+    assert action is not None
+    assert action.outcome == "done"
+
+
+async def test_merging_again_is_only_for_the_commit_that_was_approved(log: ActionLog) -> None:
+    github = GitHub(snapshot(), refuse=("merge",))
+    with pytest.raises(ActionProblem):
+        await approve(github, log)
+    github.given, github.refuse, github.calls = snapshot(head="b" * 40, design="success"), (), []
+    with pytest.raises(ActionProblem) as problem:
+        await approve(github, log, head="b" * 40)
+    assert problem.value.status == 409
+    assert github.calls == []
+
+
 # Through HTTP: the route, its guard and its answers.
 
 
@@ -198,7 +226,7 @@ def app_with(github: GitHub, tmp_path: Path):
     projects = tmp_path / "projects.toml"
     projects.write_text('[[project]]\nrepo = "o/r"\n', encoding="utf-8")
     app = create_app()
-    service = OverviewService(projects, github.fetch, clock=clock)
+    service = OverviewService(projects, github.fetch, clock=clock, log=app.state.actions)
     app.dependency_overrides[get_overview_service] = lambda: service
     app.dependency_overrides[get_runner] = lambda: github.run
     return app
@@ -264,3 +292,15 @@ async def test_the_route_says_why_it_did_not_approve(tmp_path: Path) -> None:
     assert unknown.status_code == 404
     assert odd.status_code == 422
     assert github.calls == []
+
+
+async def test_an_approval_that_did_not_merge_stays_in_front_of_the_owner(tmp_path: Path) -> None:
+    github = GitHub(snapshot(), refuse=("merge",))
+    async with http(app_with(github, tmp_path)) as client:
+        failed = await client.post("/api/approve", json=BODY, headers=await owner(client))
+        github.given, github.refuse = snapshot(design="success"), ()
+        (task,) = (await client.get("/api/overview")).json()["projects"][0]["tasks"]
+        again = await client.post("/api/approve", json=BODY, headers=await owner(client))
+    assert failed.status_code == 502
+    assert (task["state"], task["reason"], task["head"]) == ("needs_you", "unmerged", HEAD)
+    assert again.status_code == 200

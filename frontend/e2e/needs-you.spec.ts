@@ -212,3 +212,51 @@ test('only a visible change that waits can be approved', async ({ page }) => {
   await expect(page.getByRole('article')).toBeVisible()
   await expect(page.getByRole('button', { name: en.approve })).toHaveCount(0)
 })
+
+test('an approved change GitHub did not merge stays, says so, and can be merged again', async ({
+  page,
+}) => {
+  const unmerged = { ...waiting, reason: 'unmerged' as const }
+  const api = await mockApi(page, {
+    ...SESSION,
+    'GET /api/overview': { json: overview([project('naia-sandbox', [unmerged])]) },
+    'POST /api/approve': { json: { merged: 'now' } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText(en.reasons.unmerged.what)
+  await expect(card).toContainText(en.reasons.unmerged.why)
+  await expect(card.getByRole('button', { name: en.approve })).toHaveCount(0)
+  await card.getByRole('button', { name: en.mergeAgain }).click()
+  await card.getByRole('button', { name: en.approveYes }).click()
+  await expect(card.getByRole('status')).toHaveText(en.approved)
+  expect(api.sent('POST /api/approve')).toEqual([
+    { repo: 'ebotiab/naia-sandbox', pull: 14, head: 'a'.repeat(40) },
+  ])
+})
+
+test('what is approved is the commit on screen when the owner pressed, not a later one', async ({
+  page,
+}) => {
+  let head = 'a'.repeat(40)
+  const api = await mockApi(page, {
+    ...SESSION,
+    'GET /api/overview': () => ({
+      json: overview([project('naia-sandbox', [{ ...waiting, head }])]),
+    }),
+    'POST /api/approve': { status: 409, json: { detail: 'Updated.' } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('button', { name: en.approve }).click()
+  // A push lands and the screen refreshes while the question is still open.
+  head = 'b'.repeat(40)
+  const refreshed = page.waitForResponse((response) => response.url().includes('refresh=true'))
+  await page.getByRole('button', { name: en.refresh }).click()
+  await refreshed
+  await card.getByRole('button', { name: en.approveYes }).click()
+  await expect.poll(() => api.sent('POST /api/approve')).toHaveLength(1)
+  expect(api.sent('POST /api/approve')).toEqual([
+    { repo: 'ebotiab/naia-sandbox', pull: 14, head: 'a'.repeat(40) },
+  ])
+})

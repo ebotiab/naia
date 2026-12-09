@@ -23,6 +23,7 @@ export const es: Text = {
   seeBoard: 'Ver el tablero',
   openOnGitHub: 'Abrir en GitHub',
   approve: 'Aprobar y fusionar',
+  mergeAgain: 'Intentar fusionarlo otra vez',
   approveAsk: '¿Fusionar este cambio?',
   approveYes: 'Sí, fusionarlo',
   approveNo: 'Todavía no',
@@ -37,8 +38,14 @@ export const es: Text = {
     count === 1
       ? '1 actualización automática está esperando.'
       : `${count} actualizaciones automáticas están esperando.`,
-  updatesWhat: 'Las abrió un robot para mantener el proyecto al día, y siguen sin fusionarse.',
-  updatesWhy: 'Suelen fusionarse solas. Las que se quedan necesitan que alguien las mire.',
+  updatesWhat: (count: number) =>
+    count === 1
+      ? 'La abrió un robot para mantener el proyecto al día, y sigue sin fusionarse.'
+      : 'Las abrió un robot para mantener el proyecto al día, y siguen sin fusionarse.',
+  updatesWhy: (count: number) =>
+    count === 1
+      ? 'Suelen fusionarse solas. Si esta se queda, necesita que alguien la mire.'
+      : 'Suelen fusionarse solas. Las que se quedan necesitan que alguien las mire.',
   reasons: {
     design: {
       what: 'Un cambio visible está listo y espera tu aprobación.',
@@ -55,6 +62,10 @@ export const es: Text = {
     stalled: {
       what: 'El trabajo en esta tarea empezó y después se quedó en silencio.',
       why: 'Puede que la sesión se cerrara sin terminar el trabajo.',
+    },
+    unmerged: {
+      what: 'Aprobaste este cambio, pero GitHub no lo fusionó.',
+      why: 'Sigue aprobado. Prueba a fusionarlo otra vez, o ábrelo para ver qué lo impide.',
     },
   },
   checkStates: { success: 'superada', pending: 'esperando', failure: 'fallida' },

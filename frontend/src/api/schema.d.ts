@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Session
-         * @description The token of this start of the API. Only a page of the visor's own origin can read it.
+         * @description The token of this start of the API, for the visor and for no other page (guard.py).
          */
         get: operations["session_api_session_get"];
         put?: never;
@@ -243,7 +243,7 @@ export interface components {
              */
             state: "idea" | "ready" | "in_progress" | "checking" | "needs_you" | "done";
             /** Reason */
-            reason: ("design" | "blocked" | "stuck" | "stalled") | null;
+            reason: ("design" | "blocked" | "stuck" | "stalled" | "unmerged") | null;
             /** Engine */
             engine: ("claude" | "codex") | null;
             issue: components["schemas"]["Link"] | null;
@@ -311,7 +311,10 @@ export interface operations {
     session_api_session_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                origin?: string | null;
+                "sec-fetch-site"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -324,6 +327,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

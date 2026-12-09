@@ -28,6 +28,17 @@ describe('the two languages', () => {
     expect(es.reasons.stalled.why).toBe('Puede que la sesión se cerrara sin terminar el trabajo.')
   })
 
+  it('speak of one automatic update as one', () => {
+    expect(en.updatesWhat(1)).toBe(
+      'A bot opened it to keep the project up to date, and it has not been merged.',
+    )
+    expect(en.updatesWhat(3)).toContain('opened them')
+    expect(es.updatesWhat(1)).toBe(
+      'La abrió un robot para mantener el proyecto al día, y sigue sin fusionarse.',
+    )
+    expect(es.updatesWhat(3)).toContain('Las abrió')
+  })
+
   it('count what needs the owner in words', () => {
     expect(en.needsYouHeading(1)).toBe('1 thing needs you.')
     expect(en.needsYouHeading(4)).toBe('4 things need you.')

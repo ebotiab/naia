@@ -30,6 +30,7 @@ export const en = {
   seeBoard: 'See the board',
   openOnGitHub: 'Open on GitHub',
   approve: 'Approve and merge',
+  mergeAgain: 'Try to merge again',
   approveAsk: 'Merge this change?',
   approveYes: 'Yes, merge it',
   approveNo: 'Not yet',
@@ -42,8 +43,14 @@ export const en = {
   noChecks: 'No checks have run.',
   updatesHeading: (count: number) =>
     count === 1 ? '1 automatic update is waiting.' : `${count} automatic updates are waiting.`,
-  updatesWhat: 'A bot opened them to keep the project up to date, and they have not been merged.',
-  updatesWhy: 'They usually merge by themselves. The ones that stay need a look.',
+  updatesWhat: (count: number): string =>
+    count === 1
+      ? 'A bot opened it to keep the project up to date, and it has not been merged.'
+      : 'A bot opened them to keep the project up to date, and they have not been merged.',
+  updatesWhy: (count: number): string =>
+    count === 1
+      ? 'These usually merge by themselves. One that stays needs a look.'
+      : 'They usually merge by themselves. The ones that stay need a look.',
   reasons: {
     design: {
       what: 'A visible change is ready and waits for your approval.',
@@ -60,6 +67,10 @@ export const en = {
     stalled: {
       what: 'Work on this task started, then went quiet.',
       why: 'The session may have ended without finishing.',
+    },
+    unmerged: {
+      what: 'You approved this change, but GitHub did not merge it.',
+      why: 'It stays approved. Try the merge again, or open it to see what stops it.',
     },
   },
   checkStates: { success: 'passed', pending: 'waiting', failure: 'failed' },

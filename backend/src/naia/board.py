@@ -26,8 +26,9 @@ from .projects import Project
 
 State = Literal["idea", "ready", "in_progress", "checking", "needs_you", "done"]
 #: Why a task needs the owner: a visible change waits at the gate; the agent stopped and asks;
-#: a pull request is not moving; work started and went quiet.
-Reason = Literal["design", "blocked", "stuck", "stalled"]
+#: a pull request is not moving; work started and went quiet; the owner approved a change and
+#: GitHub did not merge it (the overview sets this one, from NaIA's record).
+Reason = Literal["design", "blocked", "stuck", "stalled", "unmerged"]
 Engine = Literal["claude", "codex"]
 
 #: A pull request that stays red, or green and unmerged, this long is not moving by itself.
@@ -117,6 +118,11 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
         else:
             tasks.append(_task(project, "ready", None, issue, None))
     tasks.extend(_task(project, *_judge(pull, project.gate, now), None, pull) for pull in alone)
+    return in_order(tasks)
+
+
+def in_order(tasks: list[Task]) -> list[Task]:
+    """What needs the owner first, and in each group the longest wait first."""
     return sorted(tasks, key=lambda task: (task.state != "needs_you", task.updated_at))
 
 
@@ -147,6 +153,9 @@ def _issue_of(pull: PullRequest, open_issues: dict[int, Issue]) -> int | None:
 
 def _judge(pull: PullRequest, gate: str, now: datetime) -> tuple[State, Reason | None]:
     """Where a pull request stands, from the checks of its last commit."""
+    if pull.draft:
+        # Its author says it is not ready: nothing to approve, nothing to merge, nothing stuck.
+        return "checking", None
     others = [check.state for check in pull.checks if check.name != gate]
     gate_state = next((check.state for check in pull.checks if check.name == gate), None)
     old = now - pull.updated_at > STUCK_AFTER

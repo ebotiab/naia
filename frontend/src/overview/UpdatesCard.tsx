@@ -20,8 +20,8 @@ export function UpdatesCard({ project, tasks }: { project: ProjectView; tasks: T
       <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance">
         {text.updatesHeading(tasks.length)}
       </h2>
-      <p className="mt-3 text-lg">{text.updatesWhat}</p>
-      <p className="mt-1 text-tide dark:text-haze">{text.updatesWhy}</p>
+      <p className="mt-3 text-lg">{text.updatesWhat(tasks.length)}</p>
+      <p className="mt-1 text-tide dark:text-haze">{text.updatesWhy(tasks.length)}</p>
 
       <div className="mt-6 flex flex-wrap items-start gap-x-6 gap-y-4">
         <a

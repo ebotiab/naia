@@ -16,44 +16,56 @@ const quiet =
  * once, in place, before it sends anything. What is sent names the commit this card shows: if the
  * change moved on since, NaIA refuses and says so.
  */
-export function ApproveControl({ task, pull, head }: { task: Task; pull: number; head: string }) {
+export function ApproveControl({
+  task,
+  pull,
+  head,
+  label,
+}: {
+  task: Task
+  pull: number
+  head: string
+  label: string
+}) {
   const { text } = useText()
   const token = useOwnerToken()
   const approve = $api.useMutation('post', '/api/approve')
-  const [asking, setAsking] = useState(false)
+  // The commit on screen when the owner pressed. The card refreshes by itself: what he confirms
+  // must be what he was looking at, not what arrived while the question was open.
+  const [asked, setAsked] = useState<string | null>(null)
 
   if (approve.isSuccess) {
     return <output className="py-2.5 font-semibold text-kelp">{text.approved}</output>
   }
 
-  function send() {
-    setAsking(false)
+  function send(commit: string) {
+    setAsked(null)
     approve.mutate({
-      body: { repo: task.repo, pull, head },
+      body: { repo: task.repo, pull, head: commit },
       params: { header: { 'x-naia-token': token } },
     })
   }
 
   return (
     <div className="grid gap-3">
-      {asking ? (
+      {asked ? (
         <div className="flex flex-wrap items-center gap-3">
           <span className="font-semibold">{text.approveAsk}</span>
-          <button type="button" onClick={send} className={primary}>
+          <button type="button" onClick={() => send(asked)} className={primary}>
             {text.approveYes}
           </button>
-          <button type="button" onClick={() => setAsking(false)} className={quiet}>
+          <button type="button" onClick={() => setAsked(null)} className={quiet}>
             {text.approveNo}
           </button>
         </div>
       ) : (
         <button
           type="button"
-          onClick={() => setAsking(true)}
+          onClick={() => setAsked(head)}
           disabled={!token || approve.isPending}
           className={primary}
         >
-          {text.approve}
+          {label}
         </button>
       )}
       {approve.isError && (

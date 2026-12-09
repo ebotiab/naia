@@ -16,7 +16,7 @@ from ..launch import SecretReader, launch_claude, read_keychain
 from ..observability import deployed_commit
 from ..overview import Overview, OverviewService
 from ..projects import Project, Repo
-from .guard import require_owner
+from .guard import only_the_visor, require_owner
 
 router = APIRouter()
 
@@ -85,9 +85,9 @@ async def healthz() -> Health:
     return Health(status="ok", version=__version__, commit=deployed_commit())
 
 
-@router.get("/session", tags=["system"])
+@router.get("/session", tags=["system"], dependencies=[Depends(only_the_visor)])
 async def session(request: Request) -> Session:
-    """The token of this start of the API. Only a page of the visor's own origin can read it."""
+    """The token of this start of the API, for the visor and for no other page (guard.py)."""
     return Session(token=request.app.state.owner_token)
 
 

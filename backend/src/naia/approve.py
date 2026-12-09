@@ -55,7 +55,17 @@ async def approve_design(
         ),
         None,
     )
-    if task is None or (task.state, task.reason) != ("needs_you", "design"):
+    waiting = task is not None and (task.state, task.reason) == ("needs_you", "design")
+    # Approved before on this very commit, and GitHub did not merge it: only the merge is missing.
+    earlier = log.latest("approve", project.repo, pull)
+    unmerged = (
+        task is not None
+        and earlier is not None
+        and (earlier.outcome, earlier.code) == ("failed", task.head)
+        and bool(task.checks)
+        and all(check.state == "success" for check in task.checks)
+    )
+    if task is None or not (waiting or unmerged):
         raise ActionProblem(409, "This change is no longer waiting for your approval.")
     if task.head != head:
         raise ActionProblem(
@@ -68,18 +78,8 @@ async def approve_design(
     # merging something the owner did not see.
     pinned = ["--match-head-commit", head]
     try:
-        await run(
-            [
-                "api",
-                f"repos/{project.repo}/statuses/{head}",
-                "-f",
-                "state=success",
-                "-f",
-                f"context={project.gate}",
-                "-f",
-                "description=Approved by the owner in NaIA",
-            ]
-        )
+        if waiting:
+            await _post_status(run, project, head)
         try:
             await run([*merge, "--auto", *pinned])
             merged: Literal["now", "when_checks_pass"] = "when_checks_pass"
@@ -88,7 +88,25 @@ async def approve_design(
             await run([*merge, *pinned])
             merged = "now"
     except GitHubProblem as error:
+        # The commit may now be approved and not merged. The record says so, and the overview
+        # keeps the change in front of the owner (reason `unmerged`) until a merge goes through.
         log.finish(action, "failed", {"problem": str(error)}, clock())
         raise ActionProblem(502, str(error)) from error
     log.finish(action, "done", {"merged": merged}, clock())
     return Approved(merged=merged)
+
+
+async def _post_status(run: Runner, project: Project, head: str) -> None:
+    """Mark the commit approved at the project's gate."""
+    await run(
+        [
+            "api",
+            f"repos/{project.repo}/statuses/{head}",
+            "-f",
+            "state=success",
+            "-f",
+            f"context={project.gate}",
+            "-f",
+            "description=Approved by the owner in NaIA",
+        ]
+    )

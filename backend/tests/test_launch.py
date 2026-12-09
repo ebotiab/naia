@@ -1,5 +1,6 @@
 """Launching an approved task in a Claude cloud session: one request, once, and a record of it."""
 
+import asyncio
 import datetime as dt
 import json
 from pathlib import Path
@@ -65,6 +66,8 @@ class World:
         return self.given
 
     async def secret(self, service: str, account: str) -> str:
+        # Reading the Keychain takes a moment: other requests run meanwhile.
+        await asyncio.sleep(0)
         self.read.append((service, account))
         if account not in self.secrets:
             raise ActionProblem(409, f'The Keychain has no "{account}" entry for "{service}".')
@@ -214,6 +217,51 @@ async def test_no_answer_is_unknown_and_is_never_sent_again_by_itself(
     assert len(world.sent) == 1
 
 
+async def test_two_presses_at_the_same_moment_start_one_session(log: ActionLog) -> None:
+    world = World()
+    results = await asyncio.gather(launch(world, log), launch(world, log), return_exceptions=True)
+    assert len(world.sent) == 1
+    assert sorted(type(result).__name__ for result in results) == ["ActionProblem", "Launched"]
+
+
+@pytest.mark.parametrize("status", [500, 504, 202, 302])
+async def test_an_answer_that_is_neither_yes_nor_a_clear_no_is_unknown(
+    log: ActionLog, status: int
+) -> None:
+    world = World(answer=httpx.Response(status, json={}))
+    with pytest.raises(ActionProblem, match=r"claude\.ai/code") as problem:
+        await launch(world, log)
+    assert problem.value.status == 502
+    action = log.latest("launch", "o/r", 7)
+    assert action is not None
+    assert (action.outcome, action.detail) == ("unknown", {"status": str(status)})
+    with pytest.raises(ActionProblem, match="launched a moment ago"):
+        await launch(world, log)
+    assert len(world.sent) == 1
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "https://api.anthropic.com/v1/fire\nX-Injected: 1",
+        "http://api.anthropic.com/v1/fire",
+        "https://api.anthropic.com@evil.example/v1/fire",
+        "https://user:secret@api.anthropic.com/v1/fire",
+        "not an address",
+    ],
+)
+async def test_an_address_that_cannot_be_trusted_starts_nothing(
+    log: ActionLog, address: str
+) -> None:
+    world = World()
+    world.secrets["routine-fire-url"] = address
+    with pytest.raises(ActionProblem, match="not an address of Anthropic") as problem:
+        await launch(world, log)
+    assert problem.value.status == 409
+    assert world.sent == []
+    assert log.latest("launch", "o/r", 7) is None
+
+
 async def test_a_session_address_that_is_not_claudes_is_not_kept(log: ActionLog) -> None:
     answer = httpx.Response(
         200,
@@ -344,3 +392,37 @@ async def test_the_route_says_why_it_did_not_launch(tmp_path: Path) -> None:
     assert "not waiting to be started" in refused.json()["detail"]
     assert unknown.status_code == 404
     assert world.sent == []
+
+
+async def test_the_route_launches_nothing_for_another_site(tmp_path: Path) -> None:
+    world = World()
+    async with http(app_with(world, tmp_path)) as client:
+        headers = {**(await owner(client)), "Origin": "https://evil.example"}
+        response = await client.post(
+            "/api/launch", json={"repo": "o/r", "issue": 7}, headers=headers
+        )
+    assert response.status_code == 403
+    assert (world.sent, world.read) == ([], [])
+
+
+async def test_a_launch_that_was_cut_short_is_shown_as_unknown(tmp_path: Path) -> None:
+    world = World()
+    app = app_with(world, tmp_path)
+    app.state.actions.start("launch", "o/r", 7, "c0de", NOW)
+    async with http(app) as client:
+        (task,) = (await client.get("/api/overview")).json()["projects"][0]["tasks"]
+    assert task["launched"]["outcome"] == "unknown"
+    assert task["can_launch"] is False
+
+
+async def test_a_record_that_cannot_be_read_does_not_blank_the_board(tmp_path: Path) -> None:
+    projects = tmp_path / "projects.toml"
+    projects.write_text(
+        '[[project]]\nrepo = "o/r"\n\n[project.claude]\nkeychain = "naia-test"\n', encoding="utf-8"
+    )
+    broken = tmp_path / "a-folder"
+    broken.mkdir()
+    service = OverviewService(projects, World().fetch, clock=lambda: NOW, log=ActionLog(broken))
+    overview = await service.overview()
+    (task,) = overview.projects[0].tasks
+    assert (task.state, task.can_launch, task.launched) == ("ready", False, None)
