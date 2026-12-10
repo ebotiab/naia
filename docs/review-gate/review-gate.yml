@@ -17,7 +17,8 @@
 # the runs of one pull request go one after another: the order of events does not matter.
 #
 # It runs when the project's checks start and end for a pull request (that is every push to
-# one), and at every comment on one. GitHub takes a `workflow_run` and an `issue_comment`
+# one), when the pull request is moved to another base (review-nudge.yml), and at every
+# comment on one. GitHub takes a `workflow_run` and an `issue_comment`
 # workflow from the default branch, so a pull request cannot edit its own gate. It checks
 # nothing out and runs no code of the pull request. What it reads of it (comments, who wrote
 # each commit) it reads as data.
@@ -27,11 +28,12 @@
 name: Review gate
 
 on:
-  # `workflows` names a workflow of the project that runs on every pull request: its CI.
+  # `workflows` names a workflow of the project that runs on every pull request, its CI, and
+  # the one that runs when a pull request's base changes (review-nudge.yml).
   # The audit flags this trigger because some uses run a pull request's code or trust its
   # artifacts with write access. This workflow runs none of it and reads no artifact.
   workflow_run: # zizmor: ignore[dangerous-triggers]
-    workflows: [CI]
+    workflows: [CI, Review nudge]
     types: [requested, completed]
   issue_comment:
     types: [created, edited, deleted]

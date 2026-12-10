@@ -27,6 +27,7 @@ session opens a pull request ──▶ "@codex review" ──▶ Codex reads the
 | Codex connected to the repository, with code review on | chatgpt.com/codex, then chatgpt.com/settings/code-review | It reviews a pull request when a comment says `@codex review`. |
 | **No Codex environment for the repository** | chatgpt.com/codex/cloud/settings/environments | With one, `@codex <any other words>` starts a task that writes as the reviewer. Without one it answers "create an environment" and does nothing. |
 | [`review-gate.yml`](review-gate.yml) | `.github/workflows/review-gate.yml` | Sets the commit status `Review` on a pull request's last commit, from what GitHub holds. It runs when the project's checks start and end for a pull request, and at every comment on one: `workflows: [CI]` in it must name a workflow of the project that runs on every pull request. |
+| [`review-nudge.yml`](review-nudge.yml) | `.github/workflows/review-nudge.yml` | Does nothing but run when a pull request is moved to another base, so that the gate decides again then (found by Codex itself, reviewing the gate on the sandbox). |
 | `main` requires the status `Review`, **from GitHub Actions**, with no exception for administrators | The branch rule of `main` | Without it the gate decides nothing. "From GitHub Actions" makes a status of that name set with anyone's login count for nothing. |
 | The `get-it-reviewed` skill and its line in `AGENTS.md` | `.agents/skills/get-it-reviewed/` | What a session does after it opens a pull request. |
 
@@ -105,6 +106,9 @@ With the gate on the sandbox's `main` and `Review` required there:
 | The same on one with two findings | `Review` failure |
 | Asking again on a commit that already had its verdict | `Review` back to pending while Codex reads, then the verdict again |
 | A task launched from NaIA (issue #46, pull request #47) | The session wrote `@codex review` 3 s after opening the pull request (through the Claude app, with Claude Code's signature under it); Codex answered 84 s later; `Review` success 9 s after that; GitHub merged 11 s later. 1 min 47 s from the pull request to the merge. So a status the workflow sets counts for the branch rule as "from GitHub Actions". |
+| A task whose first commit carried a fault on purpose (issue #48, pull request #51) | Codex reported it 82 s after being asked (`Review` failure); the session wrote the tests that showed it, fixed it, pushed and asked again; the second verdict was clean and GitHub merged. 3 min 53 s from the pull request to the merge, two reviews. |
+| Codex reviewing the gate's own workflow (pull request #52) | One finding, P2 and right: a pull request moved to another base woke nothing. `review-nudge.yml` is the answer. |
+| "Merge it as it is" on a change nobody reviewed (issue #49, pull request #50), pressed in a working copy of NaIA with the owner's go-ahead | NaIA wrote the pass on the pull request and asked for the merge; the gate set `Review` success, "Passed by the owner in NaIA", 9 s later; GitHub merged 6 s after that; his answer was on the issue 2 s after the pass. |
 | The first version of the workflow, started by `pull_request_target` | The run never started: GitHub refuses that trigger on a public repository unless its Actions policy allows it. It now starts with the project's checks (`workflow_run`). |
 
 And before that, by hand, what Codex does:

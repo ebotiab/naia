@@ -328,3 +328,12 @@ def test_the_workflow_starts_on_what_a_public_repository_allows() -> None:
     assert "  workflow_run:" in triggers
     assert "  issue_comment:" in triggers
     assert "pull_request_target:" not in triggers
+
+
+def test_the_gate_runs_after_the_workflow_that_tells_of_a_move() -> None:
+    nudge = (WORKFLOW.parent / "review-nudge.yml").read_text()
+    assert "\nname: Review nudge\n" in nudge
+    assert "    types: [edited]" in nudge
+    # It can do nothing: whatever a pull request makes of it, it grants nothing.
+    assert "\npermissions: {}\n" in nudge
+    assert "    workflows: [CI, Review nudge]" in WORKFLOW.read_text()
