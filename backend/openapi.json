@@ -1136,6 +1136,25 @@
         ],
         "title": "Overview"
       },
+      "Parts": {
+        "properties": {
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "done",
+          "total"
+        ],
+        "title": "Parts",
+        "description": "How far a request that was split into parts is."
+      },
       "ProjectView": {
         "properties": {
           "name": {
@@ -1537,6 +1556,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "parts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Parts"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "question": {
             "anyOf": [

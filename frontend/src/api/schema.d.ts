@@ -435,6 +435,16 @@ export interface components {
              */
             read_at: string;
         };
+        /**
+         * Parts
+         * @description How far a request that was split into parts is.
+         */
+        Parts: {
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+        };
         /** ProjectView */
         ProjectView: {
             /** Name */
@@ -591,6 +601,7 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            parts?: components["schemas"]["Parts"] | null;
             question?: components["schemas"]["Question"] | null;
             /**
              * Can Launch

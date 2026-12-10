@@ -279,7 +279,7 @@ export const guide: Guide = {
                 [
                   'Several parts',
                   'It needs more than one pull request.',
-                  'The session writes one issue per part and does the first. The others wait on the board as “Ready”, each with “Launch in Claude”: one session per part. A project can also have a second routine that starts the next part after each merge.',
+                  'The session writes one issue per part and does the first. The others wait on the board as “Ready”, each with “Launch in Claude”: one session per part. Your request stays on the board as “In progress” and says how many parts are done. A project can also have a second routine that starts the next part after each merge.',
                 ],
                 [
                   'A question to you',

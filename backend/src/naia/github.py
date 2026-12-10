@@ -76,6 +76,9 @@ class Issue(BaseModel):
     open: bool
     #: A session said it took it, in a comment (CLAIM_MARK).
     claimed: bool
+    #: What the issue says, for open issues; "" for a closed one. The board reads one thing in
+    #: it: the parts a request was split into (board.py). Whoever wrote it, it is data.
+    body: str = ""
     #: Its latest comments, as GitHub lists them (questions.py reads a session's question there).
     comments: list[Comment] = []
     #: The latest times a label was taken off it; read for open issues only.
@@ -119,7 +122,7 @@ query($owner: String!, $name: String!) {{
     open: issues(first: 50, states: OPEN, orderBy: {{field: UPDATED_AT, direction: DESC}}) {{
       pageInfo {{ hasNextPage }}
       nodes {{
-        {_ISSUE}
+        {_ISSUE} body
         comments(last: 15) {{ nodes {{ {_COMMENT} }} }}
         timelineItems(last: 10, itemTypes: [UNLABELED_EVENT]) {{ nodes {{
           ... on UnlabeledEvent {{ createdAt label {{ name }} }}
@@ -260,6 +263,7 @@ def _issue(node: dict[str, Any]) -> Issue:
         labels=[label["name"] for label in node["labels"]["nodes"]],
         open=node["state"] == "OPEN",
         claimed=any(comment.body.lstrip().startswith(CLAIM_MARK) for comment in comments),
+        body=node.get("body") or "",
         comments=comments,
         unlabeled=[
             Unlabeled(label=removal["label"]["name"], at=removal["createdAt"])

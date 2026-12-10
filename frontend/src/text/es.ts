@@ -150,6 +150,7 @@ export const es: Text = {
   engines: { claude: 'Claude', codex: 'Codex' },
   levels: { light: 'Sencilla', standard: 'Normal', demanding: 'Delicada' },
   levelOf: (level: string) => `Nivel: ${level}`,
+  partsDone: (done: number, total: number) => `Partes hechas: ${done} de ${total}`,
 
   shotsChanged: (count: number) =>
     count === 1 ? 'Ha cambiado 1 pantalla.' : `Han cambiado ${count} pantallas.`,

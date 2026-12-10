@@ -387,3 +387,83 @@ def test_a_pull_request_of_an_issue_keeps_the_issues_level() -> None:
 
 def test_a_pull_request_nobody_opened_an_issue_for_has_no_level() -> None:
     assert only(tasks([], [pull(2, branch="dependabot/x", author="dependabot")])).level is None
+
+
+# A request split into parts: his own words, now the list of its parts. It is work in progress,
+# not an idea, and it says how far it is.
+
+PARTS = """Add three lines to the README.
+
+## Parts
+
+- [ ] #37 Line 1: asking for a change
+- [x] #38 Line 2: seeing the plan
+- [ ] #39 Line 3: answering a question
+"""
+
+
+def request(body: str = PARTS, *labels: str) -> Issue:
+    return issue(36, "request", *labels).model_copy(update={"body": body})
+
+
+def test_a_request_split_into_parts_is_in_progress_and_counts_them() -> None:
+    found = tasks([request(), issue(38, "approved"), issue(39, "approved", claimed=True)])
+    split = next(task for task in found if task.issue and task.issue.number == 36)
+    # #37 is not among the open issues: it is done. #38 is open, whatever its box says.
+    assert (split.state, split.reason) == ("in_progress", None)
+    assert split.parts is not None
+    assert (split.parts.done, split.parts.total) == (1, 3)
+
+
+def test_a_part_closed_lately_counts_as_done() -> None:
+    found = tasks([request(), closed(37, RECENT), issue(38, "approved"), issue(39, "approved")])
+    split = next(task for task in found if task.issue and task.issue.number == 36)
+    assert split.parts is not None
+    assert (split.parts.done, split.parts.total) == (1, 3)
+
+
+def test_when_github_had_more_issues_than_naia_read_a_missing_part_is_not_counted_as_done() -> None:
+    snapshot = Snapshot(
+        repo="o/r", issues=[request(), issue(38, "approved")], pulls=[], truncated=True
+    )
+    split = next(
+        task
+        for task in derive_tasks(PROJECT, snapshot, NOW)
+        if task.issue and task.issue.number == 36
+    )
+    assert split.parts is not None
+    assert (split.parts.done, split.parts.total) == (0, 3)
+
+
+def test_an_issue_that_is_no_request_does_not_become_work_by_listing_parts() -> None:
+    idea = issue(36).model_copy(update={"body": PARTS})
+    task = only(tasks([idea]))
+    assert (task.state, task.parts) == ("idea", None)
+
+
+def test_a_request_without_parts_is_what_its_labels_say() -> None:
+    assert only(tasks([request("Just words.")])).state == "idea"
+    waiting = only(tasks([request("Just words.", "approved")]))
+    assert (waiting.state, waiting.parts) == ("ready", None)
+
+
+def test_a_request_still_approved_is_judged_as_any_task_and_carries_its_parts() -> None:
+    # The session has not taken `approved` off yet: the task is what it was a moment ago.
+    task = only(tasks([request(PARTS, "approved").model_copy(update={"claimed": True})]))
+    assert task.state == "in_progress"
+
+
+def test_parts_are_read_from_the_list_and_nothing_else() -> None:
+    body = (
+        "See #5 and #6.\n\n## Parts\n\n- [ ] #37 one\n* [X] #38 two\n- [ ] not a part\n"
+        "- [ ] #37 again\n- #40 no box\n\n## Notes\n\n- [ ] #99 not a part: another section\n"
+    )
+    found = tasks([request(body), issue(37, "approved"), issue(38, "approved")])
+    split = next(task for task in found if task.issue and task.issue.number == 36)
+    assert split.parts is not None
+    assert split.parts.total == 2
+
+
+def test_a_parked_request_with_parts_still_needs_him() -> None:
+    task = only(tasks([request(PARTS, "parked")]))
+    assert (task.state, task.reason) == ("needs_you", "blocked")

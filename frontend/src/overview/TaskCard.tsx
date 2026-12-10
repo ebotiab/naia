@@ -44,6 +44,20 @@ export function TaskCard({ task }: { task: Task }) {
         )}
         <span className="ml-auto">{formatWhen(task.updated_at, language)}</span>
       </p>
+      {task.parts && (
+        // His own request, split into parts by a session: how far the whole of it is.
+        <p className="mt-3 flex items-center gap-2 text-xs">
+          <progress
+            max={task.parts.total}
+            value={task.parts.done}
+            aria-hidden="true"
+            className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full [&::-moz-progress-bar]:bg-kelp [&::-webkit-progress-bar]:bg-shoal [&::-webkit-progress-value]:bg-kelp dark:[&::-webkit-progress-bar]:bg-trench"
+          />
+          <span className="whitespace-nowrap">
+            {text.partsDone(task.parts.done, task.parts.total)}
+          </span>
+        </p>
+      )}
       {
         // He answered its session's question a moment ago and the session was told.
         task.state === 'in_progress' && task.told?.outcome === 'delivered' && (

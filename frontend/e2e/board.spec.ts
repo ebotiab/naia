@@ -196,3 +196,29 @@ test('a card says how much model its task needs, when its issue says so', async 
     cards.filter({ hasText: 'No level given' }).getByLabel(en.levelOf(''), { exact: false }),
   ).toHaveCount(0)
 })
+
+test('a request split into parts stands in progress and says how far it is', async ({ page }) => {
+  await mockApi(page, {
+    'GET /api/overview': {
+      json: overview([
+        project('naia-sandbox', [
+          task({
+            id: 'r',
+            state: 'in_progress',
+            title: 'Explain how the sandbox is used',
+            parts: { done: 1, total: 3 },
+          }),
+          task({ id: 'p', state: 'in_progress', title: 'A task with no parts' }),
+        ]),
+      ]),
+    },
+  })
+  await page.goto('/board')
+  const cards = page.getByRole('region', { name: en.states.in_progress }).getByRole('listitem')
+  await expect(cards.filter({ hasText: 'Explain how the sandbox is used' })).toContainText(
+    en.partsDone(1, 3),
+  )
+  await expect(cards.filter({ hasText: 'A task with no parts' })).not.toContainText(
+    en.partsDone(0, 0).split(':')[0] ?? '',
+  )
+})

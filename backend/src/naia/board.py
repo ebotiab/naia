@@ -47,6 +47,13 @@ class Link(BaseModel):
     url: str
 
 
+class Parts(BaseModel):
+    """How far a request that was split into parts is."""
+
+    done: int
+    total: int
+
+
 class Task(BaseModel):
     #: "<repo>#<issue>" or, for a pull request with no issue, "<repo>!<pull request>".
     id: str
@@ -71,6 +78,9 @@ class Task(BaseModel):
     #: The checks of the pull request's last commit; empty without one.
     checks: list[Check]
     updated_at: datetime
+    #: For a request of the owner's that a session split into parts (the `take-a-request`
+    #: skill): how many of them are done. None for any other task.
+    parts: Parts | None = None
     #: What the session that parked the task asks the owner (questions.py); None when it asked
     #: nothing in the agreed form, and for a task that is not parked.
     question: Question | None = None
@@ -120,7 +130,20 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
         elif project.labels.queue.casefold() in labels:
             continue
         elif project.labels.approved.casefold() not in labels:
-            tasks.append(_task(project, "idea", None, issue, None))
+            parts = _parts(issue.body) if project.labels.request.casefold() in labels else []
+            if parts:
+                # His own request, split by a session: it took `approved` off because from
+                # here the request is the list of its parts. That is work under way, not an idea.
+                open_now = {other.number for other in snapshot.issues if other.open}
+                closed = {other.number for other in snapshot.issues if not other.open}
+                done = sum(
+                    part in closed or (not snapshot.truncated and part not in open_now)
+                    for part in parts
+                )
+                split = _task(project, "in_progress", None, issue, None)
+                tasks.append(split.model_copy(update={"parts": Parts(done=done, total=len(parts))}))
+            else:
+                tasks.append(_task(project, "idea", None, issue, None))
         elif issue.claimed or labels & {label.casefold() for label in project.labels.in_progress}:
             quiet = now - issue.updated_at > STALLED_AFTER
             tasks.append(
@@ -183,6 +206,29 @@ def _judge(pull: PullRequest, gate: str, now: datetime) -> tuple[State, Reason |
     if others and gate_state == "pending":
         return "needs_you", "design"
     return ("needs_you", "stuck") if old else ("checking", None)
+
+
+_HEADING = re.compile(r"\s{0,3}#{1,6}\s+(?P<name>.*?)\s*#*\s*")
+_PART = re.compile(r"\s*[-*+]\s+\[[ xX]\]\s+#(?P<number>\d{1,9})\b.*")
+
+
+def _parts(body: str) -> list[int]:
+    """The issues a request lists under "Parts", in its order: the task list `take-a-request` writes.
+
+    Only the numbers are taken. A box's tick is not read: whether a part is done is asked of the
+    part itself.
+    """
+    found: list[int] = []
+    inside = False
+    for line in body.splitlines():
+        heading = _HEADING.fullmatch(line)
+        if heading:
+            inside = heading["name"].casefold() == "parts"
+            continue
+        part = _PART.fullmatch(line) if inside else None
+        if part and int(part["number"]) not in found:
+            found.append(int(part["number"]))
+    return found
 
 
 #: The levels, from the one that needs least model to the one that needs most.
