@@ -54,6 +54,8 @@ class Parts(BaseModel):
 
     done: int
     total: int
+    #: The first part of the list: the one the session that split the request does itself.
+    first: int
 
 
 class Task(BaseModel):
@@ -155,7 +157,11 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
                     for part in parts
                 )
                 split = _task(project, "in_progress", None, issue, None)
-                tasks.append(split.model_copy(update={"parts": Parts(done=done, total=len(parts))}))
+                tasks.append(
+                    split.model_copy(
+                        update={"parts": Parts(done=done, total=len(parts), first=parts[0])}
+                    )
+                )
             else:
                 tasks.append(_task(project, "idea", None, issue, None))
         elif (

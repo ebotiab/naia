@@ -206,7 +206,7 @@ test('a request split into parts stands in progress and says how far it is', asy
             id: 'r',
             state: 'in_progress',
             title: 'Explain how the sandbox is used',
-            parts: { done: 1, total: 3 },
+            parts: { done: 1, total: 3, first: 37 },
           }),
           task({ id: 'p', state: 'in_progress', title: 'A task with no parts' }),
         ]),

@@ -481,11 +481,11 @@ export const guide: Guide = {
           rows: [
             [
               '«Trabajando»',
-              'Su tarea está en curso o su cambio se está comprobando. También una tarea lanzada hace menos de 30 minutos que ninguna sesión ha reclamado todavía.',
+              'Su tarea está en curso o su cambio se está comprobando. También una tarea lanzada hace menos de 30 minutos que ninguna sesión ha reclamado todavía, y una petición tuya que la sesión dividió en partes, mientras hace la primera.',
             ],
             [
               '«Terminada»',
-              'Su tarea está hecha o ya no está en el tablero, o su cambio solo espera tu aprobación. También una petición tuya que la sesión dividió en partes: hizo la primera, y cada parte tiene su propia sesión.',
+              'Su tarea está hecha o ya no está en el tablero, o su cambio solo espera tu aprobación. También una petición dividida en partes cuando su primera parte está hecha: cada una de las demás tiene su propia sesión.',
             ],
             [
               '«Te necesita»',

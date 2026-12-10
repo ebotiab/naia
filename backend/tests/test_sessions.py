@@ -57,13 +57,13 @@ def pull(number: int, closes: int, checks: list[Check]) -> PullRequest:
     )
 
 
-#: The list a session writes on a request it split (the `take-a-request` skill): #10 is open,
-#: #11 is no longer among the open issues, so it is done.
-PARTS = """### Parts
+def parts(*numbers: int) -> str:
+    """The list a session writes on a request it split (the `take-a-request` skill), in order.
 
-- [ ] #10 The first part
-- [ ] #11 The second part
-"""
+    The session that split it does the first part itself; each other part gets its own session.
+    """
+    return "### Parts\n\n" + "".join(f"- [ ] #{number} Part {number}\n" for number in numbers)
+
 
 GREEN = [Check(name="Backend", state="success"), Check(name="Design", state="pending")]
 
@@ -82,8 +82,13 @@ async def fetch(repo: str) -> Snapshot:
             issue(6, labels=["approved"]),  # green, waiting at the gate
             issue(7, labels=["approved"]),  # ready: launched just now
             issue(8, labels=["approved"]),  # ready: launched long ago, never taken
-            issue(9, labels=["request"], body=PARTS),  # split into its parts, one still open
-            issue(10, labels=["approved"]),  # a part of #9, not taken yet
+            # Requests split into their parts. #11 is no longer among the open issues: it is done.
+            issue(9, labels=["request"], body=parts(11, 10)),  # first part done, #10 still open
+            issue(10, labels=["approved"]),  # a later part, not taken yet
+            issue(12, labels=["request"], body=parts(13, 14)),  # first part under way
+            issue(13, labels=["approved"], claimed=True),
+            issue(14, labels=["approved"]),
+            issue(15, labels=["request"], body=parts(5, 10)),  # first part blocked (#5)
         ],
         pulls=[
             pull(20, 2, [Check(name="Backend", state="pending")]),
@@ -157,7 +162,9 @@ async def test_each_status_comes_from_the_task_on_the_board(tmp_path: Path) -> N
     launched(log, "o/app", 6)  # waiting at the gate
     launched(log, "o/app", 7)  # ready, a moment ago
     launched(log, "o/app", 8, ago=dt.timedelta(hours=1))  # ready, never taken
-    launched(log, "o/app", 9)  # split into parts
+    launched(log, "o/app", 9)  # split into parts, its first part done
+    launched(log, "o/app", 12)  # split into parts, its first part under way
+    launched(log, "o/app", 15)  # split into parts, its first part blocked
     launched(log, "o/app", 99)  # closed long ago: no longer on the board
     async with client:
         body = (await client.get("/api/sessions")).json()
@@ -170,6 +177,8 @@ async def test_each_status_comes_from_the_task_on_the_board(tmp_path: Path) -> N
         7: "working",
         8: "needs_you",
         9: "finished",
+        12: "working",
+        15: "needs_you",
         99: "finished",
     }
     off_board = next(session for session in body if session["issue"]["number"] == 99)

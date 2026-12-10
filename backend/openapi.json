@@ -1227,12 +1227,17 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "first": {
+            "type": "integer",
+            "title": "First"
           }
         },
         "type": "object",
         "required": [
           "done",
-          "total"
+          "total",
+          "first"
         ],
         "title": "Parts",
         "description": "How far a request that was split into parts is."

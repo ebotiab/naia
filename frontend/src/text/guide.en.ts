@@ -482,11 +482,11 @@ export const guide: Guide = {
           rows: [
             [
               '“Working”',
-              'Its task is in progress or its change is being checked. Also a task launched less than 30 minutes ago that no session has claimed yet.',
+              'Its task is in progress or its change is being checked. Also a task launched less than 30 minutes ago that no session has claimed yet, and a request of yours that the session split into parts, while it does the first part.',
             ],
             [
               '“Finished”',
-              'Its task is done or no longer on the board, or its change waits only for your approval. Also a request of yours that the session split into parts: it did the first, and each part has a session of its own.',
+              'Its task is done or no longer on the board, or its change waits only for your approval. Also a request split into parts once its first part is done: each other part has a session of its own.',
             ],
             [
               '“Needs you”',
