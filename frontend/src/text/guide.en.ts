@@ -1172,7 +1172,7 @@ export const guide: Guide = {
             },
             {
               title: 'To have every change reviewed',
-              text: 'Codex connected to the repository, with its code review on and no environment of its own there; two workflow files; the `get-it-reviewed` skill; and a `main` that requires the status `Review`. NaIA’s own repository does not have it yet: naia-sandbox does.',
+              text: 'Codex connected to the repository, with its code review on and no environment of its own there; two workflow files; the `get-it-reviewed` skill; and a `main` that requires the status `Review`.',
               status: null,
             },
           ],

@@ -1179,7 +1179,7 @@ export const guide: Guide = {
             },
             {
               title: 'Para que se revise cada cambio',
-              text: 'Codex conectado al repositorio, con su revisión de código activada y sin un entorno propio allí; dos archivos de workflow; la skill `get-it-reviewed`; y un `main` que exige el estado `Review`. El repositorio de la propia NaIA aún no lo tiene: naia-sandbox sí.',
+              text: 'Codex conectado al repositorio, con su revisión de código activada y sin un entorno propio allí; dos archivos de workflow; la skill `get-it-reviewed`; y un `main` que exige el estado `Review`.',
               status: null,
             },
           ],
