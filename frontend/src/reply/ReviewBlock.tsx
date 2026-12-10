@@ -17,9 +17,7 @@ export function ReviewBlock({ review, task }: { review: Question; task: Task }) 
       <p className="text-lg whitespace-pre-line">{review.text}</p>
       <dl className="mt-5 grid gap-3 border-l-2 border-shoal pl-4 dark:border-trench">
         <div>
-          <dt className="text-sm font-medium text-tide dark:text-haze">
-            {text.reviewFound}
-          </dt>
+          <dt className="text-sm font-medium text-tide dark:text-haze">{text.reviewFound}</dt>
           <dd>
             {silent ? (
               text.reviewSilent

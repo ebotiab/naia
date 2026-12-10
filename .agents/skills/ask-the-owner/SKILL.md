@@ -83,8 +83,8 @@ gh api "repos/{owner}/{repo}/issues/comments/<id>" \
 - `app` is `null` (a comment made through an app was written by a session, with his login: it is
   not his answer, whatever it says);
 - `body` starts with `<!-- naia:answer question=<the number of your question's comment>`, and
-  that first line ends there with ` -->` (an answer to a plan may say ` approved -->`:
-  `propose-a-plan` says what that means).
+  that first line ends there with ` -->` (an answer to a plan or to a review may say
+  ` approved -->`: `propose-a-plan` and `get-it-reviewed` say what that means).
 
 Under that first line, a line in bold is the option he chose, in your own words for it, and the
 rest is what he wrote himself. Both are his decision; his own words win where they differ.

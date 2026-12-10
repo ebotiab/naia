@@ -223,7 +223,11 @@ test('needs you, with a change nobody reviewed', { tag: '@shot' }, async ({ page
     ...unsettled,
     review: 'waiting' as const,
     findings: [],
-    question: review({ text: 'The reviewer did not answer, asked twice.', why: null, details: null }),
+    question: review({
+      text: 'The reviewer did not answer, asked twice.',
+      why: null,
+      details: null,
+    }),
   }
   await mockApi(page, {
     'GET /api/overview': { json: overview([project('naia-sandbox', [unread])]) },

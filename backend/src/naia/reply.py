@@ -58,17 +58,15 @@ class Replied(BaseModel):
 APPROVED = "**Approved**"
 #: The same for a review he passed.
 PASSED = "**Passed: merge it as it is**"
-#: The first line of the owner's pass, on the pull request. The review gate reads it there.
-PASS_MARK = "<!-- naia:pass"
 
 
 def pass_comment(head: str) -> str:
-    """The owner's pass of one commit, as the comment the review gate reads.
+    """The owner's pass of one commit, as the comment the review gate reads on the pull request.
 
     The gate counts it only when the repository's owner wrote it and not through an app. A
     session writes through one, so only NaIA, which writes with his own login, can pass a commit.
     """
-    return f"{PASS_MARK} head={head} -->\nPassed by the owner in NaIA: merge it as it is."
+    return f"<!-- naia:pass head={head} -->\nPassed by the owner in NaIA: merge it as it is."
 
 
 def compose(
@@ -125,7 +123,9 @@ async def reply_to_question(
         raise ActionProblem(409, "Say what to change in the plan, or approve it.")
     if kind == "review" and not approve and not text:
         raise ActionProblem(409, "Say what to do, or merge it as it is.")
-    change = _change(project, snapshot, issue, head, clock()) if approve and kind == "review" else None
+    change = (
+        _change(project, snapshot, issue, head, clock()) if approve and kind == "review" else None
+    )
     # An answer on the issue that a session wrote is not his: it must not keep him from answering.
     # One that cannot be checked right now is taken as his: better refused than answered twice.
     on_github = asked.answer is not None and (
@@ -312,7 +312,12 @@ async def _pass(
         )
         try:
             printed = await run(
-                ["api", f"repos/{project.repo}/issues/{pull}/comments", "-f", f"body={pass_comment(head)}"]
+                [
+                    "api",
+                    f"repos/{project.repo}/issues/{pull}/comments",
+                    "-f",
+                    f"body={pass_comment(head)}",
+                ]
             )
         except GitHubTimeout:
             log.finish(action, "unknown", {"problem": "no answer"}, clock())

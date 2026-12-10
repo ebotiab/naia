@@ -152,7 +152,14 @@ def test_security_findings_fail_too() -> None:
         '{"code_review":"completed"}',
         state().replace('"has_any_findings":false', '"has_any_findings":"false"', 1),
     ],
-    ids=["another commit", "still running", "not json", "not an object", "no fields", "not a boolean"],
+    ids=[
+        "another commit",
+        "still running",
+        "not json",
+        "not an object",
+        "no fields",
+        "not a boolean",
+    ],
 )
 def test_a_verdict_that_does_not_speak_of_this_commit_decides_nothing(line: str) -> None:
     assert decide([verdict(line)])["state"] == "pending"
@@ -211,7 +218,9 @@ def test_a_dependency_update_is_not_reviewed() -> None:
     ],
     ids=["a commit of someone else", "not verified", "no author", "no commits"],
 )
-def test_a_dependency_update_someone_else_touched_is_reviewed(commits: list[dict[str, Any]]) -> None:
+def test_a_dependency_update_someone_else_touched_is_reviewed(
+    commits: list[dict[str, Any]],
+) -> None:
     assert decide(commits=commits)["state"] == "pending"
 
 

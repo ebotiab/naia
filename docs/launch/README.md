@@ -56,6 +56,18 @@ GitHub trigger "pull request closed" filtered to "is merged" and the instruction
 merged (`spike/phase-0/results.md`, check 7). Without it, the parts of a wide request wait on the
 board as "Ready", each with its "Launch in Claude".
 
+Tried again on 2026-12-10 with a request split into three parts (`ebotiab/naia-sandbox#36`): the
+second part was launched from NaIA, its pull request merged at 16:03:07 UTC, and the routine took
+the third by itself (pull request opened 16:04:39, merged 16:05:09, the request closed with it).
+What it does not do: the queue's session claims with an assignee, as `take-the-next-issue`
+says, not with a `naia:claim` comment, so for the minute or two before its pull request exists
+the board still shows that task as "Ready", with its "Launch in Claude". Do not launch a part
+right after another one merged.
+
+**Every change is reviewed before it merges** when the project has the review gate
+(`docs/review-gate/`): a session asks the reviewer with the `get-it-reviewed` skill once its
+pull request is open, and a queue's session does the same, since `AGENTS.md` sends it there.
+
 **Optional: a routine with a lighter model, so that each task gets the model its level asks for.** A
 routine's model and effort are chosen once, here, and a launch cannot change them: what NaIA
 sends is one line. So the model a task gets is the routine it starts on. Create another routine

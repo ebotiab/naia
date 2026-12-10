@@ -164,11 +164,7 @@ def latest_question(issue: Issue, blocked: Collection[str]) -> Asked | None:
         key=lambda comment: comment.created_at,
     )
     asked = next(
-        (
-            comment
-            for comment in reversed(his)
-            if comment.body.lstrip().startswith(tuple(_KINDS))
-        ),
+        (comment for comment in reversed(his) if comment.body.lstrip().startswith(tuple(_KINDS))),
         None,
     )
     if asked is None or (went_on is not None and went_on > asked.created_at):

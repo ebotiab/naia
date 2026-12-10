@@ -126,7 +126,7 @@ no options, no steps; `latest_question` finds it like the other two.
 **Interfaces — produces:**
 - `actions.Kind` gains `"pass"` (number: the pull request; code: the head).
 - `Answer.head: str | None` (`^[0-9a-f]{40}$`); `reply_to_question(..., head: str | None = None)`.
-- `PASS_MARK = "<!-- naia:pass"`, `pass_mark(head) -> str`.
+- `pass_comment(head) -> str`: the comment whose first line is `<!-- naia:pass head=<head> -->`.
 - `tell.message(issue, comment, "review")`: "The owner answered your review question on issue
   #N, in comment M. Follow the get-it-reviewed skill, step 6: check that the comment is his. If
   he passed the change, NaIA has merged it and there is nothing left to do."
