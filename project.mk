@@ -16,3 +16,10 @@
 # FRONTEND_STEPS adds one to the visor's half, SHARED_STEPS to both halves):
 #
 #   BACKEND_STEPS += "Demo data loads::$(MAKE) demo"
+
+.PHONY: install uninstall
+install: ## Keep NaIA running on this Mac from main, at http://localhost:6242 (from login on; safe to repeat)
+	@bash scripts/naia-service.sh install
+
+uninstall: ## Stop the copy that `make install` keeps running; it and your data stay
+	@bash scripts/naia-service.sh uninstall
