@@ -1,8 +1,9 @@
 # Starting sessions on a project from NaIA
 
-What a project needs so that the owner can press "Launch in Claude" on a task of it, and ask for
-a change in his own words ("Ask for a change"). NaIA's side is `backend/src/naia/launch.py` and
-`ask.py`; this is the project's side. It takes about ten minutes, once per project.
+What a project needs so that the owner can press "Launch in Claude" on a task of it, ask for
+a change in his own words ("Ask for a change"), and answer from NaIA what a session asks him.
+NaIA's side is `backend/src/naia/launch.py`, `ask.py`, `reply.py` and `tell.py`; this is the
+project's side. It takes about ten minutes, once per project.
 
 | Piece | Where | What it is for |
 | --- | --- | --- |
@@ -11,6 +12,8 @@ a change in his own words ("Ask for a change"). NaIA's side is `backend/src/naia
 | `[project.claude]` | `~/.naia/projects.toml` | Tells NaIA which Keychain entry is this project's |
 | The labels | The repository | `approved`, `parked`, the levels: `make github-setup`. NaIA makes `request` itself |
 | `take-a-request` | `.agents/skills/` of the project | How a session turns the owner's words into tasks |
+| `ask-the-owner` | `.agents/skills/` of the project | How a session asks him something, so that NaIA shows it as a card he answers |
+| Claude Code, signed in | The owner's Mac | How NaIA tells a session that he answered (`claude auth login`) |
 
 ## 1. The routine
 
@@ -79,10 +82,13 @@ ready tasks get "Launch in Claude".
 
 - `make github-setup` creates the labels and the pinned queue issue (a project generated from the
   blueprint has the target).
-- Copy `.agents/skills/take-a-request/` from NaIA's repository, and add to the project's
-  `AGENTS.md` the two rules NaIA's own has: an issue labelled `request` holds the owner's own
-  words, and the session that takes it starts with that skill; and an issue with a `naia:claim`
-  comment is taken.
+- Copy `.agents/skills/take-a-request/` and `.agents/skills/ask-the-owner/` from NaIA's
+  repository, and add to the project's `AGENTS.md` the three rules NaIA's own has: an issue
+  labelled `request` holds the owner's own words, and the session that takes it starts with that
+  skill; an issue with a `naia:claim` comment is taken; and a session that must ask the owner
+  something writes it with `ask-the-owner`. A project without that skill keeps working: its
+  parked tasks show in "Needs you" with a link to GitHub, as before, and he answers on
+  claude.ai.
 - **A project with its own label names** (`[project.labels]` in `projects.toml`): the saved
   prompt and the skill say `request`, `approved` and `parked`. Write the project's names in its
   copies of both, or the session will not see a request for what it is, and its question to the
@@ -100,6 +106,36 @@ the skill takes as the owner's words only the issue's body and his own comments.
 ## When a session asks instead of starting
 
 A request that is expensive to get wrong, or whose purpose is in doubt, is not started: the
-session writes its question on the issue, in plain words, with a link to its own page on
-claude.ai, and labels it `parked`. NaIA shows it under "Needs you". The owner answers in the
-session, which goes on from there.
+session writes its question on the issue in a fixed form (the `ask-the-owner` skill) and labels
+it `parked`. NaIA shows it under "Needs you" as a card: the question, why it matters, the
+options with the one the session would take, and a box for his own words.
+
+| Step | Who | What happens |
+| --- | --- | --- |
+| 1 | The session | Comments `<!-- naia:question session=… -->` with the question, parks the issue, and waits |
+| 2 | The owner | Chooses an option or writes, and presses "Send answer" |
+| 3 | NaIA | Writes his answer as a comment of his (`<!-- naia:answer question=… -->`), through `gh` |
+| 4 | NaIA | Tells the session, through Claude Code: `claude -p "<one fixed line>" --cloud <session>` |
+| 5 | The session | Reads that comment, checks that it is his and not a session's, removes `parked`, goes on |
+
+His words never travel in the message: it names the issue and the comment, and the session reads
+them from GitHub, as with a launch. The task leaves "Needs you" while the session is taken to be
+working again (half an hour after it was told); if the task is still parked after that, it
+comes back.
+
+**When the session cannot be told**, his answer is on the issue all the same, and the card says
+why in one sentence, with "Tell the session again":
+
+| The card says | What it means | What to do |
+| --- | --- | --- |
+| His permission to talk to Claude's sessions has run out | The login Claude Code uses for cloud sessions expires on its own, about once a month | Run `claude auth login` in Terminal, then "Tell the session again" |
+| The session has ended | It was archived or no longer exists | Nothing in NaIA yet starts a fresh session on a claimed task: open the task on GitHub |
+| NaIA cannot tell whether the session got the message | Claude Code did not answer in a minute | Open the session; tell it again if it did not move |
+| NaIA did not find Claude Code on this Mac | `claude` is not on NaIA's `PATH` nor in `~/.local/bin` | Install it, or set `NAIA_CLAUDE_CLI` (`backend/.env.example`) |
+
+**What is verified and what is not** (2026-12-10). A message sent this way reached a session at
+once and after 3 h 40 min idle (`spike/phase-0/results.md`, check 5), and an expired permission
+answered as the table says. A session idle for 12 or 48 hours, and one that ended, were never
+tried: what NaIA shows for them comes from Claude Code's own pages, not from a run. NaIA passes
+`--safe-mode` so that none of the owner's own Claude Code settings load; that flag together with
+`--cloud` is untried too.

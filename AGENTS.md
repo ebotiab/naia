@@ -38,21 +38,26 @@ never use its port.
   `board.py` (a task's state, from issues, pull requests and checks: pure functions),
   `overview.py` (what the visor shows, kept 30 s), `actions.py` (the record of approvals and
   launches), `approve.py`, `launch.py`, `ask.py` (the owner's own words made a task, and a
-  session started on it), `shots.py` (a change's screenshots), `version.py` (which
+  session started on it), `questions.py` (the question a session asks him, read from its
+  issue's comments), `reply.py` (his answer, written on the issue), `tell.py` (the session told
+  of it, through the `claude` command), `shots.py` (a change's screenshots), `version.py` (which
   commit the installed copy runs, what `main` has since, and the update), `api/guard.py` (who
   may change things), `api/visor.py` (the built visor, served by the installed copy),
   `api/routes.py`.
 - `frontend/src/`: `overview/` (the inbox "Needs you" and the board), `shots/` (thumbnails on a
   card and the before-and-after viewer), `ask/` (the box where the owner asks for a change),
-  `version/` (the notice that a newer NaIA is ready),
+  `reply/` (a session's question on its card, and his answer), `version/` (the notice that a
+  newer NaIA is ready),
   `text/` (`en.ts` and `es.ts`, same keys; the visor speaks both), `lib/` (plain logic with its
   tests).
 - `scripts/naia-service.sh`: `make install` and `make uninstall`.
 - `docs/design-gate/`: what a project needs so that the owner approves its visible changes, and
   the agreement on the screenshots artifact. Change `shots.py` and that README together.
 - `docs/launch/`: what a project needs so that NaIA can start sessions on it, with the routine's
-  saved prompt. Change `launch.py`, `ask.py` and that README together.
+  saved prompt. Change `launch.py`, `ask.py`, `reply.py`, `tell.py` and that README together.
 - `.agents/skills/take-a-request/`: how a session turns the owner's words into tasks.
+- `.agents/skills/ask-the-owner/`: how a session asks him something, in the form NaIA shows as
+  a card he answers. Change `questions.py` and that skill together: they agree on the form.
 
 **Rules of this project.**
 
@@ -72,6 +77,12 @@ never use its port.
   `approved` on it is his: he asked for it himself. That skill is the one place where a session
   writes the "Done when" of what it then implements, and labels `approved` the parts it splits
   his request into, and only parts that do nothing his words did not ask for.
+- A session that must ask the owner something writes the question with the `ask-the-owner`
+  skill and parks the issue; he answers in NaIA. His answer is the comment NaIA wrote for him on
+  the issue (`naia:answer`), never the text of a message, and never a comment made through an
+  app: a session writes with his login, so the skill has the session check both.
+- A comment is a question or an answer only when its author is the repository's owner
+  (`questions.py`): on a public repository anyone can comment.
 - An issue with a `naia:claim` comment is taken, whatever its labels say: never take it from the
   queue, and never start a second session on it.
 - NaIA never updates itself. A newer `main` starts running only when the owner presses "Update
@@ -93,6 +104,13 @@ never use its port.
 - ruff and oxfmt reflow code: a script that edits a file by matching text must run before them or
   read the file again.
 - `gh` returns a stale state for a minute after a merge; check the timeline before concluding.
+- `claude --cloud <text>` writes to a session only when the text is a session's id (`cse_…`,
+  `session_…`); given anything else it creates a new cloud session from it. `tell.py` checks the
+  id at the last step, runs the command in an empty folder of its own and closes its input (a
+  piped line would be sent as a message too). Keep all three.
+- GitHub's GraphQL does not say whether a comment came through an app; the REST API does
+  (`performed_via_github_app`). That is why the board reads comments by their author's
+  association, and `reply.py` reads one comment through REST before it says "the owner answered".
 <!-- project:end -->
 
 ## Where things are
