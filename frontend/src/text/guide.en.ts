@@ -689,7 +689,7 @@ export const guide: Guide = {
             },
             {
               title: 'Claude reviews what Codex writes',
-              text: 'Codex already reviews Claude’s pull requests. When Codex writes code too, Claude would review its pull requests the same way.',
+              text: 'Codex already reviews Claude’s pull requests. Once Codex writes code as well, Claude would review its pull requests the same way.',
               status: 'planned',
             },
             {

@@ -241,7 +241,10 @@ def _read(comment: Comment, answered_at: datetime | None) -> Question:
     rest = body[marker.end() :] if marker else body.partition("\n")[2]
     rest = _SIGNATURE.sub("", rest)
     before, sections = _sections(rest)
-    kind = next((kind for mark, kind in _KINDS.items() if body.startswith(mark)), "question")
+    kind: Kind = "question"
+    for mark, named in _KINDS.items():
+        if body.startswith(mark):
+            kind = named
     shown = _Shown()
     if not sections.get(kind):
         # Not in the form: the owner still reads what the session wrote, and can still answer.
