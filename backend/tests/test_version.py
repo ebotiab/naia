@@ -12,7 +12,7 @@ from naia.actions import ActionLog
 from naia.api.main import create_app
 from naia.api.routes import get_version_service
 from naia.approve import ActionProblem
-from naia.version import CommandProblem, VersionService
+from naia.version import CommandProblem, VersionService, run_command
 
 OLD = "a" * 40
 MIDDLE = "b" * 40
@@ -355,6 +355,54 @@ async def test_the_commit_that_runs_is_the_one_it_started_at(
     assert (await service.version()).commit == OLD
     gate.set()
     await settled(service)
+
+
+async def test_a_line_git_did_not_write_as_a_commit_is_left_out(
+    log: ActionLog, tmp_path: Path
+) -> None:
+    mac = Mac()
+    real = mac.run
+
+    async def run(args: list[str], cwd: Path) -> str:
+        listed = await real(args, cwd)
+        if args[:2] == ["git", "log"]:
+            return f"warning: something git printed\n{listed}{MIDDLE}\x1fno date\x1fyesterday\n"
+        return listed
+
+    service = VersionService(
+        tmp_path / "app", log=log, run=run, clock=mac.clock, restart=mac.restart
+    )
+    version = await service.version()
+    assert [change.sha for change in version.newer] == [NEW, MIDDLE]
+
+
+# The commands themselves, run for real: the shell stands in for git, uv and npm.
+
+
+async def test_a_command_runs_where_it_is_told_and_returns_what_it_printed(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "here.txt").write_text("")
+    assert await run_command(["sh", "-c", "ls"], tmp_path) == "here.txt\n"
+
+
+async def test_a_command_that_fails_carries_everything_it_printed(tmp_path: Path) -> None:
+    with pytest.raises(CommandProblem) as problem:
+        await run_command(["sh", "-c", "echo out; echo wrong >&2; exit 3"], tmp_path)
+    assert problem.value.command == "sh"
+    assert "out" in problem.value.output
+    assert "wrong" in problem.value.output
+
+
+async def test_a_tool_that_is_not_installed_is_a_problem_not_a_crash(tmp_path: Path) -> None:
+    with pytest.raises(CommandProblem) as problem:
+        await run_command(["no-such-tool-of-naia"], tmp_path)
+    assert "no-such-tool-of-naia" in problem.value.output
+
+
+async def test_a_command_never_waits_for_someone_to_type(tmp_path: Path) -> None:
+    # An update runs with nobody at a terminal: a tool that asks a question gets no input.
+    assert await run_command(["sh", "-c", 'read answer; echo "got:$answer"'], tmp_path) == "got:\n"
 
 
 # The routes.

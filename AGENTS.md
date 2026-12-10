@@ -26,16 +26,26 @@ GitHub knows is stored. What is the owner's alone lives outside the repository, 
 `projects.toml` (his projects), `naia.db` (what NaIA did for him), `shots/` (screenshots it
 brought). Tests never touch those (`backend/tests/conftest.py`).
 
+**Two ways it runs.** A working copy runs with `make dev` (ports 8000 and 5173), and is what you
+work on. The copy the owner uses is another one: `make install` puts a checkout of `main` in
+`~/.naia/app`, builds it, and has launchd keep it running at http://localhost:6242, with the API
+serving the built visor. That copy is his, with his logins: never test against it, never edit it,
+never use its port.
+
 **Where the code is** (the template's list below still says "messages": that example is gone).
 
 - `backend/src/naia/`: `projects.py` (the owner's list), `github.py` (reading through `gh`),
   `board.py` (a task's state, from issues, pull requests and checks: pure functions),
   `overview.py` (what the visor shows, kept 30 s), `actions.py` (the record of approvals and
-  launches), `approve.py`, `launch.py`, `shots.py` (a change's screenshots), `api/guard.py` (who
-  may change things), `api/routes.py`.
+  launches), `approve.py`, `launch.py`, `shots.py` (a change's screenshots), `version.py` (which
+  commit the installed copy runs, what `main` has since, and the update), `api/guard.py` (who
+  may change things), `api/visor.py` (the built visor, served by the installed copy),
+  `api/routes.py`.
 - `frontend/src/`: `overview/` (the inbox "Needs you" and the board), `shots/` (thumbnails on a
-  card and the before-and-after viewer), `text/` (`en.ts` and `es.ts`, same keys; the visor speaks
-  both), `lib/` (plain logic with its tests).
+  card and the before-and-after viewer), `version/` (the notice that a newer NaIA is ready),
+  `text/` (`en.ts` and `es.ts`, same keys; the visor speaks both), `lib/` (plain logic with its
+  tests).
+- `scripts/naia-service.sh`: `make install` and `make uninstall`.
 - `docs/design-gate/`: what a project needs so that the owner approves its visible changes, and
   the agreement on the screenshots artifact. Change `shots.py` and that README together.
 
@@ -52,6 +62,9 @@ brought). Tests never touch those (`backend/tests/conftest.py`).
 - What the owner reads is one short, plain sentence, in both languages. The technical detail goes
   under "Details".
 - The look is the owner's to approve: a change to it is shown to him, not decided for him.
+- NaIA never updates itself. A newer `main` starts running only when the owner presses "Update
+  NaIA" (`POST /api/update`, at the commit he was shown) or runs `make install`. Nothing else may
+  change `~/.naia/app`: no timer, no hook, no merge.
 
 **Lessons that cost time.**
 
