@@ -66,6 +66,7 @@ export function overview(projects: ProjectView[], fields: Partial<Overview> = {}
 export function question(fields: Partial<Question> = {}): Question {
   return {
     id: 41,
+    seal: 'a1b2c3d4e5f60718',
     asked_at: '2026-12-09T14:30:00Z',
     text: 'The week can start on Monday or on today. Which do you prefer?',
     why: 'It changes which days you see when you open the app.',

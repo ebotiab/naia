@@ -16,9 +16,11 @@ from pydantic import BaseModel
 
 from .actions import ActionLog, Launched, Told, ToldOutcome
 from .board import Task, derive_tasks, in_order
-from .github import GitHubProblem, Snapshot, fetch_snapshot
+from .github import GitHubProblem, Runner, Snapshot, fetch_snapshot
 from .launch import CLAUDE, LAUNCH_WINDOW
 from .projects import Project, ProjectsProblem, load_projects
+from .questions import latest_question
+from .reply import is_his_answer
 from .tell import TOLD_WINDOW
 
 
@@ -57,12 +59,19 @@ class OverviewService:
         ttl: timedelta = timedelta(seconds=30),
         clock: Callable[[], datetime] = _utc_now,
         log: ActionLog | None = None,
+        run: Runner | None = None,
     ) -> None:
         self.projects_file = projects_file.expanduser()
         self._fetch = fetch
         self._ttl = ttl
         self._clock = clock
         self._log = log
+        #: How one comment is read from GitHub, to see whose an answer is; None: answers on the
+        #: issue are believed (tests of everything else).
+        self._run = run
+        #: Per repository and comment: whether that answer is the owner's own. Who wrote a
+        #: comment never changes, so it is asked once.
+        self._his: dict[tuple[str, int], bool] = {}
         #: Per repository: when it was read, and what GitHub answered. Failed reads are not kept.
         self._kept: dict[str, tuple[datetime, Snapshot]] = {}
 
@@ -141,10 +150,49 @@ class OverviewService:
             can_ask=project.claude is not None,
             tasks=in_order(
                 [
-                    self._with_record(project, task, now)
+                    self._with_record(project, await self._checked(project, snapshot, task), now)
                     for task in derive_tasks(project, snapshot, now)
                 ]
             ),
+        )
+
+    async def _checked(self, project: Project, snapshot: Snapshot, task: Task) -> Task:
+        """The task, with "he answered" taken back when the answer on the issue is not his.
+
+        A session comments with the owner's login, and could write an answer mark itself. The
+        board cannot tell (github.py); one read of that comment can, and is kept.
+        """
+        if task.reason != "unheard" or task.issue is None or self._run is None:
+            return task
+        number = task.issue.number
+        issue = next((i for i in snapshot.issues if i.open and i.number == number), None)
+        asked = latest_question(issue, project.labels.blocked) if issue else None
+        if asked is None or asked.answer is None or self._wrote(project.repo, number, asked.answer):
+            return task
+        key = (project.repo, asked.answer)
+        if key not in self._his:
+            his = await is_his_answer(self._run, project.repo, asked.answer, asked.question.id)
+            if his is None:
+                # GitHub will not say right now: believe the issue, and ask again next time.
+                return task
+            self._his[key] = his
+        if self._his[key]:
+            return task
+        waiting = asked.question.model_copy(update={"answered_at": None})
+        return task.model_copy(update={"reason": "blocked", "question": waiting})
+
+    def _wrote(self, repo: str, issue: int, comment: int) -> bool:
+        """Whether that comment is an answer NaIA itself wrote for the owner, by its record."""
+        if self._log is None:
+            return False
+        try:
+            reply = self._log.latest("reply", repo, issue)
+        except sqlite3.Error:
+            return False
+        return (
+            reply is not None
+            and reply.outcome == "done"
+            and reply.detail.get("comment") == str(comment)
         )
 
     def _with_record(self, project: Project, task: Task, now: datetime) -> Task:

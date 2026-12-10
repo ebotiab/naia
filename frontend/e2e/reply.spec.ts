@@ -50,6 +50,7 @@ test('a question shows what is asked, why, and the options, and sends the one he
       repo: 'ebotiab/naia-sandbox',
       issue: 7,
       question: 41,
+      seal: 'a1b2c3d4e5f60718',
       option: 'It starts on Monday',
       text: '',
     },
@@ -73,6 +74,7 @@ test('he can add his own words to an option, or answer with words alone', async 
       repo: 'ebotiab/naia-sandbox',
       issue: 7,
       question: 41,
+      seal: 'a1b2c3d4e5f60718',
       option: null,
       text: 'Neither: start on Sunday.',
     },
@@ -96,6 +98,29 @@ test('an open question takes only his words', async ({ page }) => {
   await expect(send).toBeDisabled()
   await card.getByRole('textbox', { name: en.replyWordsOnly }).fill('Save')
   await expect(send).toBeEnabled()
+})
+
+test('a choice does not carry over to a question that was reworded meanwhile', async ({ page }) => {
+  let reworded = false
+  const second = task({
+    state: 'needs_you',
+    reason: 'blocked',
+    question: question({ seal: 'ffffffffffffffff', text: 'Should the old plans be deleted?' }),
+  })
+  await mockApi(page, {
+    'GET /api/session': { json: { token: 'the-token' } },
+    'GET /api/overview': () => ({
+      json: overview([project('naia-sandbox', [reworded ? second : asking])]),
+    }),
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('radio', { name: /It starts on Monday/ }).check()
+  reworded = true
+  await page.getByRole('button', { name: en.refresh }).click()
+  await expect(card).toContainText('Should the old plans be deleted?')
+  await expect(card.getByRole('radio', { name: /It starts on Monday/ })).not.toBeChecked()
+  await expect(card.getByRole('button', { name: en.replySend })).toBeDisabled()
 })
 
 test('what a session wrote is shown as text, never as a page', async ({ page }) => {

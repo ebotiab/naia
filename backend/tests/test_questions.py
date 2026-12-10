@@ -5,7 +5,7 @@ import datetime as dt
 import pytest
 
 from naia.github import Comment, Issue, Unlabeled
-from naia.questions import Asked, answer_mark, is_session_id, latest_question
+from naia.questions import Asked, answer_mark, is_session_id, latest_question, seal_of
 
 T0 = dt.datetime(2026, 12, 10, 9, 0, tzinfo=dt.UTC)
 SESSION = "cse_015MWtKFqZhGTp9C5jVV6J3M"
@@ -245,3 +245,13 @@ def test_a_marker_that_never_closes_still_shows_what_follows_it() -> None:
 def test_only_list_lines_with_words_are_options() -> None:
     body = "<!-- naia:question -->\n### Question\nWhich?\n### Options\nPick one:\n- \n- (recommended)\n- One\n"
     assert [option.label for option in asked(comment(1, body)).question.options] == ["One"]
+
+
+def test_a_question_carries_a_seal_of_what_was_written() -> None:
+    first = asked(comment(1, FULL)).question
+    assert first.seal == seal_of(FULL)
+    assert len(first.seal) == 16
+    assert set(first.seal) <= set("0123456789abcdef")
+    # The same comment, edited: its number stays and its seal does not.
+    edited = asked(comment(1, FULL.replace("Which do you prefer?", "Which one?"))).question
+    assert (edited.id, edited.seal != first.seal) == (1, True)

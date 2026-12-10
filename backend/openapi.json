@@ -446,7 +446,7 @@
           "actions"
         ],
         "summary": "Reply",
-        "description": "Answer the question of a session that parked its task, and tell the session.\n\nThe answer becomes a comment of the owner's on the issue. `told` says what came of telling\nthe session; the answer is written whatever it says. 409 when the task no longer waits, the\nsession asked something else, the question was answered or its options changed; 502 when\nGitHub did not take the comment or did not answer. `detail` is one plain sentence.",
+        "description": "Answer the question of a session that parked its task, and tell the session.\n\nThe answer becomes a comment of the owner's on the issue. `told` says what came of telling\nthe session; the answer is written whatever it says. 409 when the task no longer waits, the\nsession asked something else, the question was answered or reworded; 502 when\nGitHub did not take the comment or did not answer. `detail` is one plain sentence.",
         "operationId": "reply_api_reply_post",
         "parameters": [
           {
@@ -791,6 +791,11 @@
             "exclusiveMinimum": 0.0,
             "title": "Question"
           },
+          "seal": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "title": "Seal"
+          },
           "option": {
             "anyOf": [
               {
@@ -816,7 +821,8 @@
         "required": [
           "repo",
           "issue",
-          "question"
+          "question",
+          "seal"
         ],
         "title": "Answer",
         "description": "The owner's answer to the question a parked task shows."
@@ -1184,6 +1190,10 @@
             "type": "integer",
             "title": "Id"
           },
+          "seal": {
+            "type": "string",
+            "title": "Seal"
+          },
           "asked_at": {
             "type": "string",
             "format": "date-time",
@@ -1238,6 +1248,7 @@
         "type": "object",
         "required": [
           "id",
+          "seal",
           "asked_at",
           "text",
           "why",

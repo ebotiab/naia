@@ -124,6 +124,8 @@ class Answer(BaseModel):
     issue: int = Field(gt=0)
     #: The question the visor showed (its comment's number): the answer is to it and no other.
     question: int = Field(gt=0)
+    #: The seal of that question as the visor showed it: the answer is to those words.
+    seal: str = Field(pattern=r"^[0-9a-f]{16}$")
     #: The option he chose, in the words the visor showed; None when he only wrote.
     option: Annotated[str, StringConstraints(min_length=1, max_length=OPTION)] | None = None
     #: His own words; may be empty when he chose an option.
@@ -326,7 +328,7 @@ async def reply(
 
     The answer becomes a comment of the owner's on the issue. `told` says what came of telling
     the session; the answer is written whatever it says. 409 when the task no longer waits, the
-    session asked something else, the question was answered or its options changed; 502 when
+    session asked something else, the question was answered or reworded; 502 when
     GitHub did not take the comment or did not answer. `detail` is one plain sentence.
     """
     project = _project(service, body.repo)
@@ -335,6 +337,7 @@ async def reply(
             project,
             body.issue,
             body.question,
+            body.seal,
             body.option,
             body.text,
             fetch=service.fresh,

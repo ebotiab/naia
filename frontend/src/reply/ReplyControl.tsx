@@ -16,8 +16,9 @@ const field =
 /**
  * The owner's answer to a session's question: one of its options, his own words, or both.
  * Choosing an option sends nothing; one press of "Send answer" does. What is sent names the
- * question this card shows and the option in the words it shows: if the session asked again or
- * changed them since, NaIA refuses and says so.
+ * question this card shows, with the seal of its wording: if the session asked again or reworded
+ * it since, NaIA refuses and says so. The card that shows another question, or another wording,
+ * is another control (its `key`), so a choice never carries over to words he did not read.
  */
 export function ReplyControl({
   task,
@@ -56,7 +57,14 @@ export function ReplyControl({
   function send() {
     if (!ready) return
     reply.mutate({
-      body: { repo: task.repo, issue, question: question.id, option: chosen, text: said },
+      body: {
+        repo: task.repo,
+        issue,
+        question: question.id,
+        seal: question.seal,
+        option: chosen,
+        text: said,
+      },
       params: { header: { 'x-naia-token': token } },
     })
   }

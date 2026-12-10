@@ -20,6 +20,7 @@ from him or from a session, so an answer found here is checked again before a se
 "the owner answered" (reply.py), and by the session itself (the skill).
 """
 
+import hashlib
 import re
 from collections.abc import Collection
 from datetime import datetime
@@ -57,6 +58,9 @@ class Question(BaseModel):
 
     #: The comment's number on GitHub: an answer names it.
     id: int
+    #: A digest of the comment as it read when this was made. A comment can be edited and keep
+    #: its number: an answer is to the words he read, so it names this too (reply.py).
+    seal: str
     asked_at: datetime
     text: str
     #: What changes for the owner depending on the answer.
@@ -82,6 +86,11 @@ class Asked(BaseModel):
 def is_session_id(value: str) -> bool:
     """Whether the text is a Claude cloud session's id, whole and nothing more."""
     return _SESSION_ID.fullmatch(value) is not None
+
+
+def seal_of(body: str) -> str:
+    """What tells one wording of a comment from another."""
+    return hashlib.sha256(body.encode()).hexdigest()[:16]
 
 
 def answer_mark(question: int) -> str:
@@ -145,6 +154,7 @@ def _read(comment: Comment, answered_at: datetime | None) -> Question:
         # Not in the form: the owner still reads what the session wrote, and can still answer.
         return Question(
             id=comment.id,
+            seal=seal_of(comment.body),
             asked_at=comment.created_at,
             text=_cut(rest.strip(), FORMLESS),
             why=None,
@@ -154,6 +164,7 @@ def _read(comment: Comment, answered_at: datetime | None) -> Question:
         )
     return Question(
         id=comment.id,
+        seal=seal_of(comment.body),
         asked_at=comment.created_at,
         text=_cut(text, TEXT),
         why=_cut(sections["why it matters"], WHY) if sections.get("why it matters") else None,

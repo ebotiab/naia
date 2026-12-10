@@ -1,6 +1,7 @@
 """GET /api/overview: every project's tasks in one answer, whatever GitHub does."""
 
 import datetime as dt
+import json
 from pathlib import Path
 
 import httpx
@@ -10,7 +11,7 @@ from naia.actions import ActionLog, Kind, Outcome
 from naia.api.main import create_app
 from naia.api.routes import get_overview_service
 from naia.board import Task
-from naia.github import Comment, GitHubProblem, Issue, Snapshot
+from naia.github import Comment, GitHubProblem, Issue, Runner, Snapshot
 from naia.overview import OverviewService
 from naia.settings import Settings
 
@@ -213,13 +214,40 @@ def parked(*, answered: bool = False) -> Snapshot:
     return Snapshot(repo="o/r", issues=[issue], pulls=[], truncated=False)
 
 
-async def waiting_task(tmp_path: Path, log: ActionLog, *, answered: bool = False) -> Task:
+def waiting_service(
+    tmp_path: Path, log: ActionLog, *, answered: bool = False, run: Runner | None = None
+) -> OverviewService:
     async def fetch(repo: str) -> Snapshot:
         return parked(answered=answered)
 
     file = projects_file(tmp_path, '[[project]]\nrepo = "o/r"\n')
-    service = OverviewService(file, fetch, clock=Clock(), log=log)
+    return OverviewService(file, fetch, clock=Clock(), log=log, run=run)
+
+
+async def waiting_task(tmp_path: Path, log: ActionLog, *, answered: bool = False) -> Task:
+    service = waiting_service(tmp_path, log, answered=answered)
     return (await service.overview()).projects[0].tasks[0]
+
+
+class Comments:
+    """Stands in for reading one comment through GitHub's REST API."""
+
+    def __init__(self, *, via_app: bool = False, fails: bool = False) -> None:
+        self.asked: list[str] = []
+        self.via_app = via_app
+        self.fails = fails
+
+    async def run(self, args: list[str]) -> str:
+        self.asked.append(args[1])
+        if self.fails:
+            raise GitHubProblem("GitHub is limiting requests for now.")
+        return json.dumps(
+            {
+                "author_association": "OWNER",
+                "performed_via_github_app": {"slug": "claude"} if self.via_app else None,
+                "body": "<!-- naia:answer question=41 -->\n\nThe first.",
+            }
+        )
 
 
 def wrote(
@@ -349,3 +377,46 @@ async def test_a_page_that_is_not_claudes_or_of_a_launch_in_doubt_is_not_shown(
 ) -> None:
     wrote(log, "launch", outcome, {"session_url": page}, ago=90, code="9f")
     assert (await waiting_task(tmp_path, log)).session_url is None
+
+
+# "You answered" is said only when he did: an answer on GitHub is read once, to see whose it is.
+
+
+async def test_an_answer_on_github_is_checked_once_and_then_believed(
+    tmp_path: Path, log: ActionLog
+) -> None:
+    comments = Comments()
+    service = waiting_service(tmp_path, log, answered=True, run=comments.run)
+    first = (await service.overview()).projects[0].tasks[0]
+    second = (await service.overview(refresh=True)).projects[0].tasks[0]
+    assert (first.reason, second.reason) == ("unheard", "unheard")
+    assert comments.asked == ["repos/o/r/issues/comments/42"]
+
+
+async def test_an_answer_a_session_wrote_leaves_the_question_waiting_for_him(
+    tmp_path: Path, log: ActionLog
+) -> None:
+    comments = Comments(via_app=True)
+    service = waiting_service(tmp_path, log, answered=True, run=comments.run)
+    task = (await service.overview()).projects[0].tasks[0]
+    assert (task.state, task.reason) == ("needs_you", "blocked")
+    assert task.question is not None
+    assert task.question.answered_at is None
+
+
+async def test_the_answer_naia_wrote_itself_needs_no_check(tmp_path: Path, log: ActionLog) -> None:
+    wrote(log, "reply", "done", {"comment": "42"}, ago=50)
+    comments = Comments()
+    service = waiting_service(tmp_path, log, answered=True, run=comments.run)
+    assert (await service.overview()).projects[0].tasks[0].reason == "unheard"
+    assert comments.asked == []
+
+
+async def test_an_answer_that_cannot_be_checked_now_is_believed_and_checked_again(
+    tmp_path: Path, log: ActionLog
+) -> None:
+    comments = Comments(fails=True)
+    service = waiting_service(tmp_path, log, answered=True, run=comments.run)
+    assert (await service.overview()).projects[0].tasks[0].reason == "unheard"
+    await service.overview(refresh=True)
+    assert len(comments.asked) == 2

@@ -1,5 +1,6 @@
 """The owner answers a session's question: his answer goes on the issue, and the session is told."""
 
+import asyncio
 import datetime as dt
 import json
 from pathlib import Path
@@ -15,6 +16,7 @@ from naia.approve import ActionProblem
 from naia.github import Comment, GitHubProblem, GitHubTimeout, Issue, Snapshot, Unlabeled
 from naia.overview import OverviewService
 from naia.projects import Project
+from naia.questions import seal_of
 from naia.reply import compose, reply_to_question, tell_again
 from naia.tell import message
 
@@ -149,11 +151,13 @@ async def reply(
     option: str | None = "It starts on Monday",
     text: str = "",
     clock: Clock | None = None,
+    seal: str | None = None,
 ):
     return await reply_to_question(
         PROJECT,
         7,
         question,
+        seal or seal_of(QUESTION),
         option,
         text,
         fetch=github.fetch,
@@ -247,6 +251,12 @@ def edited(github: GitHub) -> None:
     github.comments = [github.comment(41, body, minutes=-30)]
 
 
+def reworded(github: GitHub) -> None:
+    """The same comment, the same options, another question: "yes" would now mean something else."""
+    body = QUESTION.replace("Which do you prefer?", "Which do you dislike?")
+    github.comments = [github.comment(41, body, minutes=-30)]
+
+
 def asked_by_someone_else(github: GitHub) -> None:
     github.comments = [github.comment(41, QUESTION, minutes=-30, by="NONE")]
 
@@ -261,6 +271,7 @@ def asked_by_someone_else(github: GitHub) -> None:
         (asked_again, "asked something else"),
         (already_answered, "already answered"),
         (edited, "changed since you read it"),
+        (reworded, "changed since you read it"),
     ],
 )
 async def test_what_changed_since_he_read_it_is_refused_and_nothing_is_written(
@@ -283,6 +294,7 @@ async def test_an_issue_that_is_gone_is_refused(log: ActionLog) -> None:
             PROJECT,
             8,
             41,
+            seal_of(QUESTION),
             None,
             "Yes",
             fetch=github.fetch,
@@ -306,6 +318,7 @@ async def test_github_not_reading_is_said_before_anything_is_written(log: Action
             PROJECT,
             7,
             41,
+            seal_of(QUESTION),
             None,
             "Yes",
             fetch=fails,
@@ -513,7 +526,14 @@ class World:
         )
 
 
-BODY = {"repo": "o/r", "issue": 7, "question": 41, "option": "It starts on Monday", "text": ""}
+BODY = {
+    "repo": "o/r",
+    "issue": 7,
+    "question": 41,
+    "seal": seal_of(QUESTION),
+    "option": "It starts on Monday",
+    "text": "",
+}
 
 
 async def test_the_route_answers_with_where_the_answer_is_and_what_the_session_was_told(
@@ -551,6 +571,8 @@ async def test_after_an_answer_the_board_is_read_again(tmp_path: Path) -> None:
         {"option": "x" * 121},
         {"option": ""},
         {"question": 0},
+        {"seal": "not a seal"},
+        {"seal": ""},
         {"issue": 0},
         {"repo": "not a repo"},
         {"text": "x" * 10_001},
@@ -631,6 +653,7 @@ async def test_something_nobody_foresaw_while_writing_is_a_doubt_not_a_line_left
             PROJECT,
             7,
             41,
+            seal_of(QUESTION),
             None,
             "Yes",
             fetch=github.fetch,
@@ -653,3 +676,63 @@ async def test_telling_again_says_when_github_cannot_be_read(log: ActionLog) -> 
         await again(github, session, log)
     assert problem.value.status == 502
     assert session.told == []
+
+
+async def test_a_reworded_question_is_refused_even_for_his_own_words(log: ActionLog) -> None:
+    github, session = GitHub(), Session()
+    reworded(github)
+    with pytest.raises(ActionProblem, match="changed since you read it"):
+        await reply(github, session, log, option=None, text="Yes")
+    assert github.posted() == []
+
+
+async def test_presses_at_the_same_moment_write_one_answer(log: ActionLog) -> None:
+    github, session = GitHub(), Session()
+    results = await asyncio.gather(
+        *(reply(github, session, log) for _ in range(3)), return_exceptions=True
+    )
+    assert len(github.posted()) == 1
+    assert len(session.told) == 1
+    assert sum(isinstance(result, ActionProblem) for result in results) == 2
+
+
+# An answer mark a session wrote with his login is not his answer.
+
+
+async def test_an_answer_a_session_wrote_does_not_keep_him_from_answering(log: ActionLog) -> None:
+    github, session = GitHub(), Session()
+    github.answered(via_app=True)
+    github.next_id = 43
+    replied = await reply(github, session, log)
+    assert github.posted() == [compose(41, "It starts on Monday", "")]
+    assert session.told == [(41, 43, SESSION)]
+    assert replied.comment.endswith("#issuecomment-43")
+
+
+async def test_an_answer_naia_cannot_check_is_taken_as_his(log: ActionLog) -> None:
+    # GitHub lists an answer and will not show it: better to refuse than to answer twice.
+    github, session = GitHub(), Session()
+    github.answered()
+    del github.stored[42]
+    with pytest.raises(ActionProblem, match="already answered"):
+        await reply(github, session, log)
+    assert github.posted() == []
+
+
+async def test_telling_again_names_the_answer_naia_wrote_not_another_on_the_issue(
+    log: ActionLog,
+) -> None:
+    github, session = GitHub(), Session()
+    github.answered(via_app=True)
+    github.next_id = 43
+    await reply(github, session, log)
+    github.stored[43] = {
+        "id": 43,
+        "body": compose(41, "It starts on Monday", ""),
+        "author_association": "OWNER",
+        "performed_via_github_app": None,
+    }
+    github.calls.clear()
+    await again(github, session, log)
+    assert github.calls == [["api", "repos/o/r/issues/comments/43"]]
+    assert session.told[-1] == (41, 43, SESSION)

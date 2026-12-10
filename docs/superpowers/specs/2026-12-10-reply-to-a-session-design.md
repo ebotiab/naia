@@ -282,3 +282,20 @@ only when he did.
 
 Names inside modules, the exact wording of each sentence (plain, both languages), the layout
 within the existing look, and how the tests are split.
+
+## Changed after the independent review (2026-12-10)
+
+- **An answer is to the words he read.** `Question.seal` is a digest of the question's comment;
+  `POST /api/reply` carries it and answers 409 when the comment was edited since, whatever was
+  chosen. The visor's control is keyed by the question and its seal, so a choice never carries
+  over to another wording.
+- **"You answered" is said only when he did.** A session could write an answer mark with his
+  login. The overview reads an answer found on the issue once through REST (kept per comment)
+  and, when it was made through an app, shows the question as still waiting; `reply.py` does
+  the same before refusing "already answered", and "Tell the session again" names the answer
+  NaIA wrote before any other on the issue.
+- `Question.can_tell` was not built (the outcome `no_session` says it); `Task.session_url` was
+  added for "Open session".
+- Left as they are, and said in the pull request: only the last 15 comments of an issue are
+  read; a `gh` failure that names no HTTP status is recorded as a clear "no"; a reply recorded
+  as done is believed even if he later deletes the comment on GitHub.

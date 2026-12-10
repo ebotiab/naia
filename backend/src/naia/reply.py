@@ -5,9 +5,13 @@ session is told to read it there (tell.py). The answer lives where the task live
 cannot be told, or is gone, what he decided is not lost, and he can have it told again.
 
 NaIA looks at GitHub again before writing: the task still waits, the question is the one he read,
-nobody answered it, and the option he chose is still one of its options (a comment can be
-edited; what he chose must be what is quoted). The comment is written once: an answer NaIA cannot
-read back is a doubt, never sent again by itself. The next look at GitHub settles it.
+word for word (a comment can be edited and keep its number: "yes" must answer what he saw), and
+he has not answered it. The comment is written once: an answer NaIA cannot read back is a doubt,
+never sent again by itself. The next look at GitHub settles it.
+
+A session comments with his login, so an answer found on the issue may be a session's and not
+his. GitHub's REST API tells them apart (a session's comment is made through the Claude app):
+`is_his_answer` asks it, before NaIA says "you answered" or tells a session "the owner answered".
 """
 
 import json
@@ -56,6 +60,7 @@ async def reply_to_question(
     project: Project,
     issue: int,
     question: int,
+    seal: str,
     option: str | None,
     text: str,
     *,
@@ -71,17 +76,21 @@ async def reply_to_question(
         raise ActionProblem(
             409, "The session asked something else since. Look at its new question."
         )
-    if option is not None and option not in {known.label for known in asked.question.options}:
+    options = {known.label for known in asked.question.options}
+    if asked.question.seal != seal or (option is not None and option not in options):
         raise ActionProblem(409, "The question changed since you read it. Look at it again.")
+    # An answer on the issue that a session wrote is not his: it must not keep him from answering.
+    # One that cannot be checked right now is taken as his: better refused than answered twice.
+    on_github = asked.answer is not None and (
+        await is_his_answer(run, project.repo, asked.answer, question) is not False
+    )
 
     # From the look at the record to the line written in it there is no `await`: two presses at
     # the same moment cannot both pass.
     now = clock()
     earlier = log.latest("reply", project.repo, issue)
     same = earlier is not None and earlier.code == str(question)
-    if asked.question.answered_at is not None or (
-        same and earlier is not None and earlier.outcome == "done"
-    ):
+    if on_github or (same and earlier is not None and earlier.outcome == "done"):
         raise ActionProblem(409, "You already answered this question.")
     if (
         same
@@ -153,7 +162,8 @@ async def tell_again(
     number, and must be his own and not a comment a session wrote with his login.
     """
     asked = await _waiting(project, issue, fetch)
-    comment = asked.answer or _recorded(log, project.repo, issue, asked.question.id)
+    # The answer NaIA wrote comes first: the issue may hold another, written by a session.
+    comment = _recorded(log, project.repo, issue, asked.question.id) or asked.answer
     if comment is None:
         raise ActionProblem(409, "This question has no answer of yours yet.")
     try:
@@ -166,6 +176,14 @@ async def tell_again(
             "The answer on this task was not written by you from NaIA, so no session was told.",
         )
     return await tell(asked.question.id, comment, asked.session)
+
+
+async def is_his_answer(run: Runner, repo: str, comment: int, question: int) -> bool | None:
+    """Whether that comment is the owner's own answer to that question; None when GitHub will not say now."""
+    try:
+        return _is_his(await run(["api", f"repos/{repo}/issues/comments/{comment}"]), question)
+    except GitHubProblem:
+        return None
 
 
 async def _waiting(

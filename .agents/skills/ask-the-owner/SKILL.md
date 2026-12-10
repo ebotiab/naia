@@ -58,7 +58,10 @@ gh api "repos/{owner}/{repo}/issues/<n>/labels" -f "labels[]=parked"
 ```
 
 After the comment, never before: NaIA shows the issue under "Needs you" as soon as it is
-`parked`, with whatever question is there. Then end your turn and wait. Do not poll GitHub, do
+`parked`, with whatever question is there. And never take `parked` off and put it back while a
+question waits: taking it off is how NaIA knows a question is over, so it would stop showing
+yours. Never edit a question after posting it either: an answer is to the words he read, and
+NaIA refuses one sent to a comment that changed. Then end your turn and wait. Do not poll GitHub, do
 not work on anything the answer could change, and do not ask a second question while one waits.
 
 ## 3. When the message arrives

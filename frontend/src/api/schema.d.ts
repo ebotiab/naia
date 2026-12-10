@@ -201,7 +201,7 @@ export interface paths {
          *
          *     The answer becomes a comment of the owner's on the issue. `told` says what came of telling
          *     the session; the answer is written whatever it says. 409 when the task no longer waits, the
-         *     session asked something else, the question was answered or its options changed; 502 when
+         *     session asked something else, the question was answered or reworded; 502 when
          *     GitHub did not take the comment or did not answer. `detail` is one plain sentence.
          */
         post: operations["reply_api_reply_post"];
@@ -298,6 +298,8 @@ export interface components {
             issue: number;
             /** Question */
             question: number;
+            /** Seal */
+            seal: string;
             /** Option */
             option?: string | null;
             /**
@@ -455,6 +457,8 @@ export interface components {
         Question: {
             /** Id */
             id: number;
+            /** Seal */
+            seal: string;
             /**
              * Asked At
              * Format: date-time

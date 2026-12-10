@@ -264,6 +264,21 @@ async def test_with_no_setting_it_looks_on_the_path_and_then_in_the_usual_place(
         await send_to_session(SESSION, "Hello")
 
 
+@pytest.mark.parametrize("where", ["path", "usual"])
+async def test_with_no_setting_claude_is_found_on_the_path_or_in_the_usual_place(
+    fake_claude: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, where: str
+) -> None:
+    monkeypatch.delenv(f"{PREFIX}CLAUDE_CLI")
+    get_settings.cache_clear()
+    monkeypatch.setenv(
+        "PATH", f"{fake_claude.parent}:/bin:/usr/bin" if where == "path" else "/bin:/usr/bin"
+    )
+    monkeypatch.setattr(
+        tell, "USUAL_PLACE", fake_claude if where == "usual" else tmp_path / "missing" / "claude"
+    )
+    assert json.loads(await send_to_session(SESSION, "Hello"))["ok"] is True
+
+
 async def test_a_claude_that_does_not_answer_is_stopped(
     fake_claude: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
