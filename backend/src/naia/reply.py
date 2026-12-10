@@ -44,9 +44,16 @@ class Replied(BaseModel):
     told: Told
 
 
-def compose(question: int, option: str | None, text: str) -> str:
-    """His answer as a comment: which question, the option he chose, then his own words."""
+#: The line that approves a plan. NaIA writes it, and only as its own line right after the mark:
+#: the `propose-a-plan` skill has a session look for it there and nowhere else.
+APPROVED = "**Approved**"
+
+
+def compose(question: int, option: str | None, text: str, *, approve: bool = False) -> str:
+    """His answer as a comment: which question, his approval or the option he chose, then his own words."""
     parts = [answer_mark(question)]
+    if approve:
+        parts.append(APPROVED)
     if option:
         # The option's words are the session's: quoted, they must not notify anyone from his
         # account. A zero-width space after "@" keeps GitHub from reading a mention.
@@ -64,13 +71,18 @@ async def reply_to_question(
     option: str | None,
     text: str,
     *,
+    approve: bool = False,
     fetch: Callable[[str], Awaitable[Snapshot]],
     run: Runner,
     tell: Tell,
     log: ActionLog,
     clock: Callable[[], datetime],
 ) -> Replied:
-    """Write the owner's answer to that question on the issue, and tell the session."""
+    """Write the owner's answer to that question on the issue, and tell the session.
+
+    A plan is answered with `approve`, with his words (what to change), or both (approved, with
+    a remark); a question with one of its options, his words, or both.
+    """
     asked = await _waiting(project, issue, fetch)
     if asked.question.id != question:
         raise ActionProblem(
@@ -79,6 +91,10 @@ async def reply_to_question(
     options = {known.label for known in asked.question.options}
     if asked.question.seal != seal or (option is not None and option not in options):
         raise ActionProblem(409, "The question changed since you read it. Look at it again.")
+    if approve and asked.question.kind != "plan":
+        raise ActionProblem(409, "This is a question, not a plan: there is nothing to approve.")
+    if asked.question.kind == "plan" and not approve and not text:
+        raise ActionProblem(409, "Say what to change in the plan, or approve it.")
     # An answer on the issue that a session wrote is not his: it must not keep him from answering.
     # One that cannot be checked right now is taken as his: better refused than answered twice.
     on_github = asked.answer is not None and (
@@ -114,7 +130,7 @@ async def reply_to_question(
                 "api",
                 f"repos/{project.repo}/issues/{issue}/comments",
                 "-f",
-                f"body={compose(question, option, text)}",
+                f"body={compose(question, option, text, approve=approve)}",
             ]
         )
     except GitHubTimeout:

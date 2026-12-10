@@ -307,6 +307,11 @@ export interface components {
              * @default
              */
             text: string;
+            /**
+             * Approve
+             * @default false
+             */
+            approve: boolean;
         };
         /** Approval */
         Approval: {
@@ -457,6 +462,12 @@ export interface components {
         Question: {
             /** Id */
             id: number;
+            /**
+             * Kind
+             * @default question
+             * @enum {string}
+             */
+            kind: "question" | "plan";
             /** Seal */
             seal: string;
             /**
@@ -474,6 +485,20 @@ export interface components {
             details: string | null;
             /** Answered At */
             answered_at: string | null;
+            /**
+             * Steps
+             * @default []
+             */
+            steps: string[];
+            /** Shows */
+            shows?: string | null;
+            /**
+             * Decisions
+             * @default []
+             */
+            decisions: string[];
+            /** Risks */
+            risks?: string | null;
         };
         /**
          * Replied
@@ -656,6 +681,11 @@ export interface components {
             repo: string;
             /** Text */
             text: string;
+            /**
+             * Plan
+             * @default false
+             */
+            plan: boolean;
         };
     };
     responses: never;

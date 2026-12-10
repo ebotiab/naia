@@ -500,3 +500,55 @@ async def test_the_overview_says_which_projects_take_requests(tmp_path: Path) ->
         without = (await client.get("/api/overview")).json()["projects"][0]
     assert with_routine["can_ask"] is True
     assert without["can_ask"] is False
+
+
+# "Show me the plan first": the request also carries the label that makes its session plan.
+
+
+async def test_a_request_that_wants_the_plan_first_says_so_with_a_label(log: ActionLog) -> None:
+    github, claude = GitHub(), Claude()
+    github.labels = {"approved", "request", "plan-first"}
+    await ask_claude(
+        PROJECT, WORDS, plan=True, run=github.run, fire=claude.fire, log=log, clock=Clock()
+    )
+    assert github.issues_made()[0]["labels[]"] == "approved,request,plan-first"
+    assert claude.fired == [31]
+
+
+async def test_a_request_that_does_not_ask_for_the_plan_carries_no_such_label(
+    log: ActionLog,
+) -> None:
+    github = GitHub()
+    await ask(github, Claude(), log)
+    assert github.issues_made()[0]["labels[]"] == "approved,request"
+    assert not any("plan-first" in call[1] for call in github.calls)
+
+
+async def test_the_plan_label_is_made_when_the_repository_lacks_it(log: ActionLog) -> None:
+    github = GitHub()
+    await ask_claude(
+        PROJECT, WORDS, plan=True, run=github.run, fire=Claude().fire, log=log, clock=Clock()
+    )
+    assert "plan-first" in github.labels
+    assert github.issues_made()[0]["labels[]"] == "approved,request,plan-first"
+
+
+async def test_a_project_names_its_own_plan_label(log: ActionLog) -> None:
+    project = PROJECT.model_copy(update={"labels": Labels(plan="plan-antes")})
+    github = GitHub()
+    await ask_claude(
+        project, WORDS, plan=True, run=github.run, fire=Claude().fire, log=log, clock=Clock()
+    )
+    assert github.issues_made()[0]["labels[]"] == "approved,request,plan-antes"
+
+
+async def test_the_route_passes_on_that_he_wants_the_plan_first(tmp_path: Path) -> None:
+    github, anthropic = GitHub(), Anthropic()
+    async with http(app_with(github, anthropic, tmp_path)) as client:
+        response = await client.post(
+            "/api/ask",
+            json={"repo": "o/r", "text": WORDS, "plan": True},
+            headers=await owner(client),
+        )
+    assert response.status_code == 200
+    assert github.issues_made()[0]["labels[]"] == "approved,request,plan-first"

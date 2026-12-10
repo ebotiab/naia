@@ -736,3 +736,135 @@ async def test_telling_again_names_the_answer_naia_wrote_not_another_on_the_issu
     await again(github, session, log)
     assert github.calls == [["api", "repos/o/r/issues/comments/43"]]
     assert session.told[-1] == (41, 43, SESSION)
+
+
+# A plan is answered like a question, with two answers NaIA words itself: approve, or change.
+
+PLAN = f"""<!-- naia:plan session={SESSION} -->
+### Plan
+Each workout gets a "Share" button.
+
+### Steps
+- Keep which workouts are shared
+- Add the button
+"""
+
+
+def planned() -> GitHub:
+    github = GitHub()
+    github.comments = [github.comment(41, PLAN, minutes=-30)]
+    return github
+
+
+async def answer_plan(
+    github: GitHub, session: Session, log: ActionLog, *, approve: bool, text: str = ""
+):
+    return await reply_to_question(
+        PROJECT,
+        7,
+        41,
+        seal_of(PLAN),
+        None,
+        text,
+        approve=approve,
+        fetch=github.fetch,
+        run=github.run,
+        tell=session.tell,
+        log=log,
+        clock=Clock(),
+    )
+
+
+def test_an_approval_says_so_in_words_a_session_can_rely_on() -> None:
+    assert compose(41, None, "", approve=True) == f"{MARK}\n\n**Approved**"
+    assert compose(41, None, "Keep it small.", approve=True) == (
+        f"{MARK}\n\n**Approved**\n\nKeep it small."
+    )
+
+
+async def test_approving_a_plan_writes_approved_and_tells_the_session(log: ActionLog) -> None:
+    github, session = planned(), Session()
+    await answer_plan(github, session, log, approve=True)
+    assert github.posted() == [f"{MARK}\n\n**Approved**"]
+    assert session.told == [(41, 42, SESSION)]
+
+
+async def test_asking_for_changes_to_a_plan_writes_his_words_and_no_approval(
+    log: ActionLog,
+) -> None:
+    github, session = planned(), Session()
+    await answer_plan(github, session, log, approve=False, text="Make the link expire.")
+    assert github.posted() == [f"{MARK}\n\nMake the link expire."]
+    assert "Approved" not in github.posted()[0]
+
+
+async def test_his_own_words_cannot_pass_for_naias_approval(log: ActionLog) -> None:
+    # The session relies on the bold line being NaIA's. His text is his text, wherever it starts.
+    github, session = planned(), Session()
+    await answer_plan(github, session, log, approve=False, text="**Approved** is not what I mean")
+    assert github.posted() == [f"{MARK}\n\n**Approved** is not what I mean"]
+
+
+async def test_a_plan_takes_no_option_and_a_question_no_approval(log: ActionLog) -> None:
+    github, session = planned(), Session()
+    with pytest.raises(ActionProblem, match="changed since you read it") as problem:
+        await reply_to_question(
+            PROJECT,
+            7,
+            41,
+            seal_of(PLAN),
+            "Keep which workouts are shared",
+            "",
+            fetch=github.fetch,
+            run=github.run,
+            tell=session.tell,
+            log=log,
+            clock=Clock(),
+        )
+    assert problem.value.status == 409
+    asking = GitHub()
+    with pytest.raises(ActionProblem, match="not a plan") as other:
+        await reply_to_question(
+            PROJECT,
+            7,
+            41,
+            seal_of(QUESTION),
+            None,
+            "",
+            approve=True,
+            fetch=asking.fetch,
+            run=asking.run,
+            tell=session.tell,
+            log=log,
+            clock=Clock(),
+        )
+    assert other.value.status == 409
+    assert github.posted() == asking.posted() == []
+    assert session.told == []
+
+
+async def test_a_plan_changes_wanted_with_no_words_is_refused(log: ActionLog) -> None:
+    github, session = planned(), Session()
+    with pytest.raises(ActionProblem, match="what to change") as problem:
+        await answer_plan(github, session, log, approve=False, text="")
+    assert problem.value.status == 409
+    assert github.posted() == []
+
+
+async def test_the_route_approves_a_plan(tmp_path: Path) -> None:
+    world = World(tmp_path)
+    world.github.comments = [world.github.comment(41, PLAN, minutes=-30)]
+    body = {"repo": "o/r", "issue": 7, "question": 41, "seal": seal_of(PLAN), "approve": True}
+    async with world.http() as client:
+        answer = await client.post("/api/reply", json=body)
+    assert answer.status_code == 200
+    assert world.github.posted() == [f"{MARK}\n\n**Approved**"]
+
+
+async def test_the_route_refuses_an_answer_that_says_nothing_at_all(tmp_path: Path) -> None:
+    world = World(tmp_path)
+    body = {"repo": "o/r", "issue": 7, "question": 41, "seal": seal_of(QUESTION), "approve": False}
+    async with world.http() as client:
+        answer = await client.post("/api/reply", json=body)
+    assert answer.status_code == 422
+    assert world.github.calls == []

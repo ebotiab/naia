@@ -115,6 +115,8 @@ class Wish(BaseModel):
         str,
         StringConstraints(strip_whitespace=True, min_length=1, max_length=MOST, pattern=_TYPED),
     ]
+    #: He wants to see the plan and approve it before any code.
+    plan: bool = False
 
 
 class Answer(BaseModel):
@@ -132,11 +134,13 @@ class Answer(BaseModel):
     text: Annotated[
         str, StringConstraints(strip_whitespace=True, max_length=MOST, pattern=_TYPED)
     ] = ""
+    #: He approves the plan the card shows. Only a plan can be approved.
+    approve: bool = False
 
     @model_validator(mode="after")
     def says_something(self) -> Self:
-        if self.option is None and not self.text:
-            raise ValueError("An answer chooses an option, says something, or both.")
+        if self.option is None and not self.text and not self.approve:
+            raise ValueError("An answer chooses an option, approves a plan, or says something.")
         return self
 
 
@@ -295,7 +299,7 @@ async def ask(
 
     try:
         return await ask_claude(
-            project, body.text, run=run, fire=fire, log=log, clock=service.clock
+            project, body.text, plan=body.plan, run=run, fire=fire, log=log, clock=service.clock
         )
     except ActionProblem as problem:
         raise HTTPException(problem.status, problem.message) from problem
@@ -340,6 +344,7 @@ async def reply(
             body.seal,
             body.option,
             body.text,
+            approve=body.approve,
             fetch=service.fresh,
             run=run,
             tell=_teller(project, body.issue, send, log, service),
