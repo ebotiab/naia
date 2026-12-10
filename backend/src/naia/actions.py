@@ -11,7 +11,7 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -119,16 +119,28 @@ class ActionLog:
                 " FROM actions WHERE kind = ? AND repo = ? AND number = ? ORDER BY id DESC LIMIT 1",
                 (kind, repo, number),
             ).fetchone()
-        if row is None:
-            return None
-        return Action(
-            id=row[0],
-            kind=row[1],
-            repo=row[2],
-            number=row[3],
-            code=row[4],
-            outcome=row[5],
-            detail=json.loads(row[6]),
-            started_at=row[7],
-            finished_at=row[8],
-        )
+        return None if row is None else _action(row)
+
+    def recent(self, kind: Kind, most: int) -> list[Action]:
+        """The newest actions of that kind, in every repository, newest first."""
+        with closing(self._open()) as connection:
+            rows = connection.execute(
+                "SELECT id, kind, repo, number, code, outcome, detail, started_at, finished_at"
+                " FROM actions WHERE kind = ? ORDER BY id DESC LIMIT ?",
+                (kind, most),
+            ).fetchall()
+        return [_action(row) for row in rows]
+
+
+def _action(row: tuple[Any, ...]) -> Action:
+    return Action(
+        id=row[0],
+        kind=row[1],
+        repo=row[2],
+        number=row[3],
+        code=row[4],
+        outcome=row[5],
+        detail=json.loads(row[6]),
+        started_at=row[7],
+        finished_at=row[8],
+    )
