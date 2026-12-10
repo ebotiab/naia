@@ -169,3 +169,30 @@ test('a launch NaIA lost track of says so instead of offering another', async ({
   await expect(card).toContainText(en.launchUnknown)
   await expect(card.getByRole('button', { name: en.launch })).toHaveCount(0)
 })
+
+test('a card says how much model its task needs, when its issue says so', async ({ page }) => {
+  await mockApi(page, {
+    'GET /api/overview': {
+      json: overview([
+        project('naia-sandbox', [
+          task({ id: 'a', state: 'ready', title: 'Fix a label', level: 'light' }),
+          task({ id: 'b', state: 'ready', title: 'Share a workout', level: 'demanding' }),
+          task({ id: 'c', state: 'ready', title: 'No level given' }),
+        ]),
+      ]),
+    },
+  })
+  await page.goto('/board')
+  const column = page.getByRole('region', { name: en.states.ready })
+  const cards = column.getByRole('listitem')
+  await expect(
+    cards.filter({ hasText: 'Fix a label' }).getByLabel(en.levelOf(en.levels.light)),
+  ).toHaveText(en.levels.light)
+  await expect(
+    cards.filter({ hasText: 'Share a workout' }).getByLabel(en.levelOf(en.levels.demanding)),
+  ).toHaveText(en.levels.demanding)
+  // No level: no mark of any level on the card.
+  await expect(
+    cards.filter({ hasText: 'No level given' }).getByLabel(en.levelOf(''), { exact: false }),
+  ).toHaveCount(0)
+})

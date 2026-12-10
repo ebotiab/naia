@@ -9,7 +9,7 @@ project's side. It takes about ten minutes, once per project.
 | --- | --- | --- |
 | The routine | claude.ai/code/routines | The saved prompt a session starts from, and the address that starts it |
 | Two Keychain entries | The owner's Mac | The routine's address and its token. NaIA reads them for one request and keeps neither |
-| `[project.claude]` | `~/.naia/projects.toml` | Tells NaIA which Keychain entry is this project's |
+| `[project.claude]` | `~/.naia/projects.toml` | Tells NaIA which Keychain entry is this project's, and which routine takes each level |
 | The labels | The repository | `approved`, `parked`, the levels: `make github-setup`. NaIA makes `request` itself |
 | `take-a-request` | `.agents/skills/` of the project | How a session turns the owner's words into tasks |
 | `ask-the-owner` | `.agents/skills/` of the project | How a session asks him something, so that NaIA shows it as a card he answers |
@@ -56,6 +56,24 @@ GitHub trigger "pull request closed" filtered to "is merged" and the instruction
 merged (`spike/phase-0/results.md`, check 7). Without it, the parts of a wide request wait on the
 board as "Ready", each with its "Launch in Claude".
 
+**Optional: a routine with a lighter model, so that each task gets the model its level asks for.** A
+routine's model and effort are chosen once, here, and a launch cannot change them: what NaIA
+sends is one line. So the model a task gets is the routine it starts on. Create another routine
+exactly like the first (same repository, no connectors, API trigger, the same instructions) with
+a lighter model, and give it its own Keychain entry (section 2) and its levels (section 3).
+
+| Routine | Model | Takes |
+| --- | --- | --- |
+| The main one | The most capable | Every request ("Ask for a change": its level is not known until a session has read it), the `demanding` tasks, and any task with no level |
+| The lighter one | A lighter one | The `light` and `standard` tasks launched from the board |
+
+A project with one routine uses it for everything. A routine for `light` alone is the same
+again: another entry, another line in `levels`.
+
+The optional queue routine above is not one of these: it is started by GitHub, not by NaIA, so
+`levels` does not apply to it. It has the one model you gave it, takes whatever approved task
+comes next, and never a `demanding` one. Give it the lighter model.
+
 ## 2. The Keychain
 
 Pick a name for the entry (the project's name is a good one) and store the two values:
@@ -78,6 +96,21 @@ keychain = "<name>"
 
 NaIA reads the file on every refresh. The project then appears in "Ask for a change", and its
 ready tasks get "Launch in Claude".
+
+With a lighter routine, name its Keychain entry for the levels it takes:
+
+```toml
+[project.claude]
+keychain = "<name>"            # the main routine
+
+[project.claude.levels]
+light = "<name>-daily"
+standard = "<name>-daily"
+```
+
+A task's level is its issue's label (`level:light`, `level:standard`, `level:demanding`); its
+card on the board shows it ("Simple", "Standard", "Delicate"). NaIA keeps, with each launch,
+the name of the entry it used, whatever came of the launch.
 
 ## 4. The repository
 

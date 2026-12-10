@@ -23,7 +23,7 @@ from pydantic import BaseModel
 
 from .actions import Launched, Told
 from .github import Check, Issue, PullRequest, Snapshot
-from .projects import Project
+from .projects import Level, Project
 from .questions import Question, latest_question
 
 State = Literal["idea", "ready", "in_progress", "checking", "needs_you", "done"]
@@ -59,6 +59,9 @@ class Task(BaseModel):
     reason: Reason | None
     #: Which agent works on it, from its branch's prefix. None when a person or a bot does.
     engine: Engine | None
+    #: How much model it needs, from its issue's `level:` label; None when it carries none. A
+    #: project with a routine per level starts the task on that level's (launch.py).
+    level: Level | None = None
     issue: Link | None
     pull: Link | None
     #: The commit the pull request stands on; None without one. Approving names this commit.
@@ -182,6 +185,20 @@ def _judge(pull: PullRequest, gate: str, now: datetime) -> tuple[State, Reason |
     return ("needs_you", "stuck") if old else ("checking", None)
 
 
+#: The levels, from the one that needs least model to the one that needs most.
+_LEVELS: tuple[Level, ...] = ("light", "standard", "demanding")
+
+
+def _level(labels: list[str]) -> Level | None:
+    """The level an issue's labels give it; between two, the higher one (AGENTS.md, "Issues")."""
+    named = {
+        label.casefold().removeprefix("level:")
+        for label in labels
+        if label.casefold().startswith("level:")
+    }
+    return next((level for level in reversed(_LEVELS) if level in named), None)
+
+
 def _task(
     project: Project,
     state: State,
@@ -203,6 +220,7 @@ def _task(
         state=state,
         reason=reason,
         engine=engine,
+        level=_level(issue.labels) if issue else None,
         issue=Link(number=issue.number, url=issue.url) if issue else None,
         pull=Link(number=pull.number, url=pull.url) if pull else None,
         head=pull.head if pull else None,

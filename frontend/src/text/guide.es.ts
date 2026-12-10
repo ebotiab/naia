@@ -589,7 +589,7 @@ export const guide: Guide = {
     {
       id: 'models',
       title: 'Agentes y modelos',
-      lead: 'Hoy trabaja un solo agente, Claude, con el modelo que le diste a cada rutina. Elegir por tarea, y Codex, están planeados.',
+      lead: 'Hoy trabaja un solo agente, Claude. Un proyecto puede tener una rutina para cada nivel, para que cada tarea la haga el modelo que su nivel pide. Codex está planeado.',
       blocks: [
         { kind: 'heading', text: 'Cómo es hoy' },
         {
@@ -602,12 +602,12 @@ export const guide: Guide = {
             },
             {
               title: 'Un modelo por rutina',
-              text: 'Una rutina son unas instrucciones guardadas en claude.ai. Su modelo y su esfuerzo se eligen una vez, allí, y se usan en cada ejecución.',
+              text: 'Una rutina son unas instrucciones guardadas en claude.ai. Su modelo y su esfuerzo se eligen una vez, allí, y se usan en cada ejecución. La tarjeta de una tarea en el tablero dice su nivel: «Sencilla» es `light`, «Normal» es `standard`, «Delicada» es `demanding`.',
               status: 'today',
             },
             {
-              title: 'NaIA no elige',
-              text: 'Lo que NaIA envía para arrancar una sesión es una línea: el número de la tarea y un código. No puede escoger el modelo, ni ver cuál tiene una rutina.',
+              title: 'NaIA elige la rutina, no el modelo',
+              text: 'Lo que NaIA envía para arrancar una sesión es una línea: el número de la tarea y un código. No puede poner un modelo en ella, ni ver cuál tiene una rutina. Lo que elige es cuál de las rutinas del proyecto arranca.',
               status: 'limit',
             },
           ],
@@ -659,8 +659,8 @@ export const guide: Guide = {
         },
         {
           kind: 'note',
-          status: 'limit',
-          text: 'NaIA todavía no usa el nivel para escoger modelo. Hoy el nivel le dice a una sesión si una tarea es para ella: una sesión coge una tarea solo si su modelo cubre el nivel, nunca coge de la cola una `demanding`, y convierte en una pregunta para ti una petición con una parte `demanding`.',
+          status: 'today',
+          text: 'En un proyecto con una rutina para cada nivel, NaIA arranca cada tarea en la rutina que su nivel señala. Una tarea sin nivel, y todas tus peticiones, arrancan en la rutina principal del proyecto, la del modelo más capaz: el nivel de una petición no se conoce hasta que una sesión la ha leído. Un proyecto con una sola rutina la usa para todo. En cualquier caso, una sesión nunca coge de la cola una tarea `demanding`, y de una así lees el plan antes de que se escriba código.',
         },
         { kind: 'heading', text: 'Cómo evitan pisarse las sesiones' },
         {
@@ -677,7 +677,7 @@ export const guide: Guide = {
             'Una sesión llama a su rama `claude/…`. Así sabe NaIA de qué agente viene un cambio.',
           ],
         },
-        { kind: 'heading', text: 'Planeado: Codex, y elegir por tarea' },
+        { kind: 'heading', text: 'Planeado: Codex, y elegir en un lanzamiento' },
         {
           kind: 'cards',
           cards: [
@@ -727,10 +727,11 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'limit',
-          text: 'De la prueba 12 ya se sabe una cosa sin ejecutarla: el modelo de una rutina es fijo, así que elegir por nivel mediante rutinas supondría una rutina por nivel.',
+          text: 'De la prueba 12 ya se sabía una cosa sin ejecutarla: el modelo de una rutina es fijo. Por eso elegir por nivel se hace con una rutina para cada nivel, que ya está construido. Cambiar el modelo en un solo lanzamiento es lo que esa prueba resolvería.',
         },
       ],
       sources: [
+        'backend/src/naia/projects.py',
         'AGENTS.md',
         'docs/plan.md',
         'spike/phase-0/results.md',
@@ -1036,7 +1037,7 @@ export const guide: Guide = {
             },
             {
               title: 'Para recibir peticiones y lanzamientos',
-              text: 'Una rutina en claude.ai solo para ese repositorio, sin conectores; su dirección y su llave en tu Llavero; las etiquetas; y la skill `take-a-request` en el proyecto.',
+              text: 'Una rutina en claude.ai solo para ese repositorio, sin conectores; su dirección y su llave en tu Llavero; las etiquetas; y la skill `take-a-request` en el proyecto. Una segunda rutina con un modelo más ligero, para las tareas `light` y `standard`, es opcional.',
               status: null,
             },
             {

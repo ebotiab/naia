@@ -621,6 +621,8 @@ export interface components {
             reason: ("design" | "blocked" | "unheard" | "stuck" | "stalled" | "unmerged") | null;
             /** Engine */
             engine: ("claude" | "codex") | null;
+            /** Level */
+            level?: ("light" | "standard" | "demanding") | null;
             issue: components["schemas"]["Link"] | null;
             pull: components["schemas"]["Link"] | null;
             /** Head */

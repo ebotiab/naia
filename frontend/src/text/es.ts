@@ -149,6 +149,8 @@ export const es: Text = {
 
   checkStates: { success: 'superada', pending: 'esperando', failure: 'fallida' },
   engines: { claude: 'Claude', codex: 'Codex' },
+  levels: { light: 'Sencilla', standard: 'Normal', demanding: 'Delicada' },
+  levelOf: (level: string) => `Nivel: ${level}`,
 
   shotsChanged: (count: number) =>
     count === 1 ? 'Ha cambiado 1 pantalla.' : `Han cambiado ${count} pantallas.`,

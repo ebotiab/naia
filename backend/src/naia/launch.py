@@ -17,7 +17,7 @@ from .actions import ActionLog, Launched
 from .approve import ActionProblem
 from .board import derive_tasks
 from .github import GitHubProblem, Snapshot
-from .projects import Project
+from .projects import Level, Project
 
 #: Reads one entry of the Keychain: (service, account) -> value.
 SecretReader = Callable[[str, str], Awaitable[str]]
@@ -84,7 +84,14 @@ async def launch_claude(
     if task is None or task.state != "ready":
         raise ActionProblem(409, "This task is not waiting to be started.")
     return await fire_claude(
-        project, issue, secrets=secrets, http=http, log=log, clock=clock, new_code=new_code
+        project,
+        issue,
+        level=task.level,
+        secrets=secrets,
+        http=http,
+        log=log,
+        clock=clock,
+        new_code=new_code,
     )
 
 
@@ -92,20 +99,25 @@ async def fire_claude(
     project: Project,
     issue: int,
     *,
+    level: Level | None = None,
     secrets: SecretReader,
     http: httpx.AsyncClient,
     log: ActionLog,
     clock: Callable[[], datetime],
     new_code: Callable[[], str],
 ) -> Launched:
-    """Fire the project's routine on an issue the caller knows is waiting to be started.
+    """Fire a routine of the project on an issue the caller knows is waiting to be started.
 
     `launch_claude` looks at the board first. A request NaIA has just written as an issue
     (ask.py) needs no look: NaIA made it approved a moment ago, and GitHub may not show it yet.
+
+    A routine's model is fixed on claude.ai, so the model a task gets is the routine it starts
+    on: the one the project names for the task's `level`, else its main one. A request has no
+    level yet and starts on the main one, which is the most capable.
     """
     if project.claude is None:
         raise ActionProblem(409, "This project is not set up to launch Claude sessions.")
-    service = project.claude.keychain
+    service = project.claude.keychain_for(level)
     url = await secrets(service, URL_ENTRY)
     if not _is_anthropics(url):
         raise ActionProblem(
@@ -135,7 +147,7 @@ async def fire_claude(
     try:
         token = await secrets(service, TOKEN_ENTRY)
     except ActionProblem as problem:
-        log.finish(action, "failed", {"problem": problem.message}, clock())
+        log.finish(action, "failed", {"problem": problem.message, "routine": service}, clock())
         raise
     try:
         answer = await http.post(
@@ -146,7 +158,9 @@ async def fire_claude(
         )
     except Exception as error:
         # Sent or not, answered or not: NaIA cannot tell. `from None`: the cause may quote the request.
-        log.finish(action, "unknown", {"problem": type(error).__name__}, clock())
+        log.finish(
+            action, "unknown", {"problem": type(error).__name__, "routine": service}, clock()
+        )
         raise doubt from None
     if answer.status_code != httpx.codes.OK:
         # Only the number is kept: the body is Anthropic's to word, and is not needed. A 4xx is a
@@ -154,7 +168,10 @@ async def fire_claude(
         # 504 above all, may have reached the routine: a doubtful result is never sent again.
         refused = httpx.codes.is_client_error(answer.status_code)
         log.finish(
-            action, "failed" if refused else "unknown", {"status": str(answer.status_code)}, clock()
+            action,
+            "failed" if refused else "unknown",
+            {"status": str(answer.status_code), "routine": service},
+            clock(),
         )
         if refused:
             raise ActionProblem(
@@ -163,7 +180,9 @@ async def fire_claude(
         raise doubt
 
     session_id, session_url = _session(answer)
-    detail = {"session_id": session_id} | ({"session_url": session_url} if session_url else {})
+    detail = {"session_id": session_id, "routine": service} | (
+        {"session_url": session_url} if session_url else {}
+    )
     log.finish(action, "done", detail, clock())
     return Launched(at=now, session_url=session_url, outcome="done")
 
