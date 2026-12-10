@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     #: Where the visor is served from. A request that changes something must come from one of
     #: these (api/guard.py). `make dev` serves it on port 5173.
     visor_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    #: The copy of NaIA that `make install` keeps running: a git checkout of `main` with the visor
+    #: built in `frontend/dist`. When set, the API serves that visor at its own address
+    #: (api/visor.py) and can bring a newer `main` on the owner's click (version.py). Unset in
+    #: `make dev` and in tests: a working copy never updates itself.
+    install_folder: Path | None = None
 
 
 @lru_cache

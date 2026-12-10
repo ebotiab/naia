@@ -14,6 +14,8 @@ def nothing_of_the_owners(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> It
     monkeypatch.setenv(f"{PREFIX}PROJECTS_FILE", str(tmp_path / "projects.toml"))
     monkeypatch.setenv(f"{PREFIX}DATA_FILE", str(tmp_path / "naia.db"))
     monkeypatch.setenv(f"{PREFIX}SHOTS_FOLDER", str(tmp_path / "shots"))
+    # A test is a working copy, even when run from a shell of the installed one.
+    monkeypatch.delenv(f"{PREFIX}INSTALL_FOLDER", raising=False)
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

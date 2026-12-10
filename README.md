@@ -25,6 +25,17 @@ NaIA shows the repositories listed in `~/.naia/projects.toml`
 ([projects.example.toml](projects.example.toml) has the format). It reads GitHub through the
 `gh` CLI with your own login (`gh auth login`), and keeps no token.
 
+### Keep it running
+
+```sh
+make install   # once: NaIA stays at http://localhost:6242, from login on
+```
+
+That address is the one to keep. It is a copy of `main` of its own (`~/.naia/app`), apart from
+any folder you or an agent work in. When `main` has something newer, NaIA says so above every
+screen, with what changed; it becomes that version when you press "Update NaIA", and never by
+itself. `make uninstall` stops it. `make dev` is for working on NaIA, and runs beside it.
+
 ### Approve and launch
 
 - **Approve.** A visible change that waits for you has an "Approve and merge" button. NaIA

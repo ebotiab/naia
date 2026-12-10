@@ -14,6 +14,20 @@ export const es: Text = {
   readWhen: (when: string) => `Leído de GitHub ${when}`,
   justNow: 'ahora mismo',
 
+  // The notice that a newer NaIA is ready (the copy that stays running on this Mac).
+  updateReady: 'Hay una versión nueva de NaIA.',
+  updateWhat: 'Qué cambia',
+  update: 'Actualizar NaIA',
+  updating: 'Actualizando NaIA. Vuelve solo en un minuto.',
+  updateFailed: 'La actualización no terminó.',
+  updateRetry: 'Volver a intentar',
+  updateEnded: {
+    cut_short: 'NaIA se paró a la mitad.',
+    went_back: 'NaIA volvió a la versión que tenía.',
+    stuck:
+      'NaIA no pudo volver a la versión que tenía. Si al reintentar falla, pide a un agente que ejecute make install.',
+  },
+
   needsYouHeading: (count: number) =>
     count === 1 ? '1 cosa te necesita.' : `${count} cosas te necesitan.`,
   nothingNeedsYou: 'Ahora mismo nada te necesita.',
