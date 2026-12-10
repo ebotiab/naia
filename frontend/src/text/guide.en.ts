@@ -171,7 +171,7 @@ export const guide: Guide = {
             {
               actor: 'you',
               title: 'You ask',
-              text: 'Press “Ask for a change”, pick the project and write what you want, in a sentence or a paragraph. Then “Send to Claude”.',
+              text: 'Press “Ask for a change”, pick the project and write what you want, in a sentence or a paragraph. Tick “Show me the plan before any code” to see first what it intends to build. Then “Send to Claude”.',
             },
             {
               actor: 'naia',
@@ -191,7 +191,7 @@ export const guide: Guide = {
             {
               actor: 'claude',
               title: 'It turns your words into work',
-              text: 'It reads your words and the code they touch, and decides: one task it does now, several parts done one at a time, or a question to you when what you want is in doubt or expensive to get wrong.',
+              text: 'It reads your words and the code they touch, and decides: one task it does now, several parts done one at a time, or a question to you when what you want is in doubt. When the work is expensive to get wrong, or you asked for it, it first shows you its plan and waits for your approval.',
             },
             {
               actor: 'claude',
@@ -265,7 +265,7 @@ export const guide: Guide = {
         },
         {
           kind: 'details',
-          summary: 'The three things a session can make of your words',
+          summary: 'What a session can make of your words',
           blocks: [
             {
               kind: 'table',
@@ -283,8 +283,13 @@ export const guide: Guide = {
                 ],
                 [
                   'A question to you',
-                  'A part is expensive to get wrong, needs something from the short list agents ask first (chapter 6), or your words leave open what you want.',
+                  'It needs something from the short list agents ask first (chapter 6), or your words leave open what you want.',
                   'No code is written. The session asks you on the issue, in plain words, with the options and the one it would take. NaIA shows it under “Needs you”, as a card with the options. You answer there, with a press or a sentence, and the session goes on.',
+                ],
+                [
+                  'A plan first',
+                  'The work, or a part of it, is expensive to get wrong, or you ticked “Show me the plan before any code”.',
+                  'No code is written. The session writes what it intends to build: the steps, what you will see, what it decided for you, and the risks. On its card under “Needs you” you choose “Approve the plan” or “Change something”. After your changes it writes the plan again.',
                 ],
               ],
             },
@@ -321,6 +326,7 @@ export const guide: Guide = {
         'docs/launch/README.md',
         '.agents/skills/take-a-request/SKILL.md',
         '.agents/skills/ask-the-owner/SKILL.md',
+        '.agents/skills/propose-a-plan/SKILL.md',
         'docs/design-gate/README.md',
         'spike/phase-0/results.md',
         'docs/plan.md',
@@ -371,7 +377,7 @@ export const guide: Guide = {
             [
               'The agent stopped and needs an answer from you.',
               'A session labelled the issue `parked`: it has a question for you, or it tried and could not finish.',
-              'If it asks you something, the card shows the question and its options: choose one or write, then “Send answer”. NaIA writes your answer on the task and tells the session. Otherwise, read what it wrote on the issue.',
+              'If it asks you something, the card shows the question and its options: choose one or write, then “Send answer”. NaIA writes your answer on the task and tells the session. If it proposes a plan, the card shows it: “Approve the plan” or “Change something”. Otherwise, read what it wrote on the issue.',
             ],
             [
               'You answered, and the session has not gone on.',
