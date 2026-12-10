@@ -239,3 +239,50 @@ async def test_download_gh_leaves_no_file_when_gh_fails(fake_gh: Path, tmp_path:
     with pytest.raises(GitHubProblem, match="404"):
         await download_gh(["api", "repos/o/n/actions/artifacts/7/zip"], to)
     assert not to.exists()
+
+
+def test_an_issue_carries_its_comments_with_who_wrote_them_and_when() -> None:
+    payload = recorded()
+    node = next(n for n in payload["data"]["repository"]["open"]["nodes"] if n["number"] == 7)
+    node["comments"]["nodes"] = [
+        {
+            "databaseId": 41,
+            "body": "<!-- naia:question session=cse_015MWtKFqZhGTp9C5jVV6J3M -->\n### Question\nWhich?",
+            "authorAssociation": "OWNER",
+            "createdAt": "2026-12-10T09:00:00Z",
+        },
+        {
+            "databaseId": 42,
+            "body": "Me too!",
+            "authorAssociation": "NONE",
+            "createdAt": "2026-12-10T09:05:00Z",
+        },
+    ]
+    issue = next(i for i in parse_snapshot("ebotiab/naia-sandbox", payload).issues if i.number == 7)
+    assert [(c.id, c.association) for c in issue.comments] == [(41, "OWNER"), (42, "NONE")]
+    assert issue.comments[0].created_at == dt.datetime(2026, 12, 10, 9, 0, tzinfo=dt.UTC)
+    assert issue.comments[1].body == "Me too!"
+    # No comment of these is a claim.
+    assert not issue.claimed
+
+
+def test_an_issue_carries_the_labels_taken_off_it() -> None:
+    payload = recorded()
+    node = next(n for n in payload["data"]["repository"]["open"]["nodes"] if n["number"] == 7)
+    node["timelineItems"] = {
+        "nodes": [{"createdAt": "2026-12-10T09:30:00Z", "label": {"name": "parked"}}]
+    }
+    issue = next(i for i in parse_snapshot("ebotiab/naia-sandbox", payload).issues if i.number == 7)
+    assert [(u.label, u.at) for u in issue.unlabeled] == [
+        ("parked", dt.datetime(2026, 12, 10, 9, 30, tzinfo=dt.UTC))
+    ]
+
+
+def test_a_closed_issue_is_read_without_label_events() -> None:
+    snapshot = parse_snapshot("ebotiab/naia-sandbox", recorded())
+    assert all(issue.unlabeled == [] for issue in snapshot.issues if not issue.open)
+
+
+def test_the_query_asks_for_what_a_question_needs() -> None:
+    for field in ("databaseId", "authorAssociation", "createdAt", "UNLABELED_EVENT"):
+        assert field in github.QUERY

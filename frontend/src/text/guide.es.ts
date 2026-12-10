@@ -284,7 +284,7 @@ export const guide: Guide = {
                 [
                   'Una pregunta para ti',
                   'Equivocarse en una parte sale caro, o necesita algo de la lista corta de cosas que los agentes preguntan antes (capítulo 6), o tus palabras dejan abierto qué quieres.',
-                  'No se escribe código. La sesión te pregunta en la issue, con palabras llanas, con las opciones y la que elegiría. NaIA lo enseña en «Te necesita». Respondes en la página de la sesión en claude.ai, que la pregunta enlaza.',
+                  'No se escribe código. La sesión te pregunta en la issue, con palabras llanas, con las opciones y la que elegiría. NaIA lo enseña en «Te necesita», como una tarjeta con las opciones. Respondes ahí, con una pulsación o una frase, y la sesión sigue.',
                 ],
               ],
             },
@@ -310,15 +310,17 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'limit',
-          text: 'No puedes responder desde NaIA a la pregunta de una sesión, ni adjuntar una imagen a una petición, ni elegir el modelo para una petición. Ninguna de las tres cosas está construida.',
+          text: 'No puedes adjuntar una imagen a una petición, ni elegir el modelo para una petición. Ninguna de las dos cosas está construida.',
         },
       ],
       sources: [
         'backend/src/naia/ask.py',
         'backend/src/naia/launch.py',
         'backend/src/naia/board.py',
+        'backend/src/naia/reply.py',
         'docs/launch/README.md',
         '.agents/skills/take-a-request/SKILL.md',
+        '.agents/skills/ask-the-owner/SKILL.md',
         'docs/design-gate/README.md',
         'spike/phase-0/results.md',
         'docs/plan.md',
@@ -369,7 +371,12 @@ export const guide: Guide = {
             [
               'El agente se ha parado y necesita una respuesta tuya.',
               'Una sesión puso a la issue la etiqueta `parked`: tiene una pregunta para ti, o lo intentó y no pudo terminar.',
-              'Lee lo que escribió en la issue. Si te pregunta algo, responde en la página de la sesión, que su comentario enlaza.',
+              'Si te pregunta algo, la tarjeta enseña la pregunta y sus opciones: elige una o escribe, y después «Enviar respuesta». NaIA escribe tu respuesta en la tarea y avisa a la sesión. Si no, lee lo que escribió en la issue.',
+            ],
+            [
+              'Respondiste, pero la sesión no ha seguido.',
+              'NaIA escribió tu respuesta en la tarea, y no pudo avisar a la sesión, o la avisó y la tarea sigue parada.',
+              'La tarjeta dice cuál de las dos. «Avisar a la sesión otra vez»; si dice que tu permiso ha caducado, ejecuta antes `claude auth login` en la Terminal.',
             ],
             [
               'Este cambio lleva un tiempo abierto y nadie lo mueve.',
@@ -1156,7 +1163,6 @@ export const guide: Guide = {
         {
           kind: 'list',
           items: [
-            'Responder desde NaIA a la pregunta de una sesión.',
             'Adjuntar una imagen a una petición.',
             'Elegir el modelo para una petición.',
             'Volver a una NaIA anterior desde la pantalla.',

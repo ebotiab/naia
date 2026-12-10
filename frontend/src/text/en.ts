@@ -95,6 +95,10 @@ export const en = {
       what: 'A visible change is ready and waits for your approval.',
       why: 'Nothing is merged until you have looked at it.',
     },
+    unheard: {
+      what: 'You answered, and the session has not gone on.',
+      why: 'Your answer is on the task. The session may not know it yet.',
+    },
     blocked: {
       what: 'The agent stopped and needs an answer from you.',
       why: 'The task will not move until you reply.',
@@ -112,6 +116,32 @@ export const en = {
       why: 'It stays approved. Try the merge again, or open it to see what stops it.',
     },
   },
+  // A session parked its task and asks him something; he answers here.
+  asks: 'Claude stopped and asks:',
+  recommended: 'Recommended',
+  questionMore: 'More from Claude',
+  replyWords: 'Or answer in your own words',
+  replyWordsOnly: 'Your answer',
+  replySend: 'Send answer',
+  replyNote: 'Your answer is written on the task, and Claude is told to read it.',
+  answeredGoesOn: 'You answered. Claude goes on with it.',
+  answeredWhen: (when: string) => `You answered ${when}.`,
+  tell: 'Tell the session',
+  tellAgain: 'Tell the session again',
+  telling: 'Telling the session…',
+  notTold: 'The session has not been told yet.',
+  // What came of telling the session, when it is not working on the task again.
+  told: {
+    delivered: 'The session got the message, and the task is still stopped.',
+    login:
+      'Your permission to talk to Claude’s sessions has run out. Open Terminal, run claude auth login, and tell the session again.',
+    gone: 'The session has ended, so it cannot go on with the task.',
+    refused: 'Claude did not deliver the message. Open the session to see why.',
+    unknown: 'NaIA cannot tell whether the session got the message.',
+    no_cli: 'NaIA did not find Claude Code on this Mac, so it could not tell the session.',
+    no_session: 'NaIA does not know which session asked. Open the task on GitHub.',
+  },
+
   checkStates: { success: 'passed', pending: 'waiting', failure: 'failed' },
   engines: { claude: 'Claude', codex: 'Codex' },
 

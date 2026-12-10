@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .. import __version__
 from ..actions import ActionLog
+from ..github import run_gh
 from ..observability import configure_logfire, instrument_api
 from ..overview import OverviewService
 from ..settings import get_settings
@@ -59,7 +60,7 @@ def create_app() -> FastAPI:
     )
     instrument_api(app)
     app.state.actions = ActionLog(settings.data_file)
-    app.state.overview = OverviewService(settings.projects_file, log=app.state.actions)
+    app.state.overview = OverviewService(settings.projects_file, log=app.state.actions, run=run_gh)
     app.state.shots = ShotStore(settings.shots_folder)
     app.state.version = VersionService(settings.install_folder, log=app.state.actions)
     # New at every start: what the visor must show to change anything (api/guard.py).

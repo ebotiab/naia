@@ -14,11 +14,14 @@ from pathlib import Path
 import logfire
 from pydantic import BaseModel
 
-from .actions import ActionLog, Launched
+from .actions import ActionLog, Launched, Told, ToldOutcome
 from .board import Task, derive_tasks, in_order
-from .github import GitHubProblem, Snapshot, fetch_snapshot
-from .launch import LAUNCH_WINDOW
+from .github import GitHubProblem, Runner, Snapshot, fetch_snapshot
+from .launch import CLAUDE, LAUNCH_WINDOW
 from .projects import Project, ProjectsProblem, load_projects
+from .questions import latest_question
+from .reply import is_his_answer
+from .tell import TOLD_WINDOW
 
 
 class ProjectView(BaseModel):
@@ -56,12 +59,19 @@ class OverviewService:
         ttl: timedelta = timedelta(seconds=30),
         clock: Callable[[], datetime] = _utc_now,
         log: ActionLog | None = None,
+        run: Runner | None = None,
     ) -> None:
         self.projects_file = projects_file.expanduser()
         self._fetch = fetch
         self._ttl = ttl
         self._clock = clock
         self._log = log
+        #: How one comment is read from GitHub, to see whose an answer is; None: answers on the
+        #: issue are believed (tests of everything else).
+        self._run = run
+        #: Per repository and comment: whether that answer is the owner's own. Who wrote a
+        #: comment never changes, so it is asked once.
+        self._his: dict[tuple[str, int], bool] = {}
         #: Per repository: when it was read, and what GitHub answered. Failed reads are not kept.
         self._kept: dict[str, tuple[datetime, Snapshot]] = {}
 
@@ -140,15 +150,55 @@ class OverviewService:
             can_ask=project.claude is not None,
             tasks=in_order(
                 [
-                    self._with_record(project, task, now)
+                    self._with_record(project, await self._checked(project, snapshot, task), now)
                     for task in derive_tasks(project, snapshot, now)
                 ]
             ),
         )
 
+    async def _checked(self, project: Project, snapshot: Snapshot, task: Task) -> Task:
+        """The task, with "he answered" taken back when the answer on the issue is not his.
+
+        A session comments with the owner's login, and could write an answer mark itself. The
+        board cannot tell (github.py); one read of that comment can, and is kept.
+        """
+        if task.reason != "unheard" or task.issue is None or self._run is None:
+            return task
+        number = task.issue.number
+        issue = next((i for i in snapshot.issues if i.open and i.number == number), None)
+        asked = latest_question(issue, project.labels.blocked) if issue else None
+        if asked is None or asked.answer is None or self._wrote(project.repo, number, asked.answer):
+            return task
+        key = (project.repo, asked.answer)
+        if key not in self._his:
+            his = await is_his_answer(self._run, project.repo, asked.answer, asked.question.id)
+            if his is None:
+                # GitHub will not say right now: believe the issue, and ask again next time.
+                return task
+            self._his[key] = his
+        if self._his[key]:
+            return task
+        waiting = asked.question.model_copy(update={"answered_at": None})
+        return task.model_copy(update={"reason": "blocked", "question": waiting})
+
+    def _wrote(self, repo: str, issue: int, comment: int) -> bool:
+        """Whether that comment is an answer NaIA itself wrote for the owner, by its record."""
+        if self._log is None:
+            return False
+        try:
+            reply = self._log.latest("reply", repo, issue)
+        except sqlite3.Error:
+            return False
+        return (
+            reply is not None
+            and reply.outcome == "done"
+            and reply.detail.get("comment") == str(comment)
+        )
+
     def _with_record(self, project: Project, task: Task, now: datetime) -> Task:
         """The task with what only NaIA's record knows: an approval that did not merge, whether
-        the task can be launched, and whether it just was."""
+        the task can be launched and whether it just was, and what came of answering its
+        session's question."""
         if self._log is None:
             return task
         try:
@@ -164,6 +214,8 @@ class OverviewService:
             approval = log.latest("approve", project.repo, task.pull.number)
             if approval is not None and (approval.outcome, approval.code) == ("failed", task.head):
                 return task.model_copy(update={"state": "needs_you", "reason": "unmerged"})
+        if task.question is not None and task.issue is not None:
+            return OverviewService._answered(log, project, task, now)
         if project.claude is None or task.state != "ready" or task.issue is None:
             return task
         latest = log.latest("launch", project.repo, task.issue.number)
@@ -175,3 +227,35 @@ class OverviewService:
             at=latest.started_at, session_url=latest.detail.get("session_url"), outcome=outcome
         )
         return task.model_copy(update={"launched": launched})
+
+    @staticmethod
+    def _answered(log: ActionLog, project: Project, task: Task, now: datetime) -> Task:
+        """A parked task with a question: whether he answered it, and whether its session knows."""
+        question, issue = task.question, task.issue
+        if question is None or issue is None:
+            return task
+        update: dict[str, object] = {}
+        launch = log.latest("launch", project.repo, issue.number)
+        if launch is not None and launch.outcome == "done":
+            page = launch.detail.get("session_url")
+            if page is not None and page.startswith(CLAUDE):
+                update["session_url"] = page
+        if question.answered_at is None:
+            # GitHub can be a moment behind a comment NaIA just wrote: the record knows.
+            reply = log.latest("reply", project.repo, issue.number)
+            if reply is None or (reply.code, reply.outcome) != (str(question.id), "done"):
+                return task.model_copy(update=update)
+            question = question.model_copy(
+                update={"answered_at": reply.finished_at or reply.started_at}
+            )
+            update |= {"question": question, "reason": "unheard"}
+        tell = log.latest("tell", project.repo, issue.number)
+        if tell is not None and tell.code == str(question.id):
+            # A line still `started` after its request ended means NaIA was cut short.
+            outcome: ToldOutcome = tell.detail.get("told", "unknown")  # type: ignore[assignment]
+            told = Told(at=tell.started_at, outcome=outcome)
+            update["told"] = told
+            if told.outcome == "delivered" and now - told.at < TOLD_WINDOW:
+                # The session knows: the task is moving again until it says otherwise.
+                update |= {"state": "in_progress", "reason": None}
+        return task.model_copy(update=update)

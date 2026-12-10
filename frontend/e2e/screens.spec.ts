@@ -3,7 +3,7 @@ import { en } from '../src/text/en.ts'
 import { es } from '../src/text/es.ts'
 import { STORAGE_KEY } from '../src/text/locales.ts'
 import { expect, mockApi, test } from './api.ts'
-import { overview, project, task } from './overview.ts'
+import { overview, project, question, task } from './overview.ts'
 import { png, serveShots, type ShotSet } from './png.ts'
 import { session } from './sessions.ts'
 import { shot } from './shots.ts'
@@ -76,6 +76,70 @@ test('needs you, with a visible change that waits', { tag: '@shot' }, async ({ p
   ).toHaveJSProperty('naturalWidth', 200)
   await shot(page, 'needs-you')
 })
+
+test('needs you, with a question a session asks', { tag: '@shot' }, async ({ page }) => {
+  const asking = task({
+    state: 'needs_you',
+    reason: 'blocked',
+    repo: 'ebotiab/enver',
+    title: 'Show the week on the first screen',
+    question: question(),
+  })
+  await mockApi(page, {
+    'GET /api/overview': { json: overview([project('enver', [asking])]) },
+    'GET /api/session': { json: { token: 'the-token' } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('radio', { name: /It starts on Monday/ }).check()
+  await expect(card.getByRole('button', { name: en.replySend })).toBeEnabled()
+  await shot(page, 'question')
+})
+
+test('needs you, with an open question', { tag: '@shot' }, async ({ page }) => {
+  const asking = task({
+    state: 'needs_you',
+    reason: 'blocked',
+    repo: 'ebotiab/enver',
+    title: 'Add a button to save the plan',
+    question: question({
+      text: 'What should the button say?',
+      why: 'It is the first thing you read on that screen.',
+      options: [],
+      details: null,
+    }),
+  })
+  await mockApi(page, {
+    'GET /api/overview': { json: overview([project('enver', [asking])]) },
+    'GET /api/session': { json: { token: 'the-token' } },
+  })
+  await page.goto('/')
+  await page.getByRole('article').getByRole('textbox', { name: en.replyWordsOnly }).fill('Save')
+  await shot(page, 'question-open')
+})
+
+test(
+  'needs you, with an answer the session did not hear of',
+  { tag: '@shot' },
+  async ({ page }) => {
+    const unheard = task({
+      state: 'needs_you',
+      reason: 'unheard',
+      repo: 'ebotiab/enver',
+      title: 'Show the week on the first screen',
+      question: question({ answered_at: '2026-12-09T14:40:00Z' }),
+      told: { at: '2026-12-09T14:41:00Z', outcome: 'login' },
+      session_url: 'https://claude.ai/code/session_01',
+    })
+    await mockApi(page, {
+      'GET /api/overview': { json: overview([project('enver', [unheard])]) },
+      'GET /api/session': { json: { token: 'the-token' } },
+    })
+    await page.goto('/')
+    await expect(page.getByRole('article')).toContainText(en.told.login)
+    await shot(page, 'question-unheard')
+  },
+)
 
 test('needs you, with nothing waiting', { tag: '@shot' }, async ({ page }) => {
   const moving = [task({ id: 'a', state: 'checking' }), task({ id: 'b', state: 'in_progress' })]

@@ -65,13 +65,12 @@ splits the request into. This is the order.
      when the owner presses "Launch in Claude" on each in NaIA. Never start a second part in
      this session: each gets a session with a clean context. The pull request of the last part
      says `Closes #<request>` too.
-6. **Not to be started.** Write no code. Comment on the issue, for a reader who does not
-   program: what you understood, what stops you, and the question or the choice he has to make,
-   with the options in plain words and the one you would take. End the comment with this
-   session's page (`https://claude.ai/code/<value of $CLAUDE_CODE_REMOTE_SESSION_ID>`) and say
-   that he can answer there or on the issue. Add the label `parked`: NaIA then shows the issue
-   under "Needs you". Stop and wait: the session stays his to answer. When he answers in the
-   session, remove `parked` and go back to step 3 with what he said.
+6. **Not to be started.** Write no code. Ask him with the `ask-the-owner` skill: one question
+   in the form NaIA shows him as a card (the question or the choice he has to make, why it
+   matters, the options in plain words and the one you would take), with what you understood
+   and what stops you under "Details". That skill parks the issue, which puts it under "Needs
+   you", and says how to wait and how to check that the answer you are told of is his. When he
+   has answered, go back to step 3 with what he said.
 
 Whatever the case:
 

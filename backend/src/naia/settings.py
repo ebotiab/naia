@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     data_file: Path = Path("~/.naia/naia.db")
     #: Where NaIA keeps the before-and-after screenshots it brought from GitHub (shots.py).
     shots_folder: Path = Path("~/.naia/shots")
+    #: The Claude Code command NaIA tells a cloud session with (tell.py). Unset: `claude` where the
+    #: PATH has it, else where its installer puts it (`~/.local/bin/claude`).
+    claude_cli: Path | None = None
+    #: The empty folder that command runs in, so that it loads no project's settings or hooks.
+    tell_folder: Path = Path("~/.naia/tell")
     #: Where the visor is served from. A request that changes something must come from one of
     #: these (api/guard.py). `make dev` serves it on port 5173.
     visor_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]

@@ -209,6 +209,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reply
+         * @description Answer the question of a session that parked its task, and tell the session.
+         *
+         *     The answer becomes a comment of the owner's on the issue. `told` says what came of telling
+         *     the session; the answer is written whatever it says. 409 when the task no longer waits, the
+         *     session asked something else, the question was answered or reworded; 502 when
+         *     GitHub did not take the comment or did not answer. `detail` is one plain sentence.
+         */
+        post: operations["reply_api_reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tell": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell
+         * @description Tell a task's session once more that the owner answered its question.
+         *
+         *     For an answer the session did not hear of: his login for Claude's cloud sessions had run
+         *     out, or no answer came. 409 when the task does not wait on an answered question, the answer
+         *     on the issue is not his own, or the session was told a moment ago. `detail` is one plain
+         *     sentence.
+         */
+        post: operations["tell_api_tell_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shots": {
         parameters: {
             query?: never;
@@ -260,6 +310,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Answer
+         * @description The owner's answer to the question a parked task shows.
+         */
+        Answer: {
+            /** Repo */
+            repo: string;
+            /** Issue */
+            issue: number;
+            /** Question */
+            question: number;
+            /** Seal */
+            seal: string;
+            /** Option */
+            option?: string | null;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
         /** Approval */
         Approval: {
             /** Repo */
@@ -361,6 +432,13 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** Option */
+        Option: {
+            /** Label */
+            label: string;
+            /** Recommended */
+            recommended: boolean;
+        };
         /** Overview */
         Overview: {
             /** Projects */
@@ -394,6 +472,40 @@ export interface components {
             can_ask: boolean;
             /** Tasks */
             tasks: components["schemas"]["Task"][];
+        };
+        /**
+         * Question
+         * @description What a session asks, as the visor shows it.
+         */
+        Question: {
+            /** Id */
+            id: number;
+            /** Seal */
+            seal: string;
+            /**
+             * Asked At
+             * Format: date-time
+             */
+            asked_at: string;
+            /** Text */
+            text: string;
+            /** Why */
+            why: string | null;
+            /** Options */
+            options: components["schemas"]["Option"][];
+            /** Details */
+            details: string | null;
+            /** Answered At */
+            answered_at: string | null;
+        };
+        /**
+         * Replied
+         * @description What came of an answer.
+         */
+        Replied: {
+            /** Comment */
+            comment: string;
+            told: components["schemas"]["Told"];
         };
         /** Screen */
         Screen: {
@@ -476,7 +588,7 @@ export interface components {
              */
             state: "idea" | "ready" | "in_progress" | "checking" | "needs_you" | "done";
             /** Reason */
-            reason: ("design" | "blocked" | "stuck" | "stalled" | "unmerged") | null;
+            reason: ("design" | "blocked" | "unheard" | "stuck" | "stalled" | "unmerged") | null;
             /** Engine */
             engine: ("claude" | "codex") | null;
             issue: components["schemas"]["Link"] | null;
@@ -492,12 +604,39 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            question?: components["schemas"]["Question"] | null;
             /**
              * Can Launch
              * @default false
              */
             can_launch: boolean;
             launched?: components["schemas"]["Launched"] | null;
+            told?: components["schemas"]["Told"] | null;
+            /** Session Url */
+            session_url?: string | null;
+        };
+        /** TellAgain */
+        TellAgain: {
+            /** Repo */
+            repo: string;
+            /** Issue */
+            issue: number;
+        };
+        /**
+         * Told
+         * @description The latest time NaIA told a session that the owner answered its question.
+         */
+        Told: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "delivered" | "login" | "gone" | "refused" | "unknown" | "no_cli" | "no_session";
         };
         /**
          * Update
@@ -838,6 +977,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Asked"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_api_reply_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-naia-token"?: string;
+                origin?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Answer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Replied"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tell_api_tell_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-naia-token"?: string;
+                origin?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TellAgain"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Told"];
                 };
             };
             /** @description Validation Error */

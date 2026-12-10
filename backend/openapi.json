@@ -510,6 +510,146 @@
         }
       }
     },
+    "/api/reply": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Reply",
+        "description": "Answer the question of a session that parked its task, and tell the session.\n\nThe answer becomes a comment of the owner's on the issue. `told` says what came of telling\nthe session; the answer is written whatever it says. 409 when the task no longer waits, the\nsession asked something else, the question was answered or reworded; 502 when\nGitHub did not take the comment or did not answer. `detail` is one plain sentence.",
+        "operationId": "reply_api_reply_post",
+        "parameters": [
+          {
+            "name": "x-naia-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Naia-Token"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Answer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Replied"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tell": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Tell",
+        "description": "Tell a task's session once more that the owner answered its question.\n\nFor an answer the session did not hear of: his login for Claude's cloud sessions had run\nout, or no answer came. 409 when the task does not wait on an answered question, the answer\non the issue is not his own, or the session was told a moment ago. `detail` is one plain\nsentence.",
+        "operationId": "tell_api_tell_post",
+        "parameters": [
+          {
+            "name": "x-naia-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Naia-Token"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TellAgain"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Told"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/shots": {
       "get": {
         "tags": [
@@ -704,6 +844,59 @@
   },
   "components": {
     "schemas": {
+      "Answer": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+            "title": "Repo"
+          },
+          "issue": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Issue"
+          },
+          "question": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Question"
+          },
+          "seal": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$",
+            "title": "Seal"
+          },
+          "option": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Option"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "pattern": "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$",
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "issue",
+          "question",
+          "seal"
+        ],
+        "title": "Answer",
+        "description": "The owner's answer to the question a parked task shows."
+      },
       "Approval": {
         "properties": {
           "repo": {
@@ -951,6 +1144,24 @@
         ],
         "title": "Link"
       },
+      "Option": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "recommended": {
+            "type": "boolean",
+            "title": "Recommended"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "recommended"
+        ],
+        "title": "Option"
+      },
       "Overview": {
         "properties": {
           "projects": {
@@ -1042,6 +1253,99 @@
           "tasks"
         ],
         "title": "ProjectView"
+      },
+      "Question": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "seal": {
+            "type": "string",
+            "title": "Seal"
+          },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asked At"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "answered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "seal",
+          "asked_at",
+          "text",
+          "why",
+          "options",
+          "details",
+          "answered_at"
+        ],
+        "title": "Question",
+        "description": "What a session asks, as the visor shows it."
+      },
+      "Replied": {
+        "properties": {
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "told": {
+            "$ref": "#/components/schemas/Told"
+          }
+        },
+        "type": "object",
+        "required": [
+          "comment",
+          "told"
+        ],
+        "title": "Replied",
+        "description": "What came of an answer."
       },
       "Screen": {
         "properties": {
@@ -1220,6 +1524,7 @@
                 "enum": [
                   "design",
                   "blocked",
+                  "unheard",
                   "stuck",
                   "stalled",
                   "unmerged"
@@ -1293,6 +1598,16 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Question"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "can_launch": {
             "type": "boolean",
             "title": "Can Launch",
@@ -1307,6 +1622,27 @@
                 "type": "null"
               }
             ]
+          },
+          "told": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Told"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Url"
           }
         },
         "type": "object",
@@ -1326,6 +1662,55 @@
           "updated_at"
         ],
         "title": "Task"
+      },
+      "TellAgain": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+            "title": "Repo"
+          },
+          "issue": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Issue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "issue"
+        ],
+        "title": "TellAgain"
+      },
+      "Told": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "delivered",
+              "login",
+              "gone",
+              "refused",
+              "unknown",
+              "no_cli",
+              "no_session"
+            ],
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "outcome"
+        ],
+        "title": "Told",
+        "description": "The latest time NaIA told a session that the owner answered its question."
       },
       "Update": {
         "properties": {

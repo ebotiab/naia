@@ -5,7 +5,16 @@ import json
 from pathlib import Path
 
 from naia.board import STALLED_AFTER, STUCK_AFTER, Task, derive_tasks
-from naia.github import Check, CheckState, Issue, PullRequest, Snapshot, parse_snapshot
+from naia.github import (
+    Check,
+    CheckState,
+    Comment,
+    Issue,
+    PullRequest,
+    Snapshot,
+    Unlabeled,
+    parse_snapshot,
+)
 from naia.projects import Labels, Project
 
 NOW = dt.datetime(2026, 12, 9, 15, 0, tzinfo=dt.UTC)
@@ -279,3 +288,70 @@ def test_the_sandbox_as_recorded() -> None:
     assert "ebotiab/naia-sandbox#1" not in found
     assert {found[f"ebotiab/naia-sandbox#{n}"].state for n in (4, 5, 8, 9)} == {"done"}
     assert len(found) == 8
+
+
+QUESTION = "<!-- naia:question session=cse_015MWtKFqZhGTp9C5jVV6J3M -->\n### Question\nWhich?\n### Options\n- One (recommended)\n- Two\n"
+
+
+def said(number: int, body: str, minutes: int) -> Comment:
+    return Comment(
+        id=number, body=body, association="OWNER", created_at=RECENT + dt.timedelta(minutes=minutes)
+    )
+
+
+def test_a_parked_task_shows_the_question_its_session_asked() -> None:
+    parked = issue(7, "approved", "parked", claimed=True).model_copy(
+        update={"comments": [said(41, QUESTION, 1)]}
+    )
+    task = only(tasks([parked]))
+    assert (task.state, task.reason) == ("needs_you", "blocked")
+    assert task.question is not None
+    assert task.question.id == 41
+    assert [option.label for option in task.question.options] == ["One", "Two"]
+    assert task.question.answered_at is None
+
+
+def test_a_question_he_answered_is_unheard_until_the_session_goes_on() -> None:
+    parked = issue(7, "approved", "parked", claimed=True).model_copy(
+        update={
+            "comments": [
+                said(41, QUESTION, 1),
+                said(42, "<!-- naia:answer question=41 -->\n**One**", 2),
+            ]
+        }
+    )
+    task = only(tasks([parked]))
+    assert (task.state, task.reason) == ("needs_you", "unheard")
+    assert task.question is not None
+    assert task.question.answered_at == RECENT + dt.timedelta(minutes=2)
+
+
+def test_a_parked_task_without_a_question_is_blocked_as_before() -> None:
+    parked = issue(7, "approved", "parked").model_copy(
+        update={"comments": [said(41, "Tried three fixes; the check still fails.", 1)]}
+    )
+    task = only(tasks([parked]))
+    assert (task.state, task.reason) == ("needs_you", "blocked")
+    assert task.question is None
+
+
+def test_a_question_is_not_shown_once_the_task_is_no_longer_parked() -> None:
+    going = issue(7, "approved", claimed=True).model_copy(
+        update={"comments": [said(41, QUESTION, 1)]}
+    )
+    task = only(tasks([going]))
+    assert task.state == "in_progress"
+    assert task.question is None
+
+
+def test_a_project_with_its_own_blocked_label_reads_questions_under_it() -> None:
+    project = Project(repo="o/r", labels=Labels(blocked=["Bloqueada"]))
+    parked = issue(7, "approved", "bloqueada").model_copy(
+        update={
+            "comments": [said(41, QUESTION, 1)],
+            "unlabeled": [Unlabeled(label="BLOQUEADA", at=RECENT + dt.timedelta(minutes=5))],
+        }
+    )
+    # The label came off after the question and is on again: that question is over.
+    task = only(tasks([parked], project=project))
+    assert (task.reason, task.question) == ("blocked", None)

@@ -284,7 +284,7 @@ export const guide: Guide = {
                 [
                   'A question to you',
                   'A part is expensive to get wrong, needs something from the short list agents ask first (chapter 6), or your words leave open what you want.',
-                  'No code is written. The session asks you on the issue, in plain words, with the options and the one it would take. NaIA shows it under “Needs you”. You answer on the session’s page on claude.ai, which the question links.',
+                  'No code is written. The session asks you on the issue, in plain words, with the options and the one it would take. NaIA shows it under “Needs you”, as a card with the options. You answer there, with a press or a sentence, and the session goes on.',
                 ],
               ],
             },
@@ -310,15 +310,17 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'limit',
-          text: 'You cannot answer a session’s question from NaIA, attach a picture to a request, or choose the model for one request. None of the three is built.',
+          text: 'You cannot attach a picture to a request, or choose the model for one request. Neither is built.',
         },
       ],
       sources: [
         'backend/src/naia/ask.py',
         'backend/src/naia/launch.py',
         'backend/src/naia/board.py',
+        'backend/src/naia/reply.py',
         'docs/launch/README.md',
         '.agents/skills/take-a-request/SKILL.md',
+        '.agents/skills/ask-the-owner/SKILL.md',
         'docs/design-gate/README.md',
         'spike/phase-0/results.md',
         'docs/plan.md',
@@ -369,7 +371,12 @@ export const guide: Guide = {
             [
               'The agent stopped and needs an answer from you.',
               'A session labelled the issue `parked`: it has a question for you, or it tried and could not finish.',
-              'Read what it wrote on the issue. If it asks you something, answer on the session’s page, which its comment links.',
+              'If it asks you something, the card shows the question and its options: choose one or write, then “Send answer”. NaIA writes your answer on the task and tells the session. Otherwise, read what it wrote on the issue.',
+            ],
+            [
+              'You answered, and the session has not gone on.',
+              'NaIA wrote your answer on the task, and either could not tell the session, or told it and the task is still stopped.',
+              'The card says which. “Tell the session again”; if it says your permission has run out, run `claude auth login` in Terminal first.',
             ],
             [
               'This change has been open for a while and nobody is moving it.',
@@ -1148,7 +1155,6 @@ export const guide: Guide = {
         {
           kind: 'list',
           items: [
-            'Answering a session’s question from NaIA.',
             'Attaching a picture to a request.',
             'Choosing the model for one request.',
             'Going back to an older NaIA from the screen.',
