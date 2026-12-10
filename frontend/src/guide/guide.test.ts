@@ -163,6 +163,27 @@ describe('the guide', () => {
     expect(named.filter((label) => !known.has(label ?? ''))).toEqual([])
   })
 
+  // What the owner can open or be told is described here under its own name: a new screen, or a
+  // new status of a session, that the guide does not mention fails this test (AGENTS.md).
+  it.each([
+    ['en', en, /“([^”]+)”/g],
+    ['es', es, /«([^»]+)»/g],
+  ] as const)(
+    'names every screen of the frame and every status of a session, in %s',
+    (_, text, quoted) => {
+      const named = new Set([...words(text.guide).matchAll(quoted)].map((match) => match[1]))
+      const shown = [
+        text.navNeedsYou,
+        text.navBoard,
+        text.navSessions,
+        text.navGuide,
+        text.ask,
+        ...Object.values(text.sessionStatus),
+      ]
+      expect(shown.filter((label) => !named.has(label))).toEqual([])
+    },
+  )
+
   it('marks what is planned as planned, and says what cannot be done', () => {
     const marks = everyBlock(en.guide).flatMap((block) =>
       block.kind === 'note'

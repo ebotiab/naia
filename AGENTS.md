@@ -79,9 +79,13 @@ never use its port.
   under "Details".
 - The look is the owner's to approve: a change to it is shown to him, not decided for him.
 - The guide ("How it works", `frontend/src/text/guide.en.ts` and `guide.es.ts`) tells the owner
-  how NaIA works today. A change that makes one of its sentences untrue changes that sentence in
-  the same pull request, in both languages; what is planned and not built carries the mark
-  `planned`, and every chapter names the files it can be checked against (`sources`).
+  how NaIA works today; the project's part of `README.md` tells a person arriving new. A change
+  that adds or alters something the owner sees or does (a screen, a button, a state, a step of
+  his, something a project needs) describes it in the guide, in both languages, and in the
+  README where it applies, in the same pull request; one that makes a sentence of either untrue
+  changes that sentence. When there is nothing to describe, the pull request says so under
+  "Decisions made". What is planned and not built carries the mark `planned`, and every chapter
+  names the files it can be checked against (`sources`).
 - An issue labelled `request` holds the owner's own words, sent from NaIA ("Ask for a change").
   The session that takes it starts with the `take-a-request` skill, before any code. The label
   `approved` on it is his: he asked for it himself. That skill is the one place where a session

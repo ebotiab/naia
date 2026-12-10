@@ -22,12 +22,12 @@ export const guide: Guide = {
             {
               actor: 'you',
               title: 'Tú decides',
-              text: 'Dices lo que quieres con tus palabras, apruebas lo que cambia en pantalla, respondes cuando un agente pregunta y eliges cuándo se actualiza la propia NaIA.',
+              text: 'Dices lo que quieres con tus palabras, apruebas lo que cambia en pantalla, respondes cuando un agente pregunta o te enseña su plan, y eliges cuándo se actualiza la propia NaIA.',
             },
             {
               actor: 'naia',
               title: 'NaIA es la cabina',
-              text: 'Lee GitHub y te enseña lo que te espera. Actúa por ti solo cuando pulsas: escribe la tarea, arranca la sesión, aprueba y fusiona.',
+              text: 'Lee GitHub y te enseña lo que te espera. Actúa por ti solo cuando pulsas: escribe la tarea, arranca la sesión, envía tu respuesta, aprueba y fusiona.',
             },
             {
               actor: 'github',
@@ -61,11 +61,20 @@ export const guide: Guide = {
               status: null,
             },
             {
+              title: '«Sesiones»',
+              text: 'Las sesiones de Claude que arrancó NaIA, la más reciente primero: la tarea de cada una, si sigue trabajando y un enlace para abrirla.',
+              status: null,
+            },
+            {
               title: '«Pedir un cambio»',
               text: 'Un cuadro en todas las pantallas. Eliges el proyecto y escribes lo que quieres; Claude sigue desde ahí.',
               status: null,
             },
           ],
+        },
+        {
+          kind: 'text',
+          text: 'Arriba, en todas las pantallas, está lo mismo: las cuatro pantallas, de las que «Cómo funciona» es esta guía; «Pedir un cambio»; cuándo se leyó GitHub por última vez, con «Actualizar»; y el idioma, inglés o español.',
         },
         { kind: 'heading', text: 'Qué guarda NaIA, y dónde' },
         {
@@ -89,7 +98,7 @@ export const guide: Guide = {
             [
               'Lo que NaIA hizo por ti',
               '`~/.naia/naia.db`',
-              'Cada petición, lanzamiento, aprobación y actualización, anotados antes de enviarse y después de volver.',
+              'Cada petición, lanzamiento, respuesta, aprobación y actualización, anotados antes de enviarse y después de volver.',
             ],
             [
               'Las capturas de un cambio',
@@ -97,7 +106,7 @@ export const guide: Guide = {
               'Se traen de GitHub la primera vez que miras, y se guardan dos semanas desde la última vez que las miraste.',
             ],
             [
-              'La llave que arranca sesiones de Claude',
+              'La llave de cada rutina que arranca sesiones de Claude',
               'El Llavero de tu Mac',
               'Se lee para una sola petición y se suelta. NaIA nunca la guarda ni la enseña.',
             ],
@@ -135,6 +144,10 @@ export const guide: Guide = {
                   'Un paso guardado de un cambio. Tu aprobación se da a un commit exacto.',
                 ],
                 [
+                  'Nivel',
+                  'Cuánto modelo necesita una tarea: `light`, `standard` o `demanding`. El capítulo 5 lo explica.',
+                ],
+                [
                   '`main`',
                   'La versión oficial del proyecto: de lo que pasa a formar parte un cambio fusionado.',
                 ],
@@ -153,6 +166,8 @@ export const guide: Guide = {
         'backend/src/naia/projects.py',
         'backend/src/naia/launch.py',
         'frontend/src/overview/useOverview.ts',
+        'frontend/src/Frame.tsx',
+        'backend/src/naia/sessions.py',
       ],
     },
 
@@ -221,6 +236,10 @@ export const guide: Guide = {
               lit: true,
             },
           ],
+        },
+        {
+          kind: 'text',
+          text: 'Mientras trabaja puedes seguirla: la tarea está en el tablero, y su sesión en «Sesiones», con «Abrir la sesión» para verla en claude.ai.',
         },
         {
           kind: 'text',
@@ -323,6 +342,8 @@ export const guide: Guide = {
         'backend/src/naia/launch.py',
         'backend/src/naia/board.py',
         'backend/src/naia/reply.py',
+        'backend/src/naia/questions.py',
+        'backend/src/naia/sessions.py',
         'docs/launch/README.md',
         '.agents/skills/take-a-request/SKILL.md',
         '.agents/skills/ask-the-owner/SKILL.md',
@@ -354,7 +375,11 @@ export const guide: Guide = {
           nodes: [
             { title: 'Idea', text: 'Una issue que no has aprobado.', lit: false },
             { title: 'Lista', text: 'Aprobada. Nadie la ha cogido.', lit: false },
-            { title: 'En curso', text: 'Una sesión la ha reclamado.', lit: false },
+            {
+              title: 'En curso',
+              text: 'Una sesión la ha reclamado, o sus partes están en marcha.',
+              lit: false,
+            },
             { title: 'Comprobando', text: 'Su cambio se está comprobando.', lit: false },
             { title: 'Te necesita', text: 'Espera que la mires o que respondas.', lit: true },
             { title: 'Hecha', text: 'Cerrada en los últimos siete días.', lit: false },
@@ -362,9 +387,9 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: 'Una tarea que no necesita nada de ti pasa de «Comprobando» a «Hecha». Se para en «Te necesita» por uno de cinco motivos.',
+          text: 'Una tarea que no necesita nada de ti pasa de «Comprobando» a «Hecha». Se para en «Te necesita» por uno de seis motivos.',
         },
-        { kind: 'heading', text: 'Cinco motivos por los que una tarea te necesita' },
+        { kind: 'heading', text: 'Seis motivos por los que una tarea te necesita' },
         {
           kind: 'table',
           head: ['Lo que dice la tarjeta', 'Cuándo', 'Qué puedes hacer'],
@@ -405,9 +430,9 @@ export const guide: Guide = {
         {
           kind: 'list',
           items: [
-            'Qué pasa, en una frase, y por qué importa, en otra.',
+            'Qué pasa, en una frase, y por qué importa, en otra. Cuando una sesión te pregunta algo, su pregunta ocupa ese lugar.',
             'Imágenes pequeñas de las pantallas que toca el cambio, cuando cambia cómo se ve algo.',
-            'Una sola salida: un botón que aprueba, o un enlace a GitHub.',
+            'Una sola salida: un botón que aprueba, una respuesta que enviar, o un enlace a GitHub.',
             'La parte técnica, plegada en «Detalles»: qué agente, qué comprobaciones.',
           ],
         },
@@ -416,15 +441,85 @@ export const guide: Guide = {
           text: 'Las actualizaciones automáticas que abre un robot para mantener un proyecto al día no tienen una tarjeta cada una: las que esperan en un proyecto se juntan en una sola.',
         },
         {
+          kind: 'details',
+          summary: 'Cuando NaIA no ha podido leerlo todo',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                'Un proyecto del que GitHub no respondió aparece en un aviso encima de la pantalla, y el resto se sigue viendo.',
+                'Mientras quede algún proyecto sin leer, «Te necesita» nunca dice que nada te necesita: dice «No se ha podido comprobar todo.»',
+                'Un proyecto con más de 50 tareas abiertas enseña las 50 que cambiaron más recientemente, y lo dice.',
+                'Si tu lista de proyectos no se puede usar, también se dice, con lo que tiene mal.',
+              ],
+            },
+          ],
+        },
+        { kind: 'heading', text: 'En el tablero' },
+        {
+          kind: 'list',
+          items: [
+            'Una columna por estado, y cada tarea en el suyo. Con más de un proyecto, elige uno encima de las columnas, o «Todos los proyectos».',
+            'Una tarjeta dice el proyecto de la tarea, su nivel si lo tiene, cuándo cambió por última vez y, cuando su cambio ya está abierto, qué agente lo escribió. Su título la abre en GitHub.',
+            'Una tarea que está «Lista», en un proyecto con rutina, tiene «Lanzar en Claude». Púlsalo una vez: la tarjeta dice entonces cuándo se lanzó, con «Abrir la sesión», y no ofrece un segundo botón durante 30 minutos.',
+            'Una petición tuya que una sesión dividió en partes dice cuántas están hechas.',
+          ],
+        },
+        { kind: 'heading', text: 'Las sesiones que arrancó NaIA' },
+        {
+          kind: 'text',
+          text: 'La pantalla «Sesiones» enseña las sesiones de Claude que arrancó NaIA, desde «Pedir un cambio» o desde «Lanzar en Claude»: la más reciente primero, 50 como mucho. Cada fila tiene la tarea, su proyecto, cuándo se lanzó, un estado y «Abrir la sesión», que la abre en claude.ai.',
+        },
+        {
+          kind: 'text',
+          text: 'El estado no se le pregunta a Claude, que no ofrece forma de preguntarlo. NaIA lo deduce de la tarea de la sesión en GitHub, cada medio minuto.',
+        },
+        {
+          kind: 'table',
+          head: ['Estado', 'Qué significa'],
+          rows: [
+            [
+              '«Trabajando»',
+              'Su tarea está en curso o su cambio se está comprobando. También una tarea lanzada hace menos de 30 minutos que ninguna sesión ha reclamado todavía, y una petición dividida en partes, hasta que se hace la última.',
+            ],
+            [
+              '«Terminada»',
+              'Su tarea está hecha o ya no está en el tablero, o su cambio solo espera tu aprobación.',
+            ],
+            [
+              '«Te necesita»',
+              'Su tarea se paró: la sesión te pregunta algo, su cambio no avanza, se quedó en silencio, o nadie reclamó la tarea 30 minutos después del lanzamiento.',
+            ],
+            [
+              '«No se sabe»',
+              'NaIA no puede saberlo: el lanzamiento no tuvo una respuesta clara, o el proyecto no se pudo leer o ya no está en tu lista.',
+            ],
+          ],
+        },
+        {
+          kind: 'text',
+          text: 'Solo enseña lo que arrancó NaIA. Una sesión que una rutina arrancó sola, como la que hace avanzar la cola, o una que abriste tú en claude.ai, no está ahí. Un lanzamiento que Claude rechazó no arrancó nada, y tampoco aparece.',
+        },
+        {
           kind: 'note',
           status: 'limit',
-          text: 'NaIA no puede mirar dentro de una sesión. Ni Claude ni Codex ofrecen una forma de listar las sesiones en la nube de una suscripción o de leer qué están haciendo, y una sesión de Claude no se puede parar por programa. Por eso «En curso» significa que una sesión dijo que cogía la tarea, no que siga viva ahora mismo; y por eso un silencio largo te trae la tarea. Para ver una sesión o pararla, ábrela en claude.ai.',
+          text: 'NaIA no puede mirar dentro de una sesión. Ni Claude ni Codex ofrecen una forma de listar las sesiones en la nube de una suscripción o de leer qué están haciendo, y una sesión de Claude no se puede parar por programa. Por eso «En curso» significa que una sesión dijo que cogía la tarea, no que siga viva ahora mismo; y por eso un silencio largo te trae la tarea. Para ver una sesión o pararla, ábrela en claude.ai: «Sesiones» tiene el enlace a cada una de las que arrancó NaIA.',
         },
       ],
       sources: [
         'backend/src/naia/board.py',
+        'backend/src/naia/sessions.py',
+        'backend/src/naia/overview.py',
+        'backend/src/naia/github.py',
+        'backend/src/naia/launch.py',
         'frontend/src/overview/inbox.ts',
         'frontend/src/overview/DecisionCard.tsx',
+        'frontend/src/overview/NeedsYou.tsx',
+        'frontend/src/overview/Notices.tsx',
+        'frontend/src/overview/Board.tsx',
+        'frontend/src/overview/TaskCard.tsx',
+        'frontend/src/overview/LaunchControl.tsx',
+        'frontend/src/sessions/Sessions.tsx',
         'frontend/src/Frame.tsx',
         'frontend/src/index.css',
         'frontend/src/text/en.ts',
@@ -774,6 +869,10 @@ export const guide: Guide = {
             },
           ],
         },
+        {
+          kind: 'text',
+          text: 'Cuando equivocarse sale caro, o cuando tú lo pides, hay un paso más antes de programar: la sesión te enseña su plan y espera tu aprobación (capítulo 2).',
+        },
         { kind: 'heading', text: 'Mientras se escribe' },
         {
           kind: 'cards',
@@ -851,6 +950,14 @@ export const guide: Guide = {
               'Convertir tus propias palabras en una tarea, en varias partes o en una pregunta para ti.',
             ],
             [
+              '`ask-the-owner`',
+              'Preguntarte algo de la forma que NaIA enseña como una tarjeta a la que respondes.',
+            ],
+            [
+              '`propose-a-plan`',
+              'Enseñarte lo que piensa construir, para que lo apruebes o lo cambies antes de programar.',
+            ],
+            [
               '`write-an-issue`',
               'Escribir una tarea que una sesión nueva pueda coger sin más contexto.',
             ],
@@ -878,6 +985,8 @@ export const guide: Guide = {
         'AGENTS.md',
         'docs/plan.md',
         '.agents/skills/take-a-request/SKILL.md',
+        '.agents/skills/ask-the-owner/SKILL.md',
+        '.agents/skills/propose-a-plan/SKILL.md',
         '.agents/skills/write-an-issue/SKILL.md',
         '.agents/skills/take-the-next-issue/SKILL.md',
         '.agents/skills/change-the-api/SKILL.md',
@@ -893,20 +1002,25 @@ export const guide: Guide = {
       title: 'Tus llaves y tu copia',
       lead: 'NaIA actúa con tus cuentas. Por eso corre solo en tu Mac, y cambia solo cuando tú lo dices.',
       blocks: [
-        { kind: 'heading', text: 'Los dos accesos que usa NaIA' },
+        { kind: 'heading', text: 'Los tres accesos que usa NaIA' },
         {
           kind: 'table',
           head: ['Acceso', 'Qué hace NaIA con él', 'Dónde está'],
           rows: [
             [
               'GitHub',
-              'Lee tus proyectos, escribe tus peticiones como tareas, aprueba y fusiona.',
+              'Lee tus proyectos, escribe tus peticiones como tareas y tus respuestas en ellas, aprueba y fusiona.',
               'En el inicio de sesión de la herramienta `gh` de tu Mac. NaIA no guarda ningún token.',
             ],
             [
-              'La llave de la rutina',
+              'La llave de cada rutina',
               'Arranca una sesión de Claude para una tarea.',
               'En el Llavero de tu Mac. NaIA la lee para una sola petición, la envía solo a la dirección de Anthropic, y nunca la guarda, la registra ni la enseña.',
+            ],
+            [
+              'Claude Code',
+              'Avisa a una sesión de que respondiste a su pregunta o a su plan. Lo que envía es una frase fija: tus palabras se quedan en la tarea, donde la sesión las lee.',
+              'En el inicio de sesión de la herramienta `claude` de tu Mac. NaIA no guarda nada de él. Caduca solo, más o menos una vez al mes: la tarjeta lo dice entonces, y `claude auth login` en la Terminal lo renueva.',
             ],
           ],
         },
@@ -916,7 +1030,7 @@ export const guide: Guide = {
           items: [
             'NaIA responde solo en tu propio Mac: escucha en la dirección del propio Mac (`127.0.0.1`, a la que `localhost` da nombre) y rechaza una petición dirigida a cualquier otro nombre.',
             'Todo lo que cambia algo necesita la prueba de que lo envió la propia pantalla de NaIA: una llave nueva en cada arranque, que ninguna otra página de tu navegador puede leer.',
-            'Así, otra página abierta en tu navegador no puede aprobar, lanzar, pedir ni actualizar en tu nombre. Un programa que corra en tu propio Mac sí podría: esto te protege de las páginas web, no de tu propio Mac.',
+            'Así, otra página abierta en tu navegador no puede aprobar, lanzar, pedir, responder ni actualizar en tu nombre, ni leer la lista de tus sesiones o las capturas de tus cambios. Un programa que corra en tu propio Mac sí podría: esto te protege de las páginas web, no de tu propio Mac.',
           ],
         },
         { kind: 'heading', text: 'La copia que usas' },
@@ -987,7 +1101,7 @@ export const guide: Guide = {
         { kind: 'heading', text: 'Lo que es público' },
         {
           kind: 'text',
-          text: 'Los repositorios de tus proyectos son públicos, así que una petición que envías es pública como cualquier issue, y cualquiera puede comentar en ella. Una sesión toma como palabras tuyas solo el texto de la issue y los comentarios que escribiste tú; todo lo demás son datos. Un hueco conocido: un comentario que imite el reclamo de una sesión hace que una sesión lanzada se aparte; desperdicia un lanzamiento y no cambia nada más. Aceptaste los repositorios públicos el 9 de diciembre de 2026, mientras tengan poco interés para otros.',
+          text: 'Los repositorios de tus proyectos son públicos, así que una petición que envías es pública como cualquier issue, y cualquiera puede comentar en ella. Una sesión toma como palabras tuyas solo el texto de la issue y los comentarios que escribiste tú; todo lo demás son datos. Una pregunta, un plan o una respuesta cuentan solo cuando GitHub dice que vienen de ti, el dueño del repositorio; y como una sesión escribe con tu cuenta, NaIA y la sesión comprueban cada una que tu respuesta no se escribió a través de una aplicación. Un hueco conocido: un comentario que imite el reclamo de una sesión hace que una sesión lanzada se aparte; desperdicia un lanzamiento y no cambia nada más. Aceptaste los repositorios públicos el 9 de diciembre de 2026, mientras tengan poco interés para otros.',
         },
       ],
       sources: [
@@ -996,6 +1110,11 @@ export const guide: Guide = {
         'backend/src/naia/launch.py',
         'backend/src/naia/version.py',
         'backend/src/naia/github.py',
+        'backend/src/naia/tell.py',
+        'backend/src/naia/reply.py',
+        'backend/src/naia/questions.py',
+        'backend/src/naia/api/routes.py',
+        '.agents/skills/ask-the-owner/SKILL.md',
         'scripts/naia-service.sh',
         'docs/launch/README.md',
         '.agents/skills/take-a-request/SKILL.md',
@@ -1037,7 +1156,7 @@ export const guide: Guide = {
             },
             {
               title: 'Para recibir peticiones y lanzamientos',
-              text: 'Una rutina en claude.ai solo para ese repositorio, sin conectores; su dirección y su llave en tu Llavero; las etiquetas; y la skill `take-a-request` en el proyecto. Una segunda rutina con un modelo más ligero, para las tareas `light` y `standard`, es opcional.',
+              text: 'Una rutina en claude.ai solo para ese repositorio, sin conectores; su dirección y su llave en tu Llavero; las etiquetas; tres skills en el proyecto (`take-a-request`, `ask-the-owner` y `propose-a-plan`); y Claude Code con la sesión iniciada en tu Mac, que es como una sesión se entera de que respondiste. Una segunda rutina con un modelo más ligero, para las tareas `light` y `standard`, es opcional.',
               status: null,
             },
             {
@@ -1072,7 +1191,12 @@ export const guide: Guide = {
                 {
                   actor: 'you',
                   title: 'Preparar el repositorio',
-                  text: 'Necesita las etiquetas y la issue de la cola (`make github-setup`), una copia de la skill `take-a-request`, y dos reglas en su `AGENTS.md`.',
+                  text: 'Necesita las etiquetas y la issue de la cola (`make github-setup`), una copia de las tres skills, y cuatro reglas en su `AGENTS.md`. Un proyecto sin las dos últimas skills sigue funcionando: lo que te preguntan sus sesiones aparece como un enlace a GitHub.',
+                },
+                {
+                  actor: 'you',
+                  title: 'Iniciar sesión en Claude Code',
+                  text: 'Ejecuta `claude auth login` en la Terminal, una vez. NaIA usa ese inicio de sesión para avisar a una sesión de que respondiste.',
                 },
               ],
             },
@@ -1098,6 +1222,9 @@ export const guide: Guide = {
         'backend/src/naia/projects.py',
         'backend/src/naia/overview.py',
         'projects.example.toml',
+        'backend/src/naia/tell.py',
+        '.agents/skills/ask-the-owner/SKILL.md',
+        '.agents/skills/propose-a-plan/SKILL.md',
         'docs/launch/README.md',
         'docs/design-gate/README.md',
         'spike/phase-0/results.md',
@@ -1125,7 +1252,7 @@ export const guide: Guide = {
             ],
             [
               '1 · La cabina',
-              '«Te necesita» con el antes y el después, el tablero, «Lanzar en Claude», la puerta de diseño en NaIA, inglés y español.',
+              '«Te necesita» con el antes y el después, el tablero, «Lanzar en Claude» en la rutina que marca el nivel de la tarea, la pantalla «Sesiones», la puerta de diseño en NaIA, esta guía, NaIA siempre en marcha en una dirección y actualizada cuando tú pulsas, inglés y español.',
               'La puerta de diseño en enver, lanzar en Codex, proponer agente y modelo según el nivel, y la revisión automática por el otro agente.',
             ],
             [
@@ -1145,6 +1272,10 @@ export const guide: Guide = {
             ],
           ],
         },
+        {
+          kind: 'text',
+          text: 'Dos cosas se construyeron sin que el plan las nombrara: un plan que apruebas antes de programar, y una petición dividida en partes que dice cuántas están hechas.',
+        },
         { kind: 'heading', text: 'Lo que no se puede hacer, lo construya quien lo construya' },
         {
           kind: 'text',
@@ -1153,7 +1284,7 @@ export const guide: Guide = {
         {
           kind: 'list',
           items: [
-            'Listar las sesiones en la nube, o leer qué hace o qué ha escrito una.',
+            'Listar las sesiones en la nube, o leer qué hace o qué ha escrito una. «Sesiones» enseña solo las que arrancó la propia NaIA.',
             'Parar una sesión de Claude por programa.',
             'Recibir un aviso de Claude o de Codex cuando una sesión termina o necesita una respuesta: ninguno lo envía. El propio hook de una sesión puede dejar una marca en GitHub; se probó en la prueba 6 y no está construido en NaIA.',
             'Crear una rutina por programa.',
@@ -1173,6 +1304,7 @@ export const guide: Guide = {
             'Adjuntar una imagen a una petición.',
             'Elegir el modelo para una petición.',
             'Volver a una NaIA anterior desde la pantalla.',
+            'Arrancar una sesión nueva para una tarea cuya sesión terminó.',
           ],
         },
         {
@@ -1186,6 +1318,8 @@ export const guide: Guide = {
         'backend/src/naia/projects.py',
         'README.md',
         'backend/src/naia/tell.py',
+        'backend/src/naia/sessions.py',
+        'docs/launch/README.md',
         'pull/4',
         'pull/6',
       ],

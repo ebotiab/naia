@@ -14,13 +14,23 @@ issues, pull requests and checks, and keeps nothing that GitHub already knows.
 It runs only on your Mac. The research, the decisions and the roadmap are in
 [docs/plan.md](docs/plan.md) (in Spanish).
 
+### What you see
+
+| Screen | What it is for |
+| --- | --- |
+| **Needs you** | The first screen: only what waits for you. A visible change to approve, a session's question or plan to answer, a change that stopped moving. When nothing does, it says so. |
+| **Board** | Every task of every project under its state, from an idea to done. A task that is ready has "Launch in Claude". |
+| **Sessions** | The Claude sessions NaIA started, newest first: the task of each, whether it is still working, and a link to open it on claude.ai. |
+| **How it works** | A guide to NaIA itself (below). |
+
+"Ask for a change" is on every screen, and every screen reads in English or in Spanish.
+
 ### How it works
 
-NaIA explains itself: "How it works", next to "Needs you" and "Board", is a guide in nine short
-chapters, in English and Spanish. It follows a request from your words to the merged change,
-says what waits for you and why, which agent and model do the work, the habits the agents keep,
-where your logins are, and what is planned and not built. Each chapter ends with the files it
-was written from.
+NaIA explains itself: "How it works" is a guide in nine short chapters, in English and Spanish.
+It follows a request from your words to the merged change, says what waits for you and why,
+which agent and model do the work, the habits the agents keep, where your logins are, and what
+is planned and not built. Each chapter ends with the files it was written from.
 
 ### Start it
 
@@ -48,10 +58,22 @@ itself. `make uninstall` stops it. `make dev` is for working on NaIA, and runs b
 
 "Ask for a change", on every screen, opens a box: pick the project and say what you want in your
 own words. NaIA writes it as a task of that project and starts a Claude cloud session on it. The
-session turns your words into one task or several, does them one at a time, and stops to ask you
-only when what you want is in doubt or is expensive to get wrong; that shows under "Needs you",
-with a link to the session, where you answer.
-What changes on screen still waits for your approval.
+session turns your words into one task, or into several parts done one at a time; a request
+split into parts stays on the board and says how many of them are done. What changes on screen
+still waits for your approval.
+
+A session stops before any code in two cases, and each reaches you under "Needs you" as a card
+you answer there:
+
+- **A question**, when what you want is in doubt. The card shows it with its options and the
+  one the session would take: choose one or write, then "Send answer".
+- **A plan**, when the work is expensive to get wrong, or when you ticked "Show me the plan
+  before any code" in the box. The card shows what the session intends to build: "Approve the
+  plan" or "Change something".
+
+NaIA writes your answer on the task and tells the session, which goes on. Telling it needs
+Claude Code signed in on your Mac (`claude auth login`); when that sign-in has run out, the card
+says so, and your answer is on the task all the same.
 
 It works for the projects that have a routine: [docs/launch/](docs/launch/README.md) has the
 ten minutes of set-up, the same that "Launch in Claude" needs.
@@ -72,7 +94,20 @@ ten minutes of set-up, the same that "Launch in Claude" needs.
   security add-generic-password -s <name> -a routine-fire-token -w   # asks for the token: it stays out of your shell history
   ```
 
-NaIA writes each approval and each launch in `~/.naia/naia.db`, before and after it happens.
+  A project can have a second routine with a lighter model. `[project.claude.levels]` names
+  the routine that takes each level, and a task starts on the one its level names; its card on
+  the board says the level ("Simple", "Standard", "Delicate"). A request, and a task with no
+  level, start on the main routine.
+
+NaIA writes each request, launch, answer, approval and update in `~/.naia/naia.db`, before and
+after it happens.
+
+### See the sessions
+
+"Sessions" lists the Claude sessions NaIA started, from "Ask for a change" or from "Launch in
+Claude", newest first, each with "Open the session". Claude offers no way to ask what a session
+is doing, so its status is read off its task on GitHub: "Working", "Finished", "Needs you" when
+its task stopped, "Unknown" when NaIA cannot tell. A session NaIA did not start is not listed.
 
 ### See a change before and after
 
