@@ -31,6 +31,7 @@ function project(name: string, tasks: Task[]): ProjectView {
     url: `https://github.com/ebotiab/${name}`,
     problem: null,
     truncated: false,
+    can_ask: false,
     tasks,
   }
 }

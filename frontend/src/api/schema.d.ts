@@ -161,6 +161,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Make a task of the owner's own words and start a Claude cloud session on it.
+         *
+         *     The words become an issue of the project, approved and marked as a request. `launched` is
+         *     the session; when it did not start, `problem` says why and the task waits on the board.
+         *     409 when the project has no routine or the same words were sent a moment ago; 502 when
+         *     GitHub did not take the issue. `detail` is one plain sentence.
+         */
+        post: operations["ask_api_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shots": {
         parameters: {
             query?: never;
@@ -228,6 +253,16 @@ export interface components {
              * @enum {string}
              */
             merged: "now" | "when_checks_pass";
+        };
+        /**
+         * Asked
+         * @description What came of a request.
+         */
+        Asked: {
+            issue: components["schemas"]["Link"];
+            launched: components["schemas"]["Launched"] | null;
+            /** Problem */
+            problem: string | null;
         };
         /**
          * Change
@@ -329,6 +364,11 @@ export interface components {
             problem: string | null;
             /** Truncated */
             truncated: boolean;
+            /**
+             * Can Ask
+             * @default false
+             */
+            can_ask: boolean;
             /** Tasks */
             tasks: components["schemas"]["Task"][];
         };
@@ -470,6 +510,13 @@ export interface components {
              */
             newer: components["schemas"]["Change"][];
             update?: components["schemas"]["Update"] | null;
+        };
+        /** Wish */
+        Wish: {
+            /** Repo */
+            repo: string;
+            /** Text */
+            text: string;
         };
     };
     responses: never;
@@ -678,6 +725,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Launched"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_ask_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-naia-token"?: string;
+                origin?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Wish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Asked"];
                 };
             };
             /** @description Validation Error */

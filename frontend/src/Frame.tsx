@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
+import { Ask } from './ask/Ask'
 import { formatWhen } from './lib/format'
 import { inbox } from './overview/inbox'
 import { useOverview } from './overview/useOverview'
@@ -44,6 +45,8 @@ export function Frame({ children }: { children: ReactNode }) {
             {text.navBoard}
           </NavLink>
         </nav>
+
+        <Ask />
 
         <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-tide dark:text-haze">
           {overview.data && (
