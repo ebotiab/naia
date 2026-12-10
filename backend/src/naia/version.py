@@ -65,9 +65,12 @@ class Update(BaseModel):
     state: Literal["running", "failed"]
     #: The commit it was bringing.
     to: str
-    #: One plain sentence for the owner; empty while it runs.
-    detail: str
-    #: What the failed step printed, for "Details".
+    #: How a failed one ended, which the visor says in the owner's language: NaIA stopped in the
+    #: middle (`cut_short`), a step failed and the copy is as it was (`went_back`), or a step
+    #: failed and it could not be put back (`stuck`). None while it runs.
+    ended: Literal["cut_short", "went_back", "stuck"] | None
+    #: The step that failed and what it printed, for "Details".
+    step: str
     output: str
     at: datetime
 
@@ -119,10 +122,10 @@ def _utc_now() -> datetime:
 def _steps(folder: Path, commit: str) -> list[tuple[str, list[str], Path]]:
     """What makes the copy in `folder` be `commit`: its code, its packages, its built visor."""
     return [
-        ("the new code", ["git", "checkout", "--quiet", "--detach", commit], folder),
-        ("the API's packages", ["uv", "sync", "--frozen", "--no-dev"], folder / "backend"),
-        ("the visor's packages", ["npm", "ci", "--no-audit", "--no-fund"], folder / "frontend"),
-        ("the visor", ["npm", "run", "build"], folder / "frontend"),
+        ("code", ["git", "checkout", "--quiet", "--detach", commit], folder),
+        ("API packages", ["uv", "sync", "--frozen", "--no-dev"], folder / "backend"),
+        ("visor packages", ["npm", "ci", "--no-audit", "--no-fund"], folder / "frontend"),
+        ("visor build", ["npm", "run", "build"], folder / "frontend"),
     ]
 
 
@@ -231,26 +234,27 @@ class VersionService:
             return None
         if action.outcome == "started" and self._busy():
             return Update(
-                state="running", to=action.code, detail="", output="", at=action.started_at
+                state="running",
+                to=action.code,
+                ended=None,
+                step="",
+                output="",
+                at=action.started_at,
             )
-        step = action.detail.get("step", "a part")
+        ended: Literal["cut_short", "went_back", "stuck"]
         if action.outcome == "started":
             # A row that nobody is working on: NaIA stopped in the middle (the Mac shut down).
-            detail = "NaIA stopped in the middle of the update. Try again."
+            ended = "cut_short"
         elif action.code == commit:
             # It failed, and since then the copy became that version another way (`make install`).
             return None
-        elif action.detail.get("back") == "yes":
-            detail = f"It stopped while bringing {step}. NaIA went back to the version it had."
         else:
-            detail = (
-                f"It stopped while bringing {step}, and NaIA could not go back to the version it"
-                " had. Try again; if it fails again, ask an agent to run `make install`."
-            )
+            ended = "went_back" if action.detail.get("back") == "yes" else "stuck"
         return Update(
             state="failed",
             to=action.code,
-            detail=detail,
+            ended=ended,
+            step=action.detail.get("step", ""),
             output=action.detail.get("output", ""),
             at=action.finished_at or action.started_at,
         )

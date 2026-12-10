@@ -267,7 +267,7 @@ async def test_a_step_that_fails_goes_back_and_does_not_restart(
     assert version.update is not None
     assert version.update.state == "failed"
     assert version.update.to == NEW
-    assert "went back" in version.update.detail
+    assert (version.update.ended, version.update.step) == ("went_back", "visor packages")
     assert "npm said no" in version.update.output
     written = log.latest("update", "naia", 0)
     assert written is not None
@@ -284,7 +284,7 @@ async def test_when_going_back_fails_too_it_says_so(log: ActionLog, tmp_path: Pa
     version = await service.version()
     assert version.update is not None
     assert version.update.state == "failed"
-    assert "could not go back" in version.update.detail
+    assert (version.update.ended, version.update.step) == ("stuck", "visor build")
 
 
 async def test_a_failed_update_can_be_tried_again(log: ActionLog, tmp_path: Path) -> None:
@@ -306,7 +306,7 @@ async def test_an_update_that_was_cut_short_shows_as_failed(log: ActionLog, tmp_
     mac = Mac()
     version = await installed(mac, log, tmp_path).version()
     assert version.update is not None
-    assert version.update.state == "failed"
+    assert (version.update.state, version.update.ended) == ("failed", "cut_short")
     assert version.update.to == NEW
 
 

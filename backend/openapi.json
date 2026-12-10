@@ -1097,9 +1097,25 @@
             "type": "string",
             "title": "To"
           },
-          "detail": {
+          "ended": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cut_short",
+                  "went_back",
+                  "stuck"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended"
+          },
+          "step": {
             "type": "string",
-            "title": "Detail"
+            "title": "Step"
           },
           "output": {
             "type": "string",
@@ -1115,7 +1131,8 @@
         "required": [
           "state",
           "to",
-          "detail",
+          "ended",
+          "step",
           "output",
           "at"
         ],

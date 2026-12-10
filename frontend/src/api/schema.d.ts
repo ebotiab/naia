@@ -426,8 +426,10 @@ export interface components {
             state: "running" | "failed";
             /** To */
             to: string;
-            /** Detail */
-            detail: string;
+            /** Ended */
+            ended: ("cut_short" | "went_back" | "stuck") | null;
+            /** Step */
+            step: string;
             /** Output */
             output: string;
             /**

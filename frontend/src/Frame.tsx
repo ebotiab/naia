@@ -6,6 +6,7 @@ import { inbox } from './overview/inbox'
 import { useOverview } from './overview/useOverview'
 import { LANGUAGES } from './text/locales.ts'
 import { useText } from './text/useText.ts'
+import { UpdateNotice } from './version/UpdateNotice'
 
 const tab =
   'rounded-full px-3 py-1.5 text-sm font-medium text-tide hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-foam dark:text-haze dark:hover:text-mist dark:aria-[current=page]:bg-mist dark:aria-[current=page]:text-deep'
@@ -72,6 +73,7 @@ export function Frame({ children }: { children: ReactNode }) {
           </fieldset>
         </div>
       </header>
+      <UpdateNotice />
       <main className="pb-16">{children}</main>
     </div>
   )
