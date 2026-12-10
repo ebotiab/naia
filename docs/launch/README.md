@@ -177,5 +177,18 @@ A plan is shown as text. A session cannot yet show him a diagram or a picture. W
 what the session wrote does not show on the card (too long, too many steps, or outside the
 form), the card says so and asks him to read it whole on GitHub before answering.
 
-**Not verified yet**: a real session proposing a plan, being asked for changes, proposing again
-and building after the approval.
+**Tried against a real session** (2026-12-10, `ebotiab/naia-sandbox`, issue #32 and pull request
+#33, from a working copy of NaIA; the two skills' text travelled in the request, since the
+sandbox does not have them):
+
+| Time (UTC) | What happened |
+| --- | --- |
+| 11:43:26 | A request sent with "Show me the plan before any code": the issue got `plan-first` |
+| 11:44:09 | The session wrote its plan in the agreed form and parked the issue; the card showed all of it |
+| 11:44:31 | "Change something", with a sentence, sent from the card; the session was told a second later |
+| 11:44:41 | The session wrote a second plan with the change, and parked again. No code so far |
+| 11:45:03 | "Approve the plan" sent from the card: the answer's first line says `approved` |
+| 11:45:45 | The session's first commit, 42 seconds after the approval: one line, as the approved plan said |
+| 11:46:22 | Its pull request merged |
+
+Still untried: a plan for work split into parts, and a part that carries `Plan approved:`.

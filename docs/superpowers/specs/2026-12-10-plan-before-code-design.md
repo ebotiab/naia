@@ -111,10 +111,11 @@ a request whose purpose is in doubt.
 - Guides: `docs/launch/README.md` (the flow, the `plan-first` label, the skill among those a
   project copies).
 
-## Not verified, to be said in the pull request
+## Verified, and not
 
-A real session proposing a plan, being corrected, proposing again and going on after approval:
-asked of the owner before it is run, as with the first piece.
+A real session proposed a plan, was asked for a change, proposed again and built only after the
+approval (2026-12-10; `docs/launch/README.md` has the times). Not tried: a plan for work split
+into parts, and a part that carries `Plan approved:`.
 
 ## Changed after the independent review (2026-12-10)
 
