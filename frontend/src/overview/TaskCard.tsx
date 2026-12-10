@@ -1,0 +1,40 @@
+import { formatWhen } from '../lib/format'
+import { useText } from '../text/useText.ts'
+import { LaunchControl } from './LaunchControl'
+import type { Task } from './useOverview'
+
+/** A task on the board: its title, its project, who works on it, and when it last changed. */
+export function TaskCard({ task }: { task: Task }) {
+  const { text, language } = useText()
+  const target = task.pull ?? task.issue
+  const lit = task.state === 'needs_you'
+
+  return (
+    <li
+      className={`rounded-xl border bg-white p-3 dark:bg-reef ${lit ? 'border-beacon' : 'border-shoal dark:border-trench'}`}
+    >
+      {target ? (
+        <a
+          href={target.url}
+          target="_blank"
+          rel="noreferrer"
+          className="block text-sm font-medium hover:underline"
+        >
+          {task.title}
+        </a>
+      ) : (
+        <p className="text-sm font-medium">{task.title}</p>
+      )}
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tide dark:text-haze">
+        <span>{task.project}</span>
+        {task.engine && (
+          <span className="rounded-full bg-shoal px-1.5 py-0.5 font-medium text-ink dark:bg-trench dark:text-mist">
+            {text.engines[task.engine]}
+          </span>
+        )}
+        <span className="ml-auto">{formatWhen(task.updated_at, language)}</span>
+      </p>
+      {task.issue && <LaunchControl task={task} issue={task.issue.number} />}
+    </li>
+  )
+}

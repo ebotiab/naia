@@ -1,0 +1,103 @@
+# Tasks for NaIA. `make help` lists them.
+#
+# Every target runs without prompts and ends with a reliable exit code; the multi-step ones
+# (setup, check, test) keep going after a failure and finish with a short summary
+# (scripts/steps.sh). The CI runs `make check-backend` and `make check-frontend`: the same steps.
+SHELL := bash
+.SHELLFLAGS := -euo pipefail -c
+.DEFAULT_GOAL := help
+MAKEFLAGS += --no-print-directory
+
+API_PORT ?= 8000
+WEB_PORT ?= 5173
+STEPS := bash scripts/steps.sh
+
+# In both halves: a pull request that only touches one half runs only that half in the CI.
+SHARED_STEPS := \
+	"File names unique ignoring case::bash scripts/check-file-names.sh"
+
+BACKEND_STEPS := \
+	"Python format (ruff format)::cd backend && uv run ruff format --check ." \
+	"Python lint (ruff check)::cd backend && uv run ruff check ." \
+	"Workflows (zizmor)::cd backend && uv run zizmor --offline --no-progress ../.github" \
+	"Python types (pyright)::cd backend && uv run pyright" \
+	"OpenAPI schema up to date (backend/openapi.json)::$(MAKE) openapi-check" \
+	"Python tests (pytest)::cd backend && uv run pytest" \
+	"Agent instructions and skills (AGENTS.md, .agents/skills)::bash scripts/check-skills.sh"
+
+FRONTEND_STEPS := \
+	"Visor format (oxfmt)::cd frontend && npm run --silent fmt:check" \
+	"Visor lint (oxlint)::cd frontend && npm run --silent lint" \
+	"Visor types (tsc)::cd frontend && npm run --silent typecheck" \
+	"API types up to date (frontend/src/api/schema.d.ts)::$(MAKE) schema-check" \
+	"Visor unit tests (Vitest)::cd frontend && npm run --silent test" \
+	"Visor build (vite build)::cd frontend && npx vite build" \
+	"Visor browser tests (Playwright)::cd frontend && npx playwright test"
+
+.PHONY: help doctor setup github-setup dev check check-backend check-frontend e2e schema-check test coverage fmt types openapi-check
+
+help: ## List the tasks
+	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-15s %s\n", $$1, $$2}'
+
+# This project's own targets, variables and extra check steps live in project.mk: the template
+# creates that file once and never changes it, so nothing added there conflicts with `copier
+# update`. This file is the template's: an update rewrites the lines it improves.
+-include project.mk
+
+doctor: ## Check the tools (uv, Node) and say how to fix what is missing
+	@bash scripts/doctor.sh
+
+setup: ## Install dependencies and generate the API schema and types
+	@bash scripts/doctor.sh
+	@$(STEPS) \
+		"Python dependencies (uv sync)::cd backend && uv sync" \
+		"Visor dependencies (npm)::cd frontend && if [ -f package-lock.json ]; then npm ci; else npm install; fi" \
+		"Playwright browser (Chromium)::cd frontend && if [ -n \"$${E2E_CHROME_PATH:-}\" ]; then echo \"Using the Chrome at $${E2E_CHROME_PATH:-}\"; else npx playwright install chromium; fi" \
+		"API schema and types::$(MAKE) types"
+
+github-setup: ## Create the agent workflow's labels and pinned queue issue on GitHub (needs gh; safe to repeat)
+	@bash scripts/github-setup.sh
+
+dev: ## Run the API (:$(API_PORT)) and the visor (:$(WEB_PORT)) with reload; Ctrl-C stops both
+	@trap 'kill 0' EXIT INT TERM; \
+		(cd backend && uv run uvicorn naia.api.main:app --reload --port $(API_PORT)) & \
+		(cd frontend && API_PORT=$(API_PORT) npm run dev -- --port $(WEB_PORT) --strictPort) & \
+		wait
+
+check: ## Everything the CI checks: format, lint, types, API contract, tests, build, Playwright
+	@$(STEPS) $(SHARED_STEPS) $(BACKEND_STEPS) $(FRONTEND_STEPS)
+
+check-backend: ## The backend half of `make check`
+	@$(STEPS) $(SHARED_STEPS) $(BACKEND_STEPS)
+
+check-frontend: ## The visor half of `make check`
+	@$(STEPS) $(SHARED_STEPS) $(FRONTEND_STEPS)
+
+test: ## Run the tests: pytest and Vitest (Playwright: make e2e)
+	@$(STEPS) \
+		"Python tests (pytest)::cd backend && uv run pytest" \
+		"Visor unit tests (Vitest)::cd frontend && npm run --silent test"
+
+coverage: ## Which backend lines no test runs (pytest-cov): a report to read, no threshold
+	@cd backend && uv run pytest --cov --cov-report=term-missing:skip-covered
+
+e2e: ## Run the Playwright browser tests (they answer /api themselves)
+	@cd frontend && npx playwright test
+
+# ruff's fixes come first: one that removes code (an unused import) can leave lines to format.
+# The formatter runs even when lint errors remain that need a hand, and `make fmt` then fails.
+fmt: ## Format and auto-fix: ruff and oxfmt
+	@cd backend && status=0 && { uv run ruff check --fix . || status=$$?; } && uv run ruff format . && exit $$status
+	@cd frontend && npm run --silent fmt
+
+types: ## Regenerate backend/openapi.json and the visor's API types after changing the API
+	@cd backend && uv run naia openapi --output openapi.json
+	@cd frontend && npm run --silent types
+
+openapi-check: ## Fail if backend/openapi.json does not match the code
+	@cd backend && uv run naia openapi | diff -u openapi.json - \
+		|| { echo "backend/openapi.json is out of date: run 'make types' and commit the result."; exit 1; }
+
+schema-check: ## Fail if frontend/src/api/schema.d.ts does not match backend/openapi.json
+	@cd frontend && npm run --silent types:print | diff -u src/api/schema.d.ts - \
+		|| { echo "frontend/src/api/schema.d.ts is out of date: run 'make types' and commit the result."; exit 1; }

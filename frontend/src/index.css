@@ -1,0 +1,53 @@
+/* Tailwind CSS 4: no config file; the theme lives here, in CSS (https://tailwindcss.com/docs).
+   Components are styled with utility classes in className.
+
+   The look: a quiet sea with one light on it. Cool, pale surfaces and deep ink for everything that
+   takes care of itself; one warm colour, `beacon`, kept for what needs the owner and used for
+   nothing else. If something is lit, it is waiting for him. */
+@import 'tailwindcss';
+
+@theme {
+  /* Rounded system type: on the owner's Mac this is SF Pro Rounded, friendly without being loud. */
+  --font-sans: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+
+  --color-foam: #f2f6f7; /* the page, in light */
+  --color-ink: #10222e; /* text, and the page's deepest surfaces */
+  --color-tide: #56707f; /* secondary text */
+  --color-shoal: #d6e0e5; /* lines and quiet fills */
+  --color-beacon: #f5b301; /* what needs the owner: nothing else uses it */
+  --color-kelp: #2b7a68; /* done, passed */
+  --color-coral: #b93a34; /* failed, could not be read */
+
+  --color-deep: #0b1820; /* the page, in dark */
+  --color-reef: #13252f; /* a surface on it */
+  --color-mist: #e4edf1; /* text, in dark */
+  --color-haze: #8fa6b3; /* secondary text, in dark */
+  --color-trench: #24404f; /* lines, in dark */
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-foam font-sans text-ink antialiased dark:bg-deep dark:text-mist;
+  }
+
+  /* One visible focus ring everywhere: the owner may drive the visor from the keyboard. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ink dark:outline-mist;
+  }
+
+  button,
+  summary {
+    @apply cursor-pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}

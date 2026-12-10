@@ -1,0 +1,133 @@
+// Everything the visor says, in English: the default language. es.ts says the same in Spanish and
+// must have the same keys (its type is this object's, and text.test.ts compares them). Screens read
+// the current language's object with useText() (useText.ts); the browser tests import this file.
+//
+// Write for the owner, who decides what gets built and how it looks: one short, plain sentence,
+// no jargon. The technical detail (checks, branches) belongs under "Details", never in a headline.
+
+export const en = {
+  loading: 'Loading…',
+  unavailable: 'NaIA is not answering. Check that it is still running on this Mac.',
+  notFound: 'There is nothing at this address.',
+  backHome: 'Back to what needs you',
+
+  // The frame around every screen.
+  navNeedsYou: 'Needs you',
+  navBoard: 'Board',
+  language: 'Language',
+  refresh: 'Refresh',
+  readWhen: (when: string) => `Read from GitHub ${when}`,
+  justNow: 'just now',
+
+  // Needs you.
+  needsYouHeading: (count: number) =>
+    count === 1 ? '1 thing needs you.' : `${count} things need you.`,
+  nothingNeedsYou: 'Nothing needs you right now.',
+  // Nothing waits in what could be read, but not everything could: never say "nothing" then.
+  couldNotCheck: 'Not everything could be checked.',
+  movingAlone: (count: number) =>
+    count === 1 ? '1 task is moving on its own.' : `${count} tasks are moving on their own.`,
+  seeBoard: 'See the board',
+  openOnGitHub: 'Open on GitHub',
+  approve: 'Approve and merge',
+  mergeAgain: 'Try to merge again',
+  approveAsk: 'Merge this change?',
+  approveYes: 'Yes, merge it',
+  approveNo: 'Not yet',
+  approved: 'Approved. GitHub is merging it.',
+  details: 'Details',
+  lastChange: (when: string) => `Last change ${when}`,
+  workedBy: 'Agent',
+  nobody: 'none',
+  checksHeading: 'Checks',
+  noChecks: 'No checks have run.',
+  updatesHeading: (count: number) =>
+    count === 1 ? '1 automatic update is waiting.' : `${count} automatic updates are waiting.`,
+  updatesWhat: (count: number): string =>
+    count === 1
+      ? 'A bot opened it to keep the project up to date, and it has not been merged.'
+      : 'A bot opened them to keep the project up to date, and they have not been merged.',
+  updatesWhy: (count: number): string =>
+    count === 1
+      ? 'These usually merge by themselves. One that stays needs a look.'
+      : 'They usually merge by themselves. The ones that stay need a look.',
+  reasons: {
+    design: {
+      what: 'A visible change is ready and waits for your approval.',
+      why: 'Nothing is merged until you have looked at it.',
+    },
+    blocked: {
+      what: 'The agent stopped and needs an answer from you.',
+      why: 'The task will not move until you reply.',
+    },
+    stuck: {
+      what: 'This change has been open for a while and nobody is moving it.',
+      why: 'It may need a push, or to be closed.',
+    },
+    stalled: {
+      what: 'Work on this task started, then went quiet.',
+      why: 'The session may have ended without finishing.',
+    },
+    unmerged: {
+      what: 'You approved this change, but GitHub did not merge it.',
+      why: 'It stays approved. Try the merge again, or open it to see what stops it.',
+    },
+  },
+  checkStates: { success: 'passed', pending: 'waiting', failure: 'failed' },
+  engines: { claude: 'Claude', codex: 'Codex' },
+
+  // A change's screenshots, before and after.
+  shotsChanged: (count: number) =>
+    count === 1 ? '1 screen changed.' : `${count} screens changed.`,
+  shotsSame: (count: number) =>
+    count === 1 ? '1 other screen looks the same.' : `${count} other screens look the same.`,
+  loadingShots: 'Loading the screenshots…',
+  noShots: 'This project sent no screenshots of this change.',
+  shotsNoDifference: 'The screenshots show no difference.',
+  shotsProblem: 'The screenshots could not be loaded.',
+  seeScreen: (name: string, view: string) => `See before and after: ${name}, ${view}`,
+  moreScreens: (count: number) => `and ${count} more`,
+  screens: 'Screens',
+  screenStatus: { changed: 'Changed', added: 'New screen', removed: 'Removed screen' },
+  before: 'Before',
+  after: 'After',
+  beforeOf: (name: string, view: string) => `${name}, ${view}, before`,
+  afterOf: (name: string, view: string) => `${name}, ${view}, after`,
+  compareHow: 'How to compare',
+  sideBySide: 'Side by side',
+  oneAtATime: 'One at a time',
+  whichSide: 'Which one to show',
+  markChanges: 'Mark what changed',
+  marks: (count: number) => (count === 1 ? '1 area changed' : `${count} areas changed`),
+  close: 'Close',
+
+  // Board.
+  boardHeading: 'Board',
+  states: {
+    idea: 'Idea',
+    ready: 'Ready',
+    in_progress: 'In progress',
+    checking: 'Checking',
+    needs_you: 'Needs you',
+    done: 'Done',
+  },
+  projects: 'Projects',
+  allProjects: 'All projects',
+  emptyColumn: 'Nothing here.',
+  launch: 'Launch in Claude',
+  launchedWhen: (when: string) => `Launched ${when}.`,
+  launchUnknown: 'NaIA cannot tell whether it started. Look at claude.ai/code.',
+  openSession: 'Open the session',
+  issue: (number: number) => `Issue #${number}`,
+  pull: (number: number) => `Pull request #${number}`,
+
+  // Notices.
+  projectProblem: (project: string) => `${project} could not be read.`,
+  truncated: (project: string) => `${project}: only the most recent tasks are shown.`,
+  projectsFileProblem: 'Your list of projects cannot be used.',
+  noProjectsHeading: 'Add your first project',
+  noProjectsBody: 'NaIA shows the repositories listed in this file. Create it with one entry each:',
+}
+
+/** The shape every language has: es.ts is checked against it. */
+export type Text = typeof en

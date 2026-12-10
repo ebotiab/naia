@@ -1,0 +1,123 @@
+// Everything the visor says, in Spanish. Same keys as en.ts, which explains how to write them.
+import type { Text } from './en.ts'
+
+export const es: Text = {
+  loading: 'Cargando…',
+  unavailable: 'NaIA no responde. Comprueba que sigue abierta en este Mac.',
+  notFound: 'No hay nada en esta dirección.',
+  backHome: 'Volver a lo que te necesita',
+
+  navNeedsYou: 'Te necesita',
+  navBoard: 'Tablero',
+  language: 'Idioma',
+  refresh: 'Actualizar',
+  readWhen: (when: string) => `Leído de GitHub ${when}`,
+  justNow: 'ahora mismo',
+
+  needsYouHeading: (count: number) =>
+    count === 1 ? '1 cosa te necesita.' : `${count} cosas te necesitan.`,
+  nothingNeedsYou: 'Ahora mismo nada te necesita.',
+  couldNotCheck: 'No se ha podido comprobar todo.',
+  movingAlone: (count: number) =>
+    count === 1 ? '1 tarea avanza sola.' : `${count} tareas avanzan solas.`,
+  seeBoard: 'Ver el tablero',
+  openOnGitHub: 'Abrir en GitHub',
+  approve: 'Aprobar y fusionar',
+  mergeAgain: 'Intentar fusionarlo otra vez',
+  approveAsk: '¿Fusionar este cambio?',
+  approveYes: 'Sí, fusionarlo',
+  approveNo: 'Todavía no',
+  approved: 'Aprobado. GitHub lo está fusionando.',
+  details: 'Detalles',
+  lastChange: (when: string) => `Último cambio ${when}`,
+  workedBy: 'Agente',
+  nobody: 'ninguno',
+  checksHeading: 'Comprobaciones',
+  noChecks: 'No se ha ejecutado ninguna comprobación.',
+  updatesHeading: (count: number) =>
+    count === 1
+      ? '1 actualización automática está esperando.'
+      : `${count} actualizaciones automáticas están esperando.`,
+  updatesWhat: (count: number) =>
+    count === 1
+      ? 'La abrió un robot para mantener el proyecto al día, y sigue sin fusionarse.'
+      : 'Las abrió un robot para mantener el proyecto al día, y siguen sin fusionarse.',
+  updatesWhy: (count: number) =>
+    count === 1
+      ? 'Suelen fusionarse solas. Si esta se queda, necesita que alguien la mire.'
+      : 'Suelen fusionarse solas. Las que se quedan necesitan que alguien las mire.',
+  reasons: {
+    design: {
+      what: 'Un cambio visible está listo y espera tu aprobación.',
+      why: 'No se fusiona nada hasta que lo hayas visto.',
+    },
+    blocked: {
+      what: 'El agente se ha parado y necesita una respuesta tuya.',
+      why: 'La tarea no avanzará hasta que contestes.',
+    },
+    stuck: {
+      what: 'Este cambio lleva un tiempo abierto y nadie lo mueve.',
+      why: 'Puede que necesite un empujón, o cerrarse.',
+    },
+    stalled: {
+      what: 'El trabajo en esta tarea empezó y después se quedó en silencio.',
+      why: 'Puede que la sesión se cerrara sin terminar el trabajo.',
+    },
+    unmerged: {
+      what: 'Aprobaste este cambio, pero GitHub no lo fusionó.',
+      why: 'Sigue aprobado. Prueba a fusionarlo otra vez, o ábrelo para ver qué lo impide.',
+    },
+  },
+  checkStates: { success: 'superada', pending: 'esperando', failure: 'fallida' },
+  engines: { claude: 'Claude', codex: 'Codex' },
+
+  shotsChanged: (count: number) =>
+    count === 1 ? 'Ha cambiado 1 pantalla.' : `Han cambiado ${count} pantallas.`,
+  shotsSame: (count: number) =>
+    count === 1 ? 'Otra pantalla se ve igual.' : `Otras ${count} pantallas se ven igual.`,
+  loadingShots: 'Cargando las capturas…',
+  noShots: 'Este proyecto no ha enviado capturas de este cambio.',
+  shotsNoDifference: 'Las capturas no muestran ninguna diferencia.',
+  shotsProblem: 'No se han podido cargar las capturas.',
+  seeScreen: (name: string, view: string) => `Ver antes y después: ${name}, ${view}`,
+  moreScreens: (count: number) => `y ${count} más`,
+  screens: 'Pantallas',
+  screenStatus: { changed: 'Ha cambiado', added: 'Pantalla nueva', removed: 'Pantalla eliminada' },
+  before: 'Antes',
+  after: 'Después',
+  beforeOf: (name: string, view: string) => `${name}, ${view}, antes`,
+  afterOf: (name: string, view: string) => `${name}, ${view}, después`,
+  compareHow: 'Cómo comparar',
+  sideBySide: 'Una junto a otra',
+  oneAtATime: 'De una en una',
+  whichSide: 'Cuál mostrar',
+  markChanges: 'Marcar lo que ha cambiado',
+  marks: (count: number) => (count === 1 ? 'Ha cambiado 1 zona' : `Han cambiado ${count} zonas`),
+  close: 'Cerrar',
+
+  boardHeading: 'Tablero',
+  states: {
+    idea: 'Idea',
+    ready: 'Lista',
+    in_progress: 'En curso',
+    checking: 'Comprobando',
+    needs_you: 'Te necesita',
+    done: 'Hecha',
+  },
+  projects: 'Proyectos',
+  allProjects: 'Todos los proyectos',
+  emptyColumn: 'Nada por aquí.',
+  launch: 'Lanzar en Claude',
+  launchedWhen: (when: string) => `Lanzada ${when}.`,
+  launchUnknown: 'NaIA no sabe si llegó a empezar. Míralo en claude.ai/code.',
+  openSession: 'Abrir la sesión',
+  issue: (number: number) => `Issue n.º ${number}`,
+  pull: (number: number) => `Pull request n.º ${number}`,
+
+  projectProblem: (project: string) => `No se ha podido leer ${project}.`,
+  truncated: (project: string) => `${project}: solo se muestran las tareas más recientes.`,
+  projectsFileProblem: 'Tu lista de proyectos no se puede usar.',
+  noProjectsHeading: 'Añade tu primer proyecto',
+  noProjectsBody:
+    'NaIA muestra los repositorios de este archivo. Créalo con una entrada por cada uno:',
+}

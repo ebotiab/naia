@@ -1,0 +1,29 @@
+# The projects NaIA shows. Copy to ~/.naia/projects.toml (or point NAIA_PROJECTS_FILE at your copy)
+# and list your own repositories. NaIA reads the file on every refresh: no restart needed.
+
+# A project generated from full-stack-blueprint needs only its repository.
+[[project]]
+repo = "ebotiab/naia-sandbox"
+
+# Optional: lets you launch a task of this project in a Claude cloud session from NaIA. `keychain`
+# is the name of an entry in your macOS Keychain that holds the project's routine (its address and
+# its token); the README says how to create both. This file never holds the token itself.
+[project.claude]
+keychain = "naia-spike"
+
+# A project with its own label names says which is which. Everything here is optional:
+# `name` is what NaIA calls the project, `gate` the commit status that holds a visible change
+# until you approve it (default "Design").
+[[project]]
+repo = "ebotiab/enver"
+name = "enver"
+
+[project.labels]
+approved = "listo"                      # you said "go": agents may take the issue
+blocked = ["bloqueada"]                 # the agent stopped and waits for you
+in_progress = ["en curso"]              # someone is working on it
+queue = "cola"                          # the pinned issue that orders the queue
+
+# List under `blocked` only labels that mean "an agent is waiting for my answer". A label that
+# means "not for now" (enver's "aparcada") is your own decision to postpone: leave it out, and the
+# issue shows as an idea instead of asking for you.
