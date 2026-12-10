@@ -18,6 +18,7 @@ export const en = {
   // The frame around every screen.
   navNeedsYou: 'Needs you',
   navBoard: 'Board',
+  navSessions: 'Sessions',
   navGuide: 'How it works',
   language: 'Language',
   refresh: 'Refresh',
@@ -203,6 +204,20 @@ export const en = {
   openSession: 'Open the session',
   issue: (number: number) => `Issue #${number}`,
   pull: (number: number) => `Pull request #${number}`,
+
+  // Sessions.
+  sessionsHeading: 'Sessions',
+  sessionsNote:
+    'The Claude sessions NaIA started, newest first. What each is doing comes from GitHub.',
+  noSessions: 'NaIA has not started any session yet.',
+  sessionStatus: {
+    working: 'Working',
+    finished: 'Finished',
+    needs_you: 'Needs you',
+    unknown: 'Unknown',
+  },
+  sessionTask: (issue: number) => `Task #${issue}`,
+  noSessionPage: 'No link to the session.',
 
   // Notices.
   projectProblem: (project: string) => `${project} could not be read.`,
