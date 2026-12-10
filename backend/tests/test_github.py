@@ -286,3 +286,14 @@ def test_a_closed_issue_is_read_without_label_events() -> None:
 def test_the_query_asks_for_what_a_question_needs() -> None:
     for field in ("databaseId", "authorAssociation", "createdAt", "UNLABELED_EVENT"):
         assert field in github.QUERY
+
+
+def test_an_open_issue_carries_what_it_says() -> None:
+    payload = recorded()
+    node = next(n for n in payload["data"]["repository"]["open"]["nodes"] if n["number"] == 7)
+    node["body"] = "## Parts\n\n- [ ] #8 one"
+    issue = next(i for i in parse_snapshot("ebotiab/naia-sandbox", payload).issues if i.number == 7)
+    assert issue.body == "## Parts\n\n- [ ] #8 one"
+    # The recorded answer has no bodies, and a closed issue is asked for none.
+    assert all(i.body == "" for i in parse_snapshot("ebotiab/naia-sandbox", recorded()).issues)
+    assert " body\n" in github.QUERY

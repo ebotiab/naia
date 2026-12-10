@@ -279,7 +279,7 @@ export const guide: Guide = {
                 [
                   'Varias partes',
                   'Hace falta más de un pull request.',
-                  'La sesión escribe una issue por parte y hace la primera. Las demás esperan en el tablero como «Lista», cada una con «Lanzar en Claude»: una sesión por parte. Un proyecto puede tener además una segunda rutina que arranca la parte siguiente después de cada fusión.',
+                  'La sesión escribe una issue por parte y hace la primera. Las demás esperan en el tablero como «Lista», cada una con «Lanzar en Claude»: una sesión por parte. Tu petición sigue en el tablero como «En curso» y dice cuántas partes están hechas. Un proyecto puede tener además una segunda rutina que arranca la parte siguiente después de cada fusión.',
                 ],
                 [
                   'Una pregunta para ti',

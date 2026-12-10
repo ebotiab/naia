@@ -44,6 +44,12 @@ const projects = [
     waiting,
     task({ id: 's1', state: 'ready', title: 'Add an endpoint', level: 'light' }),
     task({ id: 's2', state: 'in_progress', title: 'Count the stops', engine: 'claude' }),
+    task({
+      id: 's3',
+      state: 'in_progress',
+      title: 'Explain how the sandbox is used',
+      parts: { done: 1, total: 3 },
+    }),
   ]),
   project(
     'enver',

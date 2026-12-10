@@ -162,6 +162,8 @@ export const en = {
   // How much model a task needs: the level its issue carries. It decides which routine starts it.
   levels: { light: 'Simple', standard: 'Standard', demanding: 'Delicate' },
   levelOf: (level: string) => `Level: ${level}`,
+  // A request of his that a session split into parts: how far it is.
+  partsDone: (done: number, total: number) => `Parts done: ${done} of ${total}`,
 
   // A change's screenshots, before and after.
   shotsChanged: (count: number) =>
