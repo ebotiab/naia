@@ -729,6 +729,22 @@ export const guide: Guide = {
           kind: 'text',
           text: 'Para cambiar el modelo, edita la rutina en claude.ai/code/routines. En NaIA no cambia nada.',
         },
+        { kind: 'heading', text: 'Dónde revisa Codex, a 10 de diciembre de 2026' },
+        {
+          kind: 'table',
+          head: ['Proyecto', 'La revisión'],
+          rows: [
+            [
+              'NaIA',
+              'Instalada ese día. Retiene un cambio desde el momento en que su `main` exige el estado `Review`. Ese es un ajuste de GitHub que solo activas tú: hasta que lo hagas, aquí un cambio puede fusionarse sin la revisión.',
+            ],
+            [
+              'naia-sandbox',
+              'Puesta, desde ese día: su `main` exige `Review` además de `Backend`, `Frontend` y `Design`. Es donde se probó la revisión.',
+            ],
+            ['enver y Oniel', 'Sin instalar. Allí un cambio se fusiona sin revisión.'],
+          ],
+        },
         { kind: 'heading', text: 'Niveles: cuánto modelo necesita una tarea' },
         {
           kind: 'text',
@@ -838,6 +854,7 @@ export const guide: Guide = {
         'spike/phase-0/results.md',
         'docs/launch/README.md',
         'docs/review-gate/README.md',
+        '.github/workflows/review-gate.yml',
         '.agents/skills/get-it-reviewed/SKILL.md',
         'backend/src/naia/launch.py',
         'backend/src/naia/board.py',

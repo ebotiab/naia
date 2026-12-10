@@ -15,7 +15,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / "docs" / "review-gate" / "review-gate.yml"
-COPY = ROOT / ".github" / "workflows" / "review-gate.yml"
+#: Where this repository runs its own copies of the gate's two workflows.
+INSTALLED = ROOT / ".github" / "workflows"
 
 HEAD = "a" * 40
 OTHER = "b" * 40
@@ -314,10 +315,19 @@ def test_only_the_owners_own_unedited_pass_counts(changed: dict[str, Any]) -> No
     assert decide([passed(**changed)])["state"] == "pending"
 
 
-def test_a_copy_of_the_workflow_in_this_repository_is_the_one_documented() -> None:
-    # NaIA's own repository takes the gate last, once it was tried on the sandbox.
-    if COPY.exists():
-        assert COPY.read_bytes() == WORKFLOW.read_bytes()
+@pytest.mark.parametrize("name", ["review-gate.yml", "review-nudge.yml"])
+def test_this_repository_runs_the_workflows_as_they_are_documented(name: str) -> None:
+    # NaIA has the gate itself: what runs here is, byte for byte, the file a project copies.
+    assert (INSTALLED / name).read_bytes() == (WORKFLOW.parent / name).read_bytes()
+
+
+def test_the_gate_wakes_with_this_repositorys_own_checks() -> None:
+    # `workflows: [CI, …]` in the gate names a workflow by its name. Here that is ci.yml, which
+    # must run on every pull request: one filtered by branch or path would leave some pull
+    # requests with no `Review` at all, waiting for ever.
+    ci = (INSTALLED / "ci.yml").read_text()
+    assert "\nname: CI\n" in ci
+    assert "\non:\n  pull_request:\n  push:\n" in ci
 
 
 def test_the_workflow_starts_on_what_a_public_repository_allows() -> None:
