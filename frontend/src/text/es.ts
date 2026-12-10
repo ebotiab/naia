@@ -1,5 +1,6 @@
 // Everything the visor says, in Spanish. Same keys as en.ts, which explains how to write them.
 import type { Text } from './en.ts'
+import { guide } from './guide.es.ts'
 
 export const es: Text = {
   loading: 'Cargando…',
@@ -10,6 +11,7 @@ export const es: Text = {
   navNeedsYou: 'Te necesita',
   navBoard: 'Tablero',
   navSessions: 'Sesiones',
+  navGuide: 'Cómo funciona',
   language: 'Idioma',
   refresh: 'Actualizar',
   readWhen: (when: string) => `Leído de GitHub ${when}`,
@@ -167,4 +169,23 @@ export const es: Text = {
   noProjectsHeading: 'Añade tu primer proyecto',
   noProjectsBody:
     'NaIA muestra los repositorios de este archivo. Créalo con una entrada por cada uno:',
+
+  guideChapters: 'Capítulos',
+  guideChapter: (number: number, total: number) => `Capítulo ${number} de ${total}`,
+  guideOtherChapters: 'Otros capítulos',
+  guidePrevious: 'Anterior',
+  guideNext: 'Siguiente',
+  guideLegend: 'Cómo leer la guía',
+  guideYourTurn: 'Te toca a ti',
+  guideStatus: {
+    today: 'Funciona hoy',
+    planned: 'Planeado, sin construir',
+    limit: 'Un límite de hoy',
+  },
+  guideActors: { you: 'Tú', naia: 'NaIA', github: 'GitHub', claude: 'Claude' },
+  guideSources: 'De dónde sale esto',
+  guideSourcesNote:
+    'Lo que dice este capítulo se escribió a partir de estos archivos del repositorio de NaIA, y se puede comprobar con ellos.',
+  guidePull: (number: number) => `Pull request n.º ${number}`,
+  guide,
 }

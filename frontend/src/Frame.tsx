@@ -47,6 +47,9 @@ export function Frame({ children }: { children: ReactNode }) {
           <NavLink to="/sessions" className={tab}>
             {text.navSessions}
           </NavLink>
+          <NavLink to="/how" className={tab}>
+            {text.navGuide}
+          </NavLink>
         </nav>
 
         <Ask />

@@ -1,5 +1,7 @@
 import type { components } from '../src/api/schema.d.ts'
 import { en } from '../src/text/en.ts'
+import { es } from '../src/text/es.ts'
+import { STORAGE_KEY } from '../src/text/locales.ts'
 import { expect, mockApi, test } from './api.ts'
 import { overview, project, task } from './overview.ts'
 import { png, serveShots, type ShotSet } from './png.ts'
@@ -177,3 +179,26 @@ test('an address that is no screen', { tag: '@shot' }, async ({ page }) => {
   await expect(page.getByRole('heading', { name: en.notFound })).toBeVisible()
   await shot(page, 'not-found')
 })
+
+// The guide is nine chapters of words, and the owner reads them in Spanish: every chapter has its
+// picture in both languages, so that a changed sentence is seen before it is merged.
+const guideProjects = [project('naia', [], { can_ask: true }), project('enver', [])]
+
+for (const chapter of en.guide.chapters) {
+  test(`the guide: ${chapter.id}`, { tag: '@shot' }, async ({ page }) => {
+    await mockApi(page, { 'GET /api/overview': { json: overview(guideProjects) } })
+    await page.goto(`/how/${chapter.id}`)
+    await expect(page.getByRole('heading', { level: 1, name: chapter.lead })).toBeVisible()
+    await shot(page, `guide-${chapter.id}`)
+  })
+}
+
+for (const chapter of es.guide.chapters) {
+  test(`the guide in Spanish: ${chapter.id}`, { tag: '@shot' }, async ({ page }) => {
+    await page.addInitScript((key) => localStorage.setItem(key, 'es'), STORAGE_KEY)
+    await mockApi(page, { 'GET /api/overview': { json: overview(guideProjects) } })
+    await page.goto(`/how/${chapter.id}`)
+    await expect(page.getByRole('heading', { level: 1, name: chapter.lead })).toBeVisible()
+    await shot(page, `guide-${chapter.id}-es`)
+  })
+}
