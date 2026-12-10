@@ -85,6 +85,9 @@ class Project(BaseModel):
     name: str = ""
     #: The commit status that holds a visible change until the owner approves it.
     gate: str = "Design"
+    #: The commit status that holds every change until an agent that did not write it has read
+    #: it and found nothing, or the owner passed it (docs/review-gate/).
+    review: str = "Review"
     labels: Labels = Labels()
     #: The routine that starts a Claude cloud session on this repository; None: no launching.
     claude: ClaudeRoutine | None = None
