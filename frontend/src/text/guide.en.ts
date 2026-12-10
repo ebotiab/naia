@@ -54,7 +54,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'planned',
-          text: 'Codex is planned as a second agent, to write code and to review Claude’s. Today it takes no part: every session NaIA starts is Claude’s. Chapter 5 has the detail.',
+          text: 'Codex is planned as a second agent that writes code. Today it only reviews: in a project set up for it, it reads every change before it merges. Every session NaIA starts is Claude’s. Chapter 5 has the detail.',
         },
         { kind: 'heading', text: 'What you see' },
         {
@@ -403,7 +403,7 @@ export const guide: Guide = {
             [
               'The agent stopped and needs an answer from you.',
               'A session labelled the issue `parked`: it has a question for you, or it tried and could not finish.',
-              'If it asks you something, the card shows the question and its options: choose one or write, then “Send answer”. NaIA writes your answer on the task and tells the session. If it proposes a plan, the card shows it: “Approve the plan” or “Change something”. Otherwise, read what it wrote on the issue.',
+              'If it asks you something, the card shows the question and its options: choose one or write, then “Send answer”. NaIA writes your answer on the task and tells the session. If it proposes a plan, the card shows it: “Approve the plan” or “Change something”. If the review of its change was not settled, the card shows what the reviewer wrote and what the session thinks: “Merge it as it is” or “Tell it what to do”. Otherwise, read what it wrote on the issue.',
             ],
             [
               'You answered, and the session has not gone on.',
@@ -464,6 +464,7 @@ export const guide: Guide = {
             'A card says the task’s project, its level if it has one, when it last changed and, once its change is open, which agent wrote it. Its title opens it on GitHub.',
             'A task that is “Ready”, in a project with a routine, has “Launch in Claude”. Press it once: the card then says when it was launched, with “Open the session”, and offers no second button for 30 minutes.',
             'A request of yours that a session split into parts says how many of them are done.',
+            'In a project where every change is reviewed, a card whose change is open says “Waiting for the review.” or “The review found problems.” until the review passes.',
           ],
         },
         { kind: 'heading', text: 'The sessions NaIA started' },
@@ -659,7 +660,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'planned',
-          text: 'Two things are planned: a second agent that reviews every pull request (phase 1 of the plan, not built; phase 2 makes it a check that must pass), and an approval that only a GitHub App of yours can give (phase 2), so that it no longer rests on a barrier that is Anthropic’s to change.',
+          text: 'A second agent now reviews every pull request in a project set up for it, as a check that must pass (chapter 5). Still planned: an approval that only a GitHub App of yours can give (phase 2), so that it no longer rests on a barrier that is Anthropic’s to change.',
         },
       ],
       sources: [
@@ -681,7 +682,7 @@ export const guide: Guide = {
     {
       id: 'models',
       title: 'Agents and models',
-      lead: 'Today one agent works, Claude. A project can have a routine for each level, so that a task gets the model its level asks for. Codex is planned.',
+      lead: 'Today one agent writes, Claude. In a project set up for it another one, Codex, reads each change before it merges. A project can have a routine for each level, so that a task gets the model its level asks for.',
       blocks: [
         { kind: 'heading', text: 'How it is today' },
         {
@@ -689,7 +690,12 @@ export const guide: Guide = {
           cards: [
             {
               title: 'One agent: Claude',
-              text: 'Every session NaIA starts is a Claude Code session in the cloud. Codex is not offered anywhere in NaIA.',
+              text: 'Every session NaIA starts is a Claude Code session in the cloud. Codex writes no code: NaIA offers it nowhere.',
+              status: 'today',
+            },
+            {
+              title: 'Every change is read by Codex',
+              text: 'In a project set up for it, nothing merges until Codex has read the last commit and found nothing. The session asks for the review, fixes what it finds and asks again, three times at most. When that does not settle, you decide on a card: “Merge it as it is” or “Tell it what to do”. Only you can overrule the reviewer.',
               status: 'today',
             },
             {
@@ -757,7 +763,7 @@ export const guide: Guide = {
         { kind: 'heading', text: 'How sessions keep out of each other’s way' },
         {
           kind: 'text',
-          text: 'There is nothing to coordinate between Claude and Codex, because only Claude works. What coordinates one session with another is GitHub.',
+          text: 'Claude writes and Codex, where a project has it, only reads, so there is nothing to coordinate between them. What coordinates one session with another is GitHub.',
         },
         {
           kind: 'list',
@@ -779,8 +785,8 @@ export const guide: Guide = {
               status: 'planned',
             },
             {
-              title: 'Each change reviewed by the other agent',
-              text: 'Codex would review Claude’s pull requests and Claude would review Codex’s, as a check that must pass.',
+              title: 'Claude reviews what Codex writes',
+              text: 'In a project set up for it, Codex already reviews Claude’s pull requests. Once Codex writes code as well, Claude would review its pull requests the same way.',
               status: 'planned',
             },
             {
@@ -792,7 +798,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: 'None of this can be built before four trials with your accounts. They belong to phase 0 of the plan and have not been run.',
+          text: 'None of this can be built before three trials with your accounts that have not been run. They belong to phase 0 of the plan.',
         },
         {
           kind: 'table',
@@ -806,7 +812,7 @@ export const guide: Guide = {
             [
               '10',
               'How long Codex takes to review, and whether its review can be told apart.',
-              'Not run',
+              'Run on 10 December 2026: it answers in one to two minutes when asked, never by itself, and a program can read its verdict.',
             ],
             ['11', 'That a comment naming Codex starts a Codex task.', 'Not run'],
             ['12', 'Whether a launch can choose its model and effort.', 'Not run'],
@@ -824,6 +830,8 @@ export const guide: Guide = {
         'docs/plan.md',
         'spike/phase-0/results.md',
         'docs/launch/README.md',
+        'docs/review-gate/README.md',
+        '.agents/skills/get-it-reviewed/SKILL.md',
         'backend/src/naia/launch.py',
         'backend/src/naia/board.py',
         '.agents/skills/take-the-next-issue/SKILL.md',
@@ -898,7 +906,7 @@ export const guide: Guide = {
             },
             {
               title: 'A second pair of eyes',
-              text: 'A risky change is reviewed by an agent that did not write it and is given only the task and the change. What it finds is fixed, or answered in the pull request.',
+              text: 'In a project set up for it, every change is read by an agent that did not write it before it merges. What it finds is fixed, or brought to you. A risky change is also reviewed by an agent that is given only the task and the change.',
               status: null,
             },
             {
@@ -951,6 +959,10 @@ export const guide: Guide = {
               'Showing you what it intends to build, for you to approve or change before any code.',
             ],
             [
+              '`get-it-reviewed`',
+              'Getting its pull request reviewed by an agent that did not write it, and asking you when the review does not settle.',
+            ],
+            [
               '`write-an-issue`',
               'Writing a task that a new session can take with no other context.',
             ],
@@ -971,7 +983,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'planned',
-          text: 'Two practices of the plan are not in place: a reviewer for every pull request, ideally the other agent, and the rules that must always hold moved from written instructions into hooks that enforce them.',
+          text: 'One practice of the plan is not in place: the rules that must always hold moved from written instructions into hooks that enforce them.',
         },
       ],
       sources: [
@@ -980,6 +992,7 @@ export const guide: Guide = {
         '.agents/skills/take-a-request/SKILL.md',
         '.agents/skills/ask-the-owner/SKILL.md',
         '.agents/skills/propose-a-plan/SKILL.md',
+        '.agents/skills/get-it-reviewed/SKILL.md',
         '.agents/skills/write-an-issue/SKILL.md',
         '.agents/skills/take-the-next-issue/SKILL.md',
         '.agents/skills/change-the-api/SKILL.md',
@@ -1012,7 +1025,7 @@ export const guide: Guide = {
             ],
             [
               'Claude Code',
-              'Tells a session that you answered its question or its plan. What it sends is a fixed sentence: your words stay on the task, where the session reads them.',
+              'Tells a session that you answered what it asked you: a question, a plan, or a review that was not settled. What it sends is a fixed sentence: your words stay on the task, where the session reads them.',
               'In the sign-in of the `claude` tool on your Mac. NaIA keeps nothing of it. It runs out by itself, about once a month: the card says so then, and `claude auth login` in Terminal renews it.',
             ],
           ],
@@ -1157,6 +1170,11 @@ export const guide: Guide = {
               text: 'Three files that take and compare the pictures, and a `main` that requires the status `Design`, with no exception for administrators.',
               status: null,
             },
+            {
+              title: 'To have every change reviewed',
+              text: 'Codex connected to the repository, with its code review on and no environment of its own there; two workflow files; the `get-it-reviewed` skill; and a `main` that requires the status `Review`. NaIA’s own repository does not have it yet: naia-sandbox does.',
+              status: null,
+            },
           ],
         },
         {
@@ -1220,6 +1238,7 @@ export const guide: Guide = {
         '.agents/skills/propose-a-plan/SKILL.md',
         'docs/launch/README.md',
         'docs/design-gate/README.md',
+        'docs/review-gate/README.md',
         'spike/phase-0/results.md',
         'docs/plan.md',
       ],
@@ -1240,18 +1259,18 @@ export const guide: Guide = {
           rows: [
             [
               '0 · Trials with your accounts',
-              'Eight of twelve were run on 9 December 2026: what a session may do on GitHub, launching with its claim, the gate, the pictures, a message to a session, a session’s signals, the queue advancing by itself, a session fixing what a comment asks.',
-              'Trials 9 to 12: three about Codex, and choosing the model per launch. The trial of a message to a session after a long wait is half done.',
+              'Nine of twelve were run on 9 and 10 December 2026: what a session may do on GitHub, launching with its claim, the gate, the pictures, a message to a session, a session’s signals, the queue advancing by itself, a session fixing what a comment asks, how Codex reviews.',
+              'Trials 9, 11 and 12: two about Codex writing code, and choosing the model per launch. The trial of a message to a session after a long wait is half done.',
             ],
             [
               '1 · The cockpit',
               '“Needs you” with before and after, the board, “Launch in Claude” on the routine that a task’s level names, the “Sessions” screen, the design gate on NaIA, this guide, NaIA kept running at one address and updated on your click, English and Spanish.',
-              'The design gate on enver, launching in Codex, proposing agent and model from the level, and the automatic review by the other agent.',
+              'The design gate on enver, launching in Codex, and proposing agent and model from the level.',
             ],
             [
               '2 · Sturdier',
-              'A sentence of yours becomes a task (“Ask for a change”), the claim with a code that keeps two sessions off one task, and your answer to a session’s question, written on the task and sent to the session.',
-              'An approval that no agent could forge, a review that must pass, a sign when a session stops, sending a session any other message or stopping it from NaIA, and work handed to Codex while the Mac sleeps.',
+              'A sentence of yours becomes a task (“Ask for a change”), the claim with a code that keeps two sessions off one task, your answer to a session’s question, written on the task and sent to the session, and a review by Codex that must pass before a change merges, for a project set up for it.',
+              'An approval that no agent could forge, a sign when a session stops, sending a session any other message or stopping it from NaIA, and work handed to Codex while the Mac sleeps.',
             ],
             [
               '3 · Several projects',

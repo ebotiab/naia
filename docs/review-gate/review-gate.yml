@@ -1,0 +1,227 @@
+# The review gate: what stops a pull request until an agent that did not write it has read it.
+#
+# Copy to .github/workflows/review-gate.yml, and make `Review` a required status check of main,
+# required from GitHub Actions. NaIA's docs/review-gate/README.md explains the whole arrangement.
+#
+# It sets the commit status `Review` on the last commit of a pull request:
+#
+# - success when the reviewer (Codex) read that very commit and found nothing, when the owner
+#   passed that very commit in NaIA, or when the pull request is a dependency update that only
+#   Dependabot wrote;
+# - failure when the reviewer found problems in it;
+# - pending in every other case: nobody asked the reviewer, it has not answered, its verdict is
+#   about an earlier commit, the pull request does not go into the main branch, or it was moved
+#   there after its review.
+#
+# Every run decides again from what GitHub holds now, never from the event that started it, and
+# the runs of one pull request go one after another: the order of events does not matter.
+#
+# It runs when the project's checks start and end for a pull request (that is every push to
+# one), when the pull request is moved to another base (review-nudge.yml), and at every
+# comment on one. GitHub takes a `workflow_run` and an `issue_comment`
+# workflow from the default branch, so a pull request cannot edit its own gate. It checks
+# nothing out and runs no code of the pull request. What it reads of it (comments, who wrote
+# each commit) it reads as data.
+#
+# `pull_request_target` would say "a pull request changed" directly, and GitHub refuses it on a
+# public repository unless its Actions policy allows it: the run never starts.
+name: Review gate
+
+on:
+  # `workflows` names a workflow of the project that runs on every pull request, its CI, and
+  # the one that runs when a pull request's base changes (review-nudge.yml).
+  # The audit flags this trigger because some uses run a pull request's code or trust its
+  # artifacts with write access. This workflow runs none of it and reads no artifact.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI, Review nudge]
+    types: [requested, completed]
+  issue_comment:
+    types: [created, edited, deleted]
+
+permissions: {}
+
+concurrency:
+  group: review-gate-${{ github.event.workflow_run.pull_requests[0].number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Decide
+    # The checks of a push to main, and a comment on an issue, are not about a pull request.
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request')
+      || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: Set the Review status on the head commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.workflow_run.pull_requests[0].number || github.event.issue.number }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+          # The status this gate sets: the name main requires.
+          CONTEXT: Review
+        run: |
+          set -euo pipefail
+          # The checks of a pull request from a fork arrive without its number. It gets no
+          # status, so it stays blocked.
+          if ! [[ "$PR" =~ ^[0-9]+$ ]]; then
+            echo "No pull request of this repository to decide about."
+            exit 0
+          fi
+
+          # The pull request as it is now: the event may be about a commit it has left behind.
+          gh api "repos/$REPO/pulls/$PR" > pull.json
+          read -r state head from <<<"$(jq -r '"\(.state) \(.head.sha) \(.head.repo.full_name // "-")"' pull.json)" || true
+          if [ "${state:-}" != open ] || ! [[ "${head:-}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "PR #$PR is closed. Leaving it as it is."
+            exit 0
+          fi
+          # A pull request from a fork gets no status, so it stays blocked.
+          if [ "${from:-}" != "$REPO" ]; then
+            echo "PR #$PR comes from another repository. Leaving it without a status."
+            exit 0
+          fi
+
+          # When it was last moved to another base branch, if it ever was: a verdict from before
+          # was about the difference against the old one.
+          moved="$(gh api "repos/$REPO/issues/$PR/events" --paginate \
+            --jq '.[] | select(.event == "base_ref_changed") | .created_at' | sort | tail -n 1)"
+
+          # Who wrote each commit, and whether GitHub verified its signature.
+          gh api "repos/$REPO/pulls/$PR/commits" --paginate \
+            --jq '.[] | {login: (.author.login // null), verified: (.commit.verification.verified == true)}' \
+            | jq -s . > commits.json
+
+          # Its comments, with what the REST API alone tells: whether one came through an app.
+          gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | {id, login: .user.login, type: .user.type, association: .author_association,
+                         app: (.performed_via_github_app.slug // null), created_at, updated_at, body}' \
+            | jq -s . > comments.json
+
+          # And what GraphQL alone tells: who edited each one. A comment older than the last
+          # hundred has no answer here, and decides nothing.
+          owner="${REPO%%/*}"
+          name="${REPO#*/}"
+          gh api graphql -f owner="$owner" -f name="$name" -F number="$PR" -f query='
+            query($owner: String!, $name: String!, $number: Int!) {
+              repository(owner: $owner, name: $name) {
+                pullRequest(number: $number) {
+                  comments(last: 100) {
+                    nodes { databaseId userContentEdits(last: 50) { nodes { editor { login } } } }
+                  }
+                }
+              }
+            }' --jq '[.data.repository.pullRequest.comments.nodes[]
+                      | {id: .databaseId, editors: [.userContentEdits.nodes[] | (.editor.login // "")]}]' \
+            > edits.json
+
+          jq -n --arg default "$DEFAULT" --arg moved "$moved" \
+            --slurpfile pull pull.json --slurpfile commits commits.json \
+            --slurpfile comments comments.json --slurpfile edits edits.json '
+            ($edits[0] | map({key: (.id | tostring), value: .editors}) | from_entries) as $by
+            | {default: $default,
+               pull: {state: $pull[0].state, base: $pull[0].base.ref, head: $pull[0].head.sha,
+                      author: $pull[0].user.login, branch: $pull[0].head.ref,
+                      retargeted_at: (if $moved == "" then null else $moved end)},
+               commits: $commits[0],
+               comments: ($comments[0] | map(del(.id) + {editors: $by[.id | tostring]}))}' > case.json
+
+          cat > rules.jq <<'RULES'
+          # rules:start
+          # One document in (the pull request, its commits, its comments), one decision out.
+          # backend/tests/test_review_gate.py runs this program: change both together.
+
+          # The reviewer: Codex, writing through its own app.
+          def from_reviewer:
+            .type == "Bot" and .login == "chatgpt-codex-connector[bot]"
+            and .app == "chatgpt-codex-connector";
+
+          # Its summary comment opens with two lines for programs. A comment that only holds
+          # them further down (quoted, repeated) is not one.
+          def summary:
+            (.body | split("\n")) as $lines
+            | (($lines[0] // "") | rtrimstr("\r")) == "<!-- codex-pull-request-review-summary -->"
+              and (($lines[1] // "") | startswith("<!-- codex-review-state:v1 "));
+
+          # What it says: one JSON object, or null when it cannot be read.
+          def said:
+            .body | split("\n")[1] | rtrimstr("\r")
+            | ltrimstr("<!-- codex-review-state:v1 ") | rtrimstr("-->")
+            | try fromjson catch null;
+
+          def part(name): if type == "object" and (.[name] | type) == "object" then .[name] else {} end;
+
+          # Written after the pull request was last moved to another base branch, if it ever
+          # was. A review from before read the difference against the old base, not what that
+          # base held; and a pass from before was of a change that went somewhere else.
+          def since(moved): moved == null or .created_at > moved;
+
+          . as $in
+          | $in.pull.head as $head
+          # The newest summary is the one that counts, and only as the reviewer left it: one
+          # that anybody else edited, or whose edits GitHub did not list, decides nothing.
+          | $in.pull.retargeted_at as $moved
+          | ([$in.comments[] | select(from_reviewer and summary)] | last) as $summary
+          | ($summary != null and ($summary | since($moved) | not)) as $outdated
+          | (if $summary != null and ($outdated | not)
+                and ($summary.editors | type) == "array"
+                and ($summary.editors | all(. == "chatgpt-codex-connector"))
+             then ($summary | said) else null end) as $verdict
+          | ($verdict | part("code_review")) as $code
+          | ($verdict | part("security_review")) as $security
+          # The owner passes a commit from NaIA, which writes this comment with his own login.
+          # A session writes through an app, so it cannot write one that counts.
+          | any($in.comments[];
+                .type == "User" and .association == "OWNER" and .app == null
+                and .created_at == .updated_at and .editors == [] and since($moved)
+                and ((.body | split("\n")[0] // "" | rtrimstr("\r"))
+                     == "<!-- naia:pass head=\($head) -->")) as $passed
+          | if $in.pull.base != $in.default then
+              # A verdict on a small difference against another branch says nothing about main.
+              {state: "pending", description: "It does not go into \($in.default)"}
+            elif $in.pull.author == "dependabot[bot]"
+                 and (($in.pull.branch // "") | startswith("dependabot/"))
+                 and ($in.commits | length) > 0
+                 and all($in.commits[]; .login == "dependabot[bot]" and .verified == true) then
+              # Dependabot opened it from its own branch and nobody else added a commit.
+              {state: "success", description: "A dependency update: not reviewed"}
+            elif $passed then
+              {state: "success", description: "Passed by the owner in NaIA"}
+            elif $outdated then
+              {state: "pending",
+               description: "Moved to \($in.default) after its review: only the owner can pass it"}
+            elif $code.status == "completed" and $code.commit_sha == $head
+                 and ($code.has_any_findings | type) == "boolean"
+                 # A security review, where the project has one, must have finished on this
+                 # commit as well.
+                 and ($security.status == null
+                      or ($security.status == "completed" and $security.commit_sha == $head)) then
+              # Any finding counts, also one whose thread somebody resolved: a fix is a commit.
+              if $code.has_any_findings == false and $security.has_any_findings != true then
+                {state: "success", description: "The reviewer found nothing"}
+              else
+                {state: "failure", description: "The reviewer found problems"}
+              end
+            else
+              {state: "pending", description: "Waiting for the reviewer"}
+            end
+          # rules:end
+          RULES
+
+          decision="$(jq -c -f rules.jq case.json)"
+          status="$(jq -r .state <<<"$decision")"
+          description="$(jq -r .description <<<"$decision")"
+          if ! [[ "$status" =~ ^(success|failure|pending)$ ]]; then
+            echo "The rules gave no decision. Leaving PR #$PR as it is."
+            exit 1
+          fi
+          gh api "repos/$REPO/statuses/$head" \
+            -f state="$status" -f context="$CONTEXT" -f description="$description" >/dev/null
+          echo "PR #$PR at $head: $CONTEXT=$status ($description)"

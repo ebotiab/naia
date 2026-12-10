@@ -22,7 +22,8 @@ keychain = "naia-spike"
 
 # A project with its own label names says which is which. Everything here is optional:
 # `name` is what NaIA calls the project, `gate` the commit status that holds a visible change
-# until you approve it (default "Design").
+# until you approve it (default "Design"), and `review` the one that holds every change until
+# the reviewer has read it (default "Review"; docs/review-gate/README.md).
 [[project]]
 repo = "ebotiab/enver"
 name = "enver"

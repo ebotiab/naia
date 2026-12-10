@@ -1,0 +1,30 @@
+# Wakes the review gate when a pull request is moved to another base branch.
+#
+# Copy to .github/workflows/review-nudge.yml, next to review-gate.yml. NaIA's
+# docs/review-gate/README.md explains the whole arrangement.
+#
+# The gate runs when the project's checks start and end, and at every comment. Moving a pull
+# request to another base (a stacked one that now goes into main) is neither: its `Review` would
+# keep saying "It does not go into main" until the next push or comment. This workflow does
+# nothing but run when a pull request is edited, and the gate runs after it.
+#
+# It decides nothing, reads nothing and may do nothing: a pull request that removed or changed
+# it would only lose the reminder, never gain a status from it.
+name: Review nudge
+
+on:
+  pull_request:
+    types: [edited]
+
+permissions: {}
+
+jobs:
+  nudge:
+    name: Nudge
+    # An edit of the title or the description moves nothing.
+    if: github.event.changes.base
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Say why this ran
+        run: echo "The base branch of this pull request changed. The review gate decides again."

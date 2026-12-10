@@ -7,6 +7,7 @@ import { useOwnerToken } from '../overview/useSession'
 import { useText } from '../text/useText.ts'
 import { PlanBlock } from './PlanBlock'
 import { QuestionBlock } from './QuestionBlock'
+import { ReviewBlock } from './ReviewBlock'
 import type { Question } from './types'
 
 const primary =
@@ -17,7 +18,8 @@ const field =
 /**
  * The owner's answer to a session's question: one of its options, his own words, or both. To a
  * plan the two choices are NaIA's own, approve or change, and one of them must be made: his words
- * alone would not say which.
+ * alone would not say which. A review that was not settled is answered the same way: he merges
+ * the change as it is, at the commit this card shows, or says what to do.
  * Choosing an option sends nothing; one press of "Send answer" does. What is sent names the
  * question this card shows, with the seal of its wording: if the session asked again or reworded
  * it since, NaIA refuses and says so. The card that shows another question, or another wording,
@@ -40,18 +42,29 @@ export function ReplyControl({
   const name = useId()
   const box = useId()
   const plan = question.kind === 'plan'
+  const review = question.kind === 'review'
+  // A plan and a review are decided, not answered: approve (or pass), or change.
+  const decides = plan || review
   const closed = question.options.length > 0
-  // A plan's two choices, as `chosen` holds them: they are no option of the session's.
-  const choices = [
-    { value: 'approve', label: text.planApprove },
-    { value: 'change', label: text.planChange },
-  ]
+  // The two choices, as `chosen` holds them: they are no option of the session's. A review
+  // whose change is gone, or stands on no known commit, cannot be passed.
+  const choices = review
+    ? [
+        { value: 'approve', label: text.reviewPass, off: !task.pull || !task.head },
+        { value: 'change', label: text.reviewChange, off: false },
+      ]
+    : [
+        { value: 'approve', label: text.planApprove, off: false },
+        { value: 'change', label: text.planChange, off: false },
+      ]
 
   if (reply.isSuccess) {
     const outcome = reply.data.told.outcome
     return (
       <output className="mt-5 block font-semibold">
-        {outcome === 'delivered' ? (
+        {review && reply.variables.body.approve ? (
+          <span className="text-kelp">{text.reviewPassed}</span>
+        ) : outcome === 'delivered' ? (
           <span className="text-kelp">{text.answeredGoesOn}</span>
         ) : (
           text.told[outcome]
@@ -61,7 +74,7 @@ export function ReplyControl({
   }
 
   const said = words.trim()
-  const decided = plan
+  const decided = decides
     ? chosen === 'approve' || (chosen === 'change' && Boolean(said))
     : chosen !== null || Boolean(said)
   const ready = Boolean(token) && decided && !reply.isPending
@@ -74,9 +87,11 @@ export function ReplyControl({
         issue,
         question: question.id,
         seal: question.seal,
-        option: plan ? null : chosen,
+        option: decides ? null : chosen,
         text: said,
-        approve: plan && chosen === 'approve',
+        approve: decides && chosen === 'approve',
+        // A pass is of the commit he was shown, and of no other.
+        ...(review ? { head: chosen === 'approve' ? task.head : null } : {}),
       },
       params: { header: { 'x-naia-token': token } },
     })
@@ -98,9 +113,9 @@ export function ReplyControl({
           {text.cutNote}
         </p>
       )}
-      {plan ? (
+      {decides ? (
         <>
-          <PlanBlock plan={question} />
+          {review ? <ReviewBlock review={question} task={task} /> : <PlanBlock plan={question} />}
           <fieldset className="mt-5">
             <legend className="text-sm font-medium text-tide dark:text-haze">
               {text.planAnswer}
@@ -109,11 +124,12 @@ export function ReplyControl({
               {choices.map((choice) => (
                 <label
                   key={choice.value}
-                  className="flex cursor-pointer items-center gap-3 rounded-2xl border border-shoal px-4 py-3 hover:border-tide has-checked:border-ink has-checked:bg-foam dark:border-trench dark:hover:border-haze dark:has-checked:border-mist dark:has-checked:bg-deep"
+                  className="flex cursor-pointer items-center gap-3 rounded-2xl border border-shoal px-4 py-3 hover:border-tide has-checked:border-ink has-checked:bg-foam has-disabled:cursor-default has-disabled:opacity-50 dark:border-trench dark:hover:border-haze dark:has-checked:border-mist dark:has-checked:bg-deep"
                 >
                   <input
                     type="radio"
                     name={name}
+                    disabled={choice.off}
                     checked={chosen === choice.value}
                     onChange={() => setChosen(choice.value)}
                     className="size-4 shrink-0 accent-ink dark:accent-mist"
@@ -156,9 +172,11 @@ export function ReplyControl({
       )}
 
       <label htmlFor={box} className="mt-5 block text-sm font-medium text-tide dark:text-haze">
-        {plan
+        {decides
           ? chosen === 'change'
-            ? text.planChangeWords
+            ? review
+              ? text.reviewChangeWords
+              : text.planChangeWords
             : text.planApproveWords
           : closed
             ? text.replyWords
@@ -177,7 +195,13 @@ export function ReplyControl({
           {reply.isPending ? text.askSending : text.replySend}
         </button>
         <p className="min-w-0 flex-1 basis-64 text-sm text-tide dark:text-haze">
-          {plan ? text.planNote : text.replyNote}
+          {review
+            ? task.review === 'waiting'
+              ? text.reviewNoteUnread
+              : text.reviewNote
+            : plan
+              ? text.planNote
+              : text.replyNote}
         </p>
       </div>
       {reply.isError && (

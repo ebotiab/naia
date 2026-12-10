@@ -14,7 +14,14 @@ from typing import Any
 import pytest
 
 from naia import github
-from naia.github import GitHubProblem, download_gh, fetch_snapshot, parse_snapshot, run_gh
+from naia.github import (
+    GitHubProblem,
+    PullRequest,
+    download_gh,
+    fetch_snapshot,
+    parse_snapshot,
+    run_gh,
+)
 
 FIXTURE = Path(__file__).parent / "fixtures" / "snapshot-naia-sandbox.json"
 
@@ -297,3 +304,58 @@ def test_an_open_issue_carries_what_it_says() -> None:
     # The recorded answer has no bodies, and a closed issue is asked for none.
     assert all(i.body == "" for i in parse_snapshot("ebotiab/naia-sandbox", recorded()).issues)
     assert " body\n" in github.QUERY
+
+
+BADGE = "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  "
+
+
+def thread(body: str, *, login: str = "chatgpt-codex-connector", kind: str = "Bot") -> Any:
+    return {
+        "isOutdated": False,
+        "comments": {"nodes": [{"author": {"login": login, "__typename": kind}, "body": body}]},
+    }
+
+
+def with_threads(*threads: Any) -> PullRequest:
+    payload = recorded()
+    node = payload["data"]["repository"]["pullRequests"]["nodes"][0]
+    node["reviewThreads"] = {"nodes": list(threads)}
+    return parse_snapshot("ebotiab/naia-sandbox", payload).pulls[0]
+
+
+def test_a_pull_request_carries_what_the_reviewer_found() -> None:
+    pull = with_threads(
+        thread(BADGE + "Return zero for an empty message list**\n\nWhen `texts` is empty…"),
+        thread("Sort messages by descending length\nThe rest."),
+    )
+    assert pull.findings == [
+        "Return zero for an empty message list",
+        "Sort messages by descending length",
+    ]
+
+
+def test_only_the_reviewers_own_threads_that_still_apply_are_findings() -> None:
+    outdated = thread(BADGE + "Fixed since**") | {"isOutdated": True}
+    pull = with_threads(
+        outdated,
+        thread("A person's remark", login="ebotiab", kind="User"),
+        thread("A user named like it", kind="User"),
+        thread("Another bot's", login="dependabot"),
+        {"isOutdated": False, "comments": {"nodes": []}},
+        {"isOutdated": False, "comments": {"nodes": [{"author": None, "body": "Gone"}]}},
+        thread(BADGE + "  **"),
+        thread(BADGE + "The one that counts**"),
+    )
+    assert pull.findings == ["The one that counts"]
+
+
+def test_findings_are_cut_to_size() -> None:
+    pull = with_threads(*(thread(f"Finding {n} " + "x" * 300) for n in range(12)))
+    assert len(pull.findings) == github.FINDINGS == 8
+    assert all(len(finding) == github.FINDING == 200 for finding in pull.findings)
+    assert pull.findings[0].endswith("…")
+
+
+def test_a_pull_request_read_without_threads_has_no_findings() -> None:
+    assert parse_snapshot("ebotiab/naia-sandbox", recorded()).pulls[0].findings == []
+    assert "reviewThreads" in github.QUERY

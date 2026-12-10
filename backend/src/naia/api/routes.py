@@ -135,8 +135,11 @@ class Answer(BaseModel):
     text: Annotated[
         str, StringConstraints(strip_whitespace=True, max_length=MOST, pattern=_TYPED)
     ] = ""
-    #: He approves the plan the card shows. Only a plan can be approved.
+    #: He approves the plan the card shows, or passes the change of a review that was not
+    #: settled. A plain question cannot be approved.
     approve: bool = False
+    #: For a review he passes: the commit the visor showed. NaIA passes that one and no other.
+    head: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
 
     @model_validator(mode="after")
     def says_something(self) -> Self:
@@ -367,6 +370,7 @@ async def reply(
             body.option,
             body.text,
             approve=body.approve,
+            head=body.head,
             fetch=service.fresh,
             run=run,
             tell=_teller(project, body.issue, send, log, service),

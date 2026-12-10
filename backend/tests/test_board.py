@@ -467,3 +467,107 @@ def test_parts_are_read_from_the_list_and_nothing_else() -> None:
 def test_a_parked_request_with_parts_still_needs_him() -> None:
     task = only(tasks([request(PARTS, "parked")]))
     assert (task.state, task.reason) == ("needs_you", "blocked")
+
+
+def test_a_task_says_that_its_review_is_waited_for() -> None:
+    task = only(tasks([], [pull(14, Backend="success", Review="pending")]))
+    assert (task.state, task.reason, task.review) == ("checking", None, "waiting")
+
+
+def test_a_task_says_that_its_review_found_problems() -> None:
+    found = pull(14, Backend="success", Review="failure").model_copy(
+        update={"findings": ["Return zero for an empty list"]}
+    )
+    task = only(tasks([], [found]))
+    assert (task.state, task.review) == ("checking", "problems")
+    assert task.findings == ["Return zero for an empty list"]
+
+
+def test_a_review_that_passed_says_nothing() -> None:
+    task = only(tasks([], [pull(14, Backend="success", Review="success", Design="pending")]))
+    assert (task.state, task.reason, task.review) == ("needs_you", "design", None)
+
+
+def test_the_look_is_not_asked_for_while_the_review_is_pending() -> None:
+    task = only(tasks([], [pull(14, Backend="success", Review="pending", Design="pending")]))
+    assert (task.state, task.reason) == ("checking", None)
+
+
+def test_a_review_nobody_asked_for_ends_up_with_the_owner() -> None:
+    old = NOW - STUCK_AFTER - dt.timedelta(minutes=1)
+    task = only(tasks([], [pull(14, updated=old, Backend="success", Review="pending")]))
+    assert (task.state, task.reason, task.review) == ("needs_you", "stuck", "waiting")
+    # Something else still running is not a forgotten review.
+    running = pull(14, updated=old, Backend="pending", Review="pending")
+    assert only(tasks([], [running])).state == "checking"
+
+
+def test_the_review_has_the_name_the_project_gives_it() -> None:
+    project = Project(repo="o/r", review="Revisión")
+    checks = [Check(name="Backend", state="success"), Check(name="Revisión", state="failure")]
+    task = only(tasks([], [pull(14).model_copy(update={"checks": checks})], project=project))
+    assert task.review == "problems"
+    assert only(tasks([], [pull(14, Review="failure")], project=project)).review is None
+
+
+def test_a_task_without_a_pull_request_has_no_review() -> None:
+    task = only(tasks([issue(7, "approved")]))
+    assert (task.review, task.findings) == (None, [])
+
+
+REVIEW_ASKED = "<!-- naia:review session=cse_015MWtKFqZhGTp9C5jVV6J3M -->\n### Review\nNot settled."
+
+
+def passed_review(*, approved: bool = True, **checks: CheckState) -> Task:
+    """Issue #7, parked on a review question he answered, with its pull request #14."""
+    mark = f"<!-- naia:answer question=1{' approved' if approved else ''} -->"
+    parked = issue(7, "approved", "parked").model_copy(
+        update={"comments": [said(1, REVIEW_ASKED, -30), said(2, f"{mark}\n\nFine.", -10)]}
+    )
+    change = pull(14, closes=(7,)).model_copy(
+        update={"checks": [Check(name=name, state=state) for name, state in checks.items()]}
+    )
+    return only(tasks([parked], [change]))
+
+
+def test_a_change_he_passed_goes_on_to_the_look_he_has_to_approve() -> None:
+    # Its issue is still parked: the session may be gone. What is left is the pull request's.
+    task = passed_review(Backend="success", Review="success", Design="pending")
+    assert (task.state, task.reason, task.question) == ("needs_you", "design", None)
+
+
+def test_a_change_he_passed_is_being_checked_until_its_checks_are_done() -> None:
+    task = passed_review(Backend="success", Review="failure")
+    assert (task.state, task.reason, task.question) == ("checking", None, None)
+
+
+def test_a_review_he_answered_with_words_stays_with_its_session() -> None:
+    task = passed_review(approved=False, Backend="success", Review="failure")
+    assert (task.state, task.reason) == ("needs_you", "unheard")
+    assert task.question is not None
+
+
+def test_an_approved_plan_is_not_a_passed_change() -> None:
+    plan = "<!-- naia:plan -->\n### Plan\nA button."
+    parked = issue(7, "approved", "parked").model_copy(
+        update={
+            "comments": [
+                said(1, plan, -30),
+                said(2, "<!-- naia:answer question=1 approved -->\n\n**Approved**", -10),
+            ]
+        }
+    )
+    task = only(tasks([parked], [pull(14, closes=(7,), Backend="success", Design="pending")]))
+    assert (task.state, task.reason) == ("needs_you", "unheard")
+
+
+def test_a_passed_review_without_a_pull_request_stays_parked() -> None:
+    parked = issue(7, "approved", "parked").model_copy(
+        update={
+            "comments": [
+                said(1, REVIEW_ASKED, -30),
+                said(2, "<!-- naia:answer question=1 approved -->", -10),
+            ]
+        }
+    )
+    assert only(tasks([parked])).reason == "unheard"

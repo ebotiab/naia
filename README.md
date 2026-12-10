@@ -8,7 +8,7 @@ The template never changes them, so `copier update` cannot conflict there ("Temp
 <!-- project:start -->
 NaIA shows, for each of your projects, what the agents are doing and what is waiting for you.
 You decide what gets built and how it looks; Claude Code writes the code in cloud sessions that
-keep working while your Mac sleeps (Codex is planned as a second agent, and takes no part yet). GitHub is the source of truth: NaIA reads
+keep working while your Mac sleeps (Codex writes no code yet: in a project set up for it, it reads each change before it merges). GitHub is the source of truth: NaIA reads
 issues, pull requests and checks, and keeps nothing that GitHub already knows.
 
 It runs only on your Mac. The research, the decisions and the roadmap are in
@@ -18,7 +18,7 @@ It runs only on your Mac. The research, the decisions and the roadmap are in
 
 | Screen | What it is for |
 | --- | --- |
-| **Needs you** | The first screen: only what waits for you. A visible change to approve, a session's question or plan to answer, a change that stopped moving. When nothing does, it says so. |
+| **Needs you** | The first screen: only what waits for you. A visible change to approve, a session's question or plan to answer, a review that was not settled, a change that stopped moving. When nothing does, it says so. |
 | **Board** | Every task of every project under its state, from an idea to done. A task that is ready has "Launch in Claude". |
 | **Sessions** | The Claude sessions NaIA started, newest first: the task of each, whether it is still working, and a link to open it on claude.ai. |
 | **How it works** | A guide to NaIA itself (below). |
@@ -70,6 +70,11 @@ you answer there:
 - **A plan**, when the work is expensive to get wrong, or when you ticked "Show me the plan
   before any code" in the box. The card shows what the session intends to build: "Approve the
   plan" or "Change something".
+
+In a project where every change is reviewed before it merges ([docs/review-gate/](docs/review-gate/README.md)),
+a third card can reach you, after the code: **a review that was not settled**. It shows what
+the reviewer wrote and what the session thinks: "Merge it as it is" or "Tell it what to do".
+Only you can overrule the reviewer.
 
 NaIA writes your answer on the task and tells the session, which goes on. Telling it needs
 Claude Code signed in on your Mac (`claude auth login`); when that sign-in has run out, the card
