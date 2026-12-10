@@ -359,3 +359,16 @@ def test_findings_are_cut_to_size() -> None:
 def test_a_pull_request_read_without_threads_has_no_findings() -> None:
     assert parse_snapshot("ebotiab/naia-sandbox", recorded()).pulls[0].findings == []
     assert "reviewThreads" in github.QUERY
+
+
+def test_an_issue_says_whether_someone_is_assigned_to_it() -> None:
+    payload = recorded()
+    nodes = payload["data"]["repository"]["open"]["nodes"]
+    next(n for n in nodes if n["number"] == 6)["assignees"] = {"totalCount": 1}
+    next(n for n in nodes if n["number"] == 7)["assignees"] = {"totalCount": 0}
+    issues = {i.number: i for i in parse_snapshot("ebotiab/naia-sandbox", payload).issues}
+    assert issues[6].assigned
+    assert not issues[7].assigned
+    # The recorded answer has no assignees: nobody is.
+    assert not any(i.assigned for i in parse_snapshot("ebotiab/naia-sandbox", recorded()).issues)
+    assert "assignees(first: 1) { totalCount }" in github.QUERY
