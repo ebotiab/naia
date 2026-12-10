@@ -1130,8 +1130,8 @@ export const guide: Guide = {
             ],
             [
               '2 · Más robusta',
-              'Una frase tuya se convierte en tarea («Pedir un cambio»), y el reclamo con un código que impide que dos sesiones cojan la misma tarea.',
-              'Una aprobación que ningún agente pueda falsificar, una revisión que tenga que pasar, un aviso cuando una sesión se para, enviar un mensaje a una sesión o pararla desde NaIA, y trabajo entregado a Codex mientras el Mac duerme.',
+              'Una frase tuya se convierte en tarea («Pedir un cambio»), el reclamo con un código que impide que dos sesiones cojan la misma tarea, y tu respuesta a la pregunta de una sesión, escrita en la tarea y enviada a la sesión.',
+              'Una aprobación que ningún agente pueda falsificar, una revisión que tenga que pasar, un aviso cuando una sesión se para, enviar a una sesión cualquier otro mensaje o pararla desde NaIA, y trabajo entregado a Codex mientras el Mac duerme.',
             ],
             [
               '3 · Varios proyectos',
@@ -1185,6 +1185,7 @@ export const guide: Guide = {
         'spike/phase-0/results.md',
         'backend/src/naia/projects.py',
         'README.md',
+        'backend/src/naia/tell.py',
         'pull/4',
         'pull/6',
       ],
