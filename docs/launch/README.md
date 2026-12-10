@@ -133,9 +133,19 @@ why in one sentence, with "Tell the session again":
 | NaIA cannot tell whether the session got the message | Claude Code did not answer in a minute | Open the session; tell it again if it did not move |
 | NaIA did not find Claude Code on this Mac | `claude` is not on NaIA's `PATH` nor in `~/.local/bin` | Install it, or set `NAIA_CLAUDE_CLI` (`backend/.env.example`) |
 
-**What is verified and what is not** (2026-12-10). A message sent this way reached a session at
-once and after 3 h 40 min idle (`spike/phase-0/results.md`, check 5), and an expired permission
-answered as the table says. A session idle for 12 or 48 hours, and one that ended, were never
-tried: what NaIA shows for them comes from Claude Code's own pages, not from a run. NaIA passes
-`--safe-mode` so that none of the owner's own Claude Code settings load; that flag together with
-`--cloud` is untried too.
+**What is verified and what is not** (2026-12-10). The whole loop ran once against a real
+session, on `ebotiab/naia-sandbox` (issue #30, pull request #31), from a working copy of NaIA:
+
+| Time (UTC) | What happened |
+| --- | --- |
+| 11:09:20 | "Ask for a change" made the issue and fired the routine |
+| 11:10:03 | The session asked in the agreed form, with three options, and parked the issue a second later |
+| 11:10:39 | The owner's answer (an option and a sentence of his own) was sent from the card: NaIA wrote the comment |
+| 11:10:42 | Claude Code took the message (`--safe-mode` with `--cloud` works), 2.6 seconds after it was sent |
+| 11:10:49 | The session took `parked` off and went on |
+| 11:11:28 | Its pull request merged, with the option he chose and what he added |
+
+That session did not have the `ask-the-owner` skill in its repository: the skill's text travelled
+in the request. Still untried: a session idle for 12 or 48 hours, and one that ended (what NaIA
+shows for it comes from Claude Code's own pages, not from a run); an expired permission was seen
+in phase 0 (`spike/phase-0/results.md`, check 5) but not since NaIA reads it.
