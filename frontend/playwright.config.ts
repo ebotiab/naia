@@ -25,6 +25,20 @@ process.env.E2E_PORT ??= String(await freePort())
 const port = Number(process.env.E2E_PORT)
 const baseURL = `http://127.0.0.1:${port}`
 
+// With SHOTS=1 the tests take pictures (e2e/shots.ts), and two pictures of the same screen must be
+// identical byte for byte: the browser draws in one tile, so rounded edges come out the same
+// every time (docs/design-gate/README.md).
+const SHOTS_ARGS =
+  process.env.SHOTS === '1'
+    ? [
+        '--disable-partial-raster',
+        '--default-tile-width=8192',
+        '--default-tile-height=8192',
+        '--max-untiled-layer-width=8192',
+        '--max-untiled-layer-height=8192',
+      ]
+    : []
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 30_000,
@@ -43,9 +57,10 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     // Where Playwright cannot download its own browser (a cloud coding session), E2E_CHROME_PATH
     // names a Chrome that is already installed (scripts/cloud-setup.sh sets it).
-    launchOptions: process.env.E2E_CHROME_PATH
-      ? { executablePath: process.env.E2E_CHROME_PATH }
-      : {},
+    launchOptions: {
+      args: SHOTS_ARGS,
+      ...(process.env.E2E_CHROME_PATH ? { executablePath: process.env.E2E_CHROME_PATH } : {}),
+    },
   },
   webServer: {
     command: `npm run dev -- --port ${port} --strictPort --host 127.0.0.1`,

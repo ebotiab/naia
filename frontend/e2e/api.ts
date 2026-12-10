@@ -20,8 +20,25 @@ import { expect, test as base, type Page, type Request } from '@playwright/test'
 
 export { expect }
 
-/** Playwright's `test`, which also fails when the visor's own modules did not load. */
-export const test = base.extend<{ visorLoads: void }>({
+/**
+ * The time a test that takes a picture (tagged `@shot`, e2e/shots.ts) sees: an hour after the
+ * moment the tests' data is read at (READ_AT in overview.ts). Cards say how long ago things
+ * happened, and a picture must not change because the clock moved between two runs.
+ */
+export const SHOT_TIME = new Date('2026-12-09T16:00:00Z')
+
+/**
+ * Playwright's `test`, which also fails when the visor's own modules did not load, and holds the
+ * clock still in the tests that take pictures.
+ */
+export const test = base.extend<{ visorLoads: void; stillClock: void }>({
+  stillClock: [
+    async ({ page }, run, info) => {
+      if (info.tags.includes('@shot')) await page.clock.setFixedTime(SHOT_TIME)
+      await run()
+    },
+    { auto: true },
+  ],
   visorLoads: [
     async ({ page }, run) => {
       const failed: string[] = []

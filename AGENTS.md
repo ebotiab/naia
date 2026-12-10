@@ -77,6 +77,12 @@ never use its port.
 - NaIA never updates itself. A newer `main` starts running only when the owner presses "Update
   NaIA" (`POST /api/update`, at the commit he was shown) or runs `make install`. Nothing else may
   change `~/.naia/app`: no timer, no hook, no merge.
+- NaIA has its own design gate (`docs/design-gate/`): `main` requires the status `Design`, so a
+  pull request that changes a screen, or a control path, waits for the owner's approval in NaIA
+  and is not merged on green. A complete pull request with green checks ends the task there. A
+  new screen or state gets its picture in `frontend/e2e/screens.spec.ts`, where the clock is held
+  still. `.github/workflows/shots.yml`, `design-gate.yml` and `frontend/e2e/shots.ts` are copies
+  of the files in `docs/design-gate/`: change both together.
 
 **Lessons that cost time.**
 
