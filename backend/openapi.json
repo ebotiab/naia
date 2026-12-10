@@ -820,6 +820,18 @@
             "type": "boolean",
             "title": "Approve",
             "default": false
+          },
+          "head": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head"
           }
         },
         "type": "object",
@@ -1218,7 +1230,8 @@
             "type": "string",
             "enum": [
               "question",
-              "plan"
+              "plan",
+              "review"
             ],
             "title": "Kind",
             "default": "question"
@@ -1566,6 +1579,29 @@
                 "type": "null"
               }
             ]
+          },
+          "review": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "problems"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
+          },
+          "findings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Findings",
+            "default": []
           },
           "question": {
             "anyOf": [

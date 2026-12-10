@@ -13,11 +13,20 @@ from naia.actions import ActionLog, Told
 from naia.api.main import create_app
 from naia.api.routes import get_action_log, get_overview_service, get_runner, get_sender
 from naia.approve import ActionProblem
-from naia.github import Comment, GitHubProblem, GitHubTimeout, Issue, Snapshot, Unlabeled
+from naia.github import (
+    Check,
+    Comment,
+    GitHubProblem,
+    GitHubTimeout,
+    Issue,
+    PullRequest,
+    Snapshot,
+    Unlabeled,
+)
 from naia.overview import OverviewService
 from naia.projects import Project
 from naia.questions import seal_of
-from naia.reply import compose, reply_to_question, tell_again
+from naia.reply import compose, pass_comment, reply_to_question, tell_again
 from naia.tell import message
 
 NOW = dt.datetime(2026, 12, 10, 10, 0, tzinfo=dt.UTC)
@@ -49,6 +58,12 @@ class GitHub:
         self.next_id = 42
         #: What GitHub says of a comment read by its number.
         self.stored: dict[int, dict[str, Any]] = {}
+        #: The repository's open pull requests, and what GitHub does when asked to merge one:
+        #: `auto` (takes "merge when ready"), `now` (refuses that, merges at once), or neither.
+        self.pulls: list[PullRequest] = []
+        self.merges = "auto"
+        self.pass_silent = False
+        self.pass_refused = False
 
     @staticmethod
     def comment(number: int, body: str, *, minutes: int, by: str = "OWNER") -> Comment:
@@ -69,11 +84,23 @@ class GitHub:
             updated_at=NOW,
             closed_at=None,
         )
-        return Snapshot(repo=repo, issues=[issue], pulls=[], truncated=False)
+        return Snapshot(repo=repo, issues=[issue], pulls=self.pulls, truncated=False)
 
     async def run(self, args: list[str]) -> str:
         self.calls.append(args)
+        if args[:2] == ["pr", "merge"]:
+            if self.merges == "auto" or (self.merges == "now" and "--auto" not in args):
+                return ""
+            raise GitHubProblem("GitHub answered: the pull request is not mergeable.")
         path = args[1]
+        if path == "repos/o/r/issues/14/comments":
+            if self.pass_refused:
+                raise GitHubProblem("GitHub answered: Resource not accessible.")
+            if self.pass_silent:
+                raise GitHubTimeout("GitHub did not answer in 20 seconds.")
+            number = self.next_id
+            self.next_id += 1
+            return json.dumps({"id": number, "author_association": "OWNER"})
         if path == "repos/o/r/issues/7/comments":
             if self.refuses:
                 raise GitHubProblem("GitHub answered: Resource not accessible.")
@@ -578,6 +605,9 @@ async def test_after_an_answer_the_board_is_read_again(tmp_path: Path) -> None:
         {"issue": 0},
         {"repo": "not a repo"},
         {"text": "x" * 10_001},
+        {"head": "main"},
+        {"head": "A" * 40},
+        {"head": "a" * 39},
     ],
 )
 async def test_an_answer_that_is_not_one_is_refused_before_anything_is_read(
@@ -919,3 +949,258 @@ async def test_the_route_refuses_an_answer_that_says_nothing_at_all(tmp_path: Pa
         answer = await client.post("/api/reply", json=body)
     assert answer.status_code == 422
     assert world.github.calls == []
+
+
+REVIEW = f"""<!-- naia:review session={SESSION} -->
+### Review
+The reviewer still objects to one thing after three tries.
+
+### What I think
+The list is never empty there.
+"""
+HEAD = "a" * 40
+PASS = f"<!-- naia:pass head={HEAD} -->\nPassed by the owner in NaIA: merge it as it is."
+MERGE = ["pr", "merge", "14", "--repo", "o/r", "--squash"]
+PINNED = ["--match-head-commit", HEAD]
+
+
+def reviewed(review: str = "failure") -> GitHub:
+    """Issue #7 parked on a review question, with its pull request #14 at HEAD."""
+    github = GitHub()
+    github.comments = [github.comment(41, REVIEW, minutes=-30)]
+    github.pulls = [
+        PullRequest(
+            number=14,
+            title="Show the week",
+            url="https://github.com/o/r/pull/14",
+            branch="claude/week-7",
+            head=HEAD,
+            author="ebotiab",
+            draft=False,
+            created_at=NOW,
+            updated_at=NOW,
+            closes=[7],
+            checks=[Check(name="Backend", state="success"), Check(name="Review", state=review)],  # type: ignore[arg-type]
+        )
+    ]
+    return github
+
+
+async def answer_review(
+    github: GitHub,
+    session: Session,
+    log: ActionLog,
+    *,
+    approve: bool = True,
+    text: str = "",
+    head: str | None = HEAD,
+    clock: Clock | None = None,
+):
+    return await reply_to_question(
+        PROJECT,
+        7,
+        41,
+        seal_of(REVIEW),
+        None,
+        text,
+        approve=approve,
+        head=head,
+        fetch=github.fetch,
+        run=github.run,
+        tell=session.tell,
+        log=log,
+        clock=clock or Clock(),
+    )
+
+
+def passes(github: GitHub) -> list[str]:
+    """The bodies of the comments NaIA wrote on the pull request, each sent as plain text."""
+    bodies = []
+    for call in github.calls:
+        if call[1] == "repos/o/r/issues/14/comments":
+            assert call[2] == "-f"
+            assert len(call) == 4
+            bodies.append(call[3].removeprefix("body="))
+    return bodies
+
+
+def merges(github: GitHub) -> list[list[str]]:
+    return [call for call in github.calls if call[:2] == ["pr", "merge"]]
+
+
+def test_a_pass_names_the_commit_in_its_first_line() -> None:
+    assert pass_comment(HEAD) == PASS
+
+
+async def test_merge_it_as_it_is_passes_the_commit_merges_answers_and_tells(
+    log: ActionLog,
+) -> None:
+    github, session = reviewed(), Session()
+    await answer_review(github, session, log)
+    assert passes(github) == [PASS]
+    assert merges(github) == [[*MERGE, "--auto", *PINNED]]
+    assert github.posted() == [f"{APPROVED_MARK}\n\n**Passed: merge it as it is**"]
+    # In that order: the pass, the merge, his answer; the session is told last.
+    wrote = [call[1] for call in github.calls if call[0] == "pr" or call[1].endswith("/comments")]
+    assert wrote == ["repos/o/r/issues/14/comments", "merge", "repos/o/r/issues/7/comments"]
+    assert (session.told, session.kinds) == ([(41, 43, SESSION)], ["review"])
+    done = log.latest("pass", "o/r", 14)
+    assert done is not None
+    assert (done.code, done.outcome, done.detail["comment"]) == (HEAD, "done", "42")
+
+
+async def test_what_to_do_instead_is_his_words_and_passes_nothing(log: ActionLog) -> None:
+    github, session = reviewed(), Session()
+    await answer_review(github, session, log, approve=False, text="Fix it as it says.")
+    assert github.posted() == [f"{MARK}\n\nFix it as it says."]
+    assert (passes(github), merges(github)) == ([], [])
+    assert log.latest("pass", "o/r", 14) is None
+    assert session.kinds == ["review"]
+
+
+async def test_a_review_answered_with_nothing_is_refused(log: ActionLog) -> None:
+    github, session = reviewed(), Session()
+    with pytest.raises(ActionProblem, match="Say what to do") as problem:
+        await answer_review(github, session, log, approve=False)
+    assert problem.value.status == 409
+    assert github.posted() == passes(github) == []
+
+
+def moved_on(github: GitHub) -> None:
+    github.pulls = [github.pulls[0].model_copy(update={"head": "b" * 40})]
+
+
+def no_pull(github: GitHub) -> None:
+    github.pulls = []
+
+
+@pytest.mark.parametrize(
+    ("change", "head", "says"),
+    [
+        (moved_on, HEAD, "updated after you looked"),
+        (no_pull, HEAD, "no change to merge"),
+        (lambda github: None, None, "Look at the change again"),
+    ],
+    ids=["a new commit", "no pull request", "no commit named"],
+)
+async def test_a_pass_of_something_he_did_not_see_is_refused_and_nothing_is_written(
+    log: ActionLog, change: Any, head: str | None, says: str
+) -> None:
+    github, session = reviewed(), Session()
+    change(github)
+    with pytest.raises(ActionProblem, match=says) as problem:
+        await answer_review(github, session, log, head=head)
+    assert problem.value.status == 409
+    assert github.posted() == passes(github) == merges(github) == []
+    assert session.told == []
+    assert log.latest("pass", "o/r", 14) is None
+
+
+async def test_a_change_the_reviewer_passed_meanwhile_is_merged_without_a_pass(
+    log: ActionLog,
+) -> None:
+    github, session = reviewed("success"), Session()
+    await answer_review(github, session, log)
+    assert passes(github) == []
+    assert len(merges(github)) == 1
+    assert len(github.posted()) == 1
+
+
+async def test_when_github_merges_at_once_it_is_asked_to(log: ActionLog) -> None:
+    github, session = reviewed(), Session()
+    github.merges = "now"
+    await answer_review(github, session, log)
+    assert merges(github) == [[*MERGE, "--auto", *PINNED], [*MERGE, *PINNED]]
+    assert len(github.posted()) == 1
+
+
+async def test_a_merge_github_refuses_keeps_the_pass_and_writes_it_once(log: ActionLog) -> None:
+    github, session = reviewed(), Session()
+    github.merges = "never"
+    with pytest.raises(ActionProblem, match="did not merge") as problem:
+        await answer_review(github, session, log)
+    assert problem.value.status == 502
+    assert (passes(github), github.posted(), session.told) == ([PASS], [], [])
+    failed = log.latest("pass", "o/r", 14)
+    assert failed is not None
+    assert (failed.outcome, failed.detail["comment"]) == ("failed", "42")
+
+    # He presses again: the pass is there, only the merge and the answer are missing.
+    github.merges = "auto"
+    await answer_review(github, session, log)
+    assert passes(github) == [PASS]
+    assert len(github.posted()) == 1
+    assert len(session.told) == 1
+
+
+async def test_a_pass_github_refuses_merges_nothing(log: ActionLog) -> None:
+    github, session = reviewed(), Session()
+    github.pass_refused = True
+    with pytest.raises(ActionProblem, match="did not take your pass") as problem:
+        await answer_review(github, session, log)
+    assert problem.value.status == 502
+    assert (merges(github), github.posted(), session.told) == ([], [], [])
+    refused = log.latest("pass", "o/r", 14)
+    assert refused is not None
+    assert refused.outcome == "failed"
+
+
+async def test_a_pass_in_doubt_is_not_written_again_at_once(log: ActionLog) -> None:
+    github, session, clock = reviewed(), Session(), Clock()
+    github.pass_silent = True
+    with pytest.raises(ActionProblem, match="cannot tell whether") as problem:
+        await answer_review(github, session, log, clock=clock)
+    assert problem.value.status == 502
+    assert merges(github) == []
+    github.pass_silent = False
+    with pytest.raises(ActionProblem, match="a moment ago") as again_:
+        await answer_review(github, session, log, clock=clock)
+    assert again_.value.status == 409
+    assert len(passes(github)) == 1
+    # Later it is his to try again: a second pass of the same commit changes nothing.
+    clock.now += dt.timedelta(minutes=3)
+    await answer_review(github, session, log, clock=clock)
+    assert len(passes(github)) == 2
+    assert len(github.posted()) == 1
+
+
+async def test_two_presses_at_the_same_moment_pass_once(log: ActionLog) -> None:
+    github, session = reviewed(), Session()
+    results = await asyncio.gather(
+        answer_review(github, session, log),
+        answer_review(github, session, log),
+        return_exceptions=True,
+    )
+    assert sum(isinstance(result, ActionProblem) for result in results) == 1
+    assert (len(passes(github)), len(merges(github)), len(github.posted())) == (1, 1, 1)
+
+
+async def test_a_pass_of_another_commit_earlier_does_not_count_for_this_one(
+    log: ActionLog,
+) -> None:
+    github, session = reviewed(), Session()
+    earlier = log.start("pass", "o/r", 14, "b" * 40, NOW - dt.timedelta(hours=1))
+    log.finish(earlier, "done", {"comment": "30"}, NOW - dt.timedelta(hours=1))
+    await answer_review(github, session, log)
+    assert passes(github) == [PASS]
+
+
+def test_a_reviews_session_is_sent_to_its_skill() -> None:
+    told = message(7, 43, "review")
+    assert "issue #7" in told
+    assert "comment 43" in told
+    assert "get-it-reviewed" in told
+
+
+async def test_the_route_passes_the_commit_the_visor_showed(tmp_path: Path) -> None:
+    world = World(tmp_path)
+    world.github.comments = [world.github.comment(41, REVIEW, minutes=-30)]
+    world.github.pulls = reviewed().pulls
+    body = BODY | {"option": None, "approve": True, "seal": seal_of(REVIEW), "head": "b" * 40}
+    async with world.http() as client:
+        moved = await client.post("/api/reply", json=body)
+        passed = await client.post("/api/reply", json=body | {"head": HEAD})
+    assert moved.status_code == 409
+    assert "updated after you looked" in moved.json()["detail"]
+    assert passed.status_code == 200
+    assert passes(world.github) == [PASS]

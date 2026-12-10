@@ -312,6 +312,8 @@ export interface components {
              * @default false
              */
             approve: boolean;
+            /** Head */
+            head?: string | null;
         };
         /** Approval */
         Approval: {
@@ -477,7 +479,7 @@ export interface components {
              * @default question
              * @enum {string}
              */
-            kind: "question" | "plan";
+            kind: "question" | "plan" | "review";
             /** Seal */
             seal: string;
             /**
@@ -602,6 +604,13 @@ export interface components {
              */
             updated_at: string;
             parts?: components["schemas"]["Parts"] | null;
+            /** Review */
+            review?: ("waiting" | "problems") | null;
+            /**
+             * Findings
+             * @default []
+             */
+            findings: string[];
             question?: components["schemas"]["Question"] | null;
             /**
              * Can Launch
