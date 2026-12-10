@@ -1,7 +1,7 @@
 import { en } from '../src/text/en.ts'
 import { es } from '../src/text/es.ts'
 import { expect, mockApi, test } from './api.ts'
-import { overview, project, question, task } from './overview.ts'
+import { overview, plan, project, question, task } from './overview.ts'
 
 // A session parked its task and asks the owner something: he reads it in "Needs you", answers
 // with an option or his own words, and NaIA writes the answer on the task and tells the session.
@@ -53,6 +53,7 @@ test('a question shows what is asked, why, and the options, and sends the one he
       seal: 'a1b2c3d4e5f60718',
       option: 'It starts on Monday',
       text: '',
+      approve: false,
     },
   ])
   const request = api.requests.find((r) => r.key === 'POST /api/reply')
@@ -77,6 +78,7 @@ test('he can add his own words to an option, or answer with words alone', async 
       seal: 'a1b2c3d4e5f60718',
       option: null,
       text: 'Neither: start on Sunday.',
+      approve: false,
     },
   ])
 })
@@ -263,4 +265,108 @@ test('the card speaks Spanish too', async ({ page }) => {
   await expect(card).toContainText(es.asks)
   await expect(card.getByRole('button', { name: es.replySend })).toBeVisible()
   await expect(card.getByText(es.recommended)).toBeVisible()
+})
+
+// A plan: what a session intends to build, shown before any code for him to approve or change.
+
+const planning = task({
+  state: 'needs_you',
+  reason: 'blocked',
+  title: 'Share a workout with a link',
+  question: plan(),
+})
+const answer = { repo: 'ebotiab/naia-sandbox', issue: 7, question: 41, seal: 'a1b2c3d4e5f60718' }
+
+test('a plan shows what will be built, the steps, what he will see, and what was decided', async ({
+  page,
+}) => {
+  await mockApi(page, board(planning))
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText(en.proposes)
+  await expect(card).not.toContainText(en.asks)
+  await expect(card).toContainText('Each workout gets a "Share" button')
+  await expect(card.getByRole('list', { name: en.planSteps }).getByRole('listitem')).toContainText([
+    'Keep which workouts are shared',
+    'Make the public page, read only',
+    'Add the button, and a way to stop sharing',
+  ])
+  await expect(card).toContainText(en.planShows)
+  await expect(card).toContainText('A new button on each workout and a public page.')
+  await expect(card).toContainText(en.planDecisions)
+  await expect(card).toContainText('The link never expires')
+  await expect(card).toContainText(en.planRisks)
+  await expect(card).toContainText('Whoever has the link sees the workout')
+  await expect(card.getByText('Parts: API (standard)', { exact: false })).toBeHidden()
+  // The two answers are NaIA's own words; nothing is chosen for him.
+  await expect(card.getByRole('radio')).toHaveCount(2)
+  await expect(card.getByRole('radio', { name: en.planApprove })).not.toBeChecked()
+  await expect(card.getByRole('button', { name: en.replySend })).toBeDisabled()
+})
+
+test('approving a plan sends his approval, with a remark if he adds one', async ({ page }) => {
+  const api = await mockApi(page, {
+    ...board(planning),
+    'POST /api/reply': { json: { comment: `${ISSUE}#issuecomment-42`, told } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('radio', { name: en.planApprove }).check()
+  await card.getByRole('textbox', { name: en.planApproveWords }).fill('Keep it small.')
+  await card.getByRole('button', { name: en.replySend }).click()
+  await expect(card.getByRole('status')).toHaveText(en.answeredGoesOn)
+  expect(api.sent('POST /api/reply')).toEqual([
+    { ...answer, option: null, text: 'Keep it small.', approve: true },
+  ])
+})
+
+test('asking for changes to a plan needs his words, and sends no approval', async ({ page }) => {
+  const api = await mockApi(page, {
+    ...board(planning),
+    'POST /api/reply': { json: { comment: `${ISSUE}#issuecomment-42`, told } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('radio', { name: en.planChange }).check()
+  const send = card.getByRole('button', { name: en.replySend })
+  await expect(send).toBeDisabled()
+  await card.getByRole('textbox', { name: en.planChangeWords }).fill('Make the link expire.')
+  await send.click()
+  await expect(card.getByRole('status')).toBeVisible()
+  expect(api.sent('POST /api/reply')).toEqual([
+    { ...answer, option: null, text: 'Make the link expire.', approve: false },
+  ])
+})
+
+test('words alone do not answer a plan: he says whether he approves', async ({ page }) => {
+  await mockApi(page, board(planning))
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('textbox').fill('Looks fine')
+  await expect(card.getByRole('button', { name: en.replySend })).toBeDisabled()
+})
+
+test('a plan with only its summary is still a plan he can answer', async ({ page }) => {
+  const bare = task({
+    state: 'needs_you',
+    reason: 'blocked',
+    question: plan({ steps: [], shows: null, decisions: [], risks: null, details: null }),
+  })
+  await mockApi(page, board(bare))
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText(en.proposes)
+  await expect(card.getByRole('list', { name: en.planSteps })).toHaveCount(0)
+  await expect(card).not.toContainText(en.planRisks)
+  await expect(card.getByRole('radio', { name: en.planApprove })).toBeVisible()
+})
+
+test('the plan card speaks Spanish too', async ({ page }) => {
+  await mockApi(page, board(planning))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'ES', exact: true }).click()
+  const card = page.getByRole('article')
+  await expect(card).toContainText(es.proposes)
+  await expect(card.getByRole('radio', { name: es.planApprove })).toBeVisible()
+  await expect(card.getByRole('radio', { name: es.planChange })).toBeVisible()
 })

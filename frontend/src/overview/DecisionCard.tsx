@@ -45,7 +45,9 @@ export function DecisionCard({ task }: { task: Task }) {
       <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance">{task.title}</h2>
       {asking ? (
         <>
-          <p className="mt-3 text-tide dark:text-haze">{text.asks}</p>
+          <p className="mt-3 text-tide dark:text-haze">
+            {asking.question.kind === 'plan' ? text.proposes : text.asks}
+          </p>
           <ReplyControl
             key={`${asking.question.id}:${asking.question.seal}`}
             task={task}

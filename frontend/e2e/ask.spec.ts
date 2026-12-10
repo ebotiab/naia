@@ -37,7 +37,7 @@ test('sends his words for the project he chose, and says where the task is', asy
 
   await expect(dialog.getByText(en.askSent(31))).toBeVisible()
   await expect(dialog.getByRole('link', { name: en.openSession })).toHaveAttribute('href', SESSION)
-  expect(api.sent('POST /api/ask')).toEqual([{ repo: 'ebotiab/naia', text: WORDS }])
+  expect(api.sent('POST /api/ask')).toEqual([{ repo: 'ebotiab/naia', text: WORDS, plan: false }])
   const sent = api.requests.find((request) => request.key === 'POST /api/ask')
   expect(sent?.headers['x-naia-token']).toBe('the-token')
 
@@ -169,4 +169,21 @@ test('with no project that can start sessions, says what is missing', async ({ p
   const dialog = page.getByRole('dialog', { name: en.askHeading })
   await expect(dialog.getByText(en.askNoProject)).toBeVisible()
   await expect(dialog.getByRole('button', { name: en.askSend })).toHaveCount(0)
+})
+
+test('he can ask to see the plan before any code', async ({ page }) => {
+  const api = await mockApi(page, { ...base, 'POST /api/ask': { json: asked } })
+  await page.goto('/')
+  await page.getByRole('button', { name: en.ask }).click()
+  const dialog = page.getByRole('dialog', { name: en.askHeading })
+  const box = dialog.getByRole('checkbox', { name: en.askPlan })
+  await expect(box).not.toBeChecked()
+  await box.check()
+  await dialog.getByRole('textbox', { name: en.askWords }).fill(WORDS)
+  await dialog.getByRole('button', { name: en.askSend }).click()
+  await expect(dialog.getByRole('status')).toBeVisible()
+  expect(api.sent('POST /api/ask')).toEqual([expect.objectContaining({ text: WORDS, plan: true })])
+  // The next request starts without it: it is asked for each time.
+  await dialog.getByRole('button', { name: en.askAnother }).click()
+  await expect(dialog.getByRole('checkbox', { name: en.askPlan })).not.toBeChecked()
 })

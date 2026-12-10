@@ -109,12 +109,19 @@ function AskDialog({
   const heading = useId()
   const box = useId()
   const ready = Boolean(token && repo && words.trim()) && !ask.isPending
+  // Asked for each time: a plan first is the exception, never something left on by an earlier request.
+  const [plan, setPlan] = useState(false)
 
   function send() {
     if (!ready || !repo) return
     ask.mutate(
-      { body: { repo, text: words }, params: { header: { 'x-naia-token': token } } },
-      { onSuccess: () => onWords('') },
+      { body: { repo, text: words, plan }, params: { header: { 'x-naia-token': token } } },
+      {
+        onSuccess: () => {
+          onWords('')
+          setPlan(false)
+        },
+      },
     )
   }
 
@@ -220,6 +227,17 @@ function AskDialog({
             />
             <p className="text-sm text-tide dark:text-haze">{text.askNote}</p>
           </div>
+
+          <label className="flex cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              checked={plan}
+              disabled={ask.isPending}
+              onChange={(event) => setPlan(event.target.checked)}
+              className="size-4 shrink-0 accent-ink dark:accent-mist"
+            />
+            <span>{text.askPlan}</span>
+          </label>
 
           {ask.isError && (
             <p role="alert" className="text-sm text-coral">

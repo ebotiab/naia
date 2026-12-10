@@ -1,7 +1,7 @@
 import type { components } from '../src/api/schema.d.ts'
 import { en } from '../src/text/en.ts'
 import { expect, mockApi, test } from './api.ts'
-import { overview, project, question, task } from './overview.ts'
+import { overview, plan, project, question, task } from './overview.ts'
 import { png, serveShots, type ShotSet } from './png.ts'
 import { shot } from './shots.ts'
 
@@ -138,6 +138,25 @@ test(
   },
 )
 
+test('needs you, with a plan a session proposes', { tag: '@shot' }, async ({ page }) => {
+  const planning = task({
+    state: 'needs_you',
+    reason: 'blocked',
+    repo: 'ebotiab/enver',
+    title: 'Share a workout with a link',
+    question: plan(),
+  })
+  await mockApi(page, {
+    'GET /api/overview': { json: overview([project('enver', [planning])]) },
+    'GET /api/session': { json: { token: 'the-token' } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('radio', { name: en.planChange }).check()
+  await card.getByRole('textbox', { name: en.planChangeWords }).fill('Make the link expire.')
+  await shot(page, 'plan')
+})
+
 test('needs you, with nothing waiting', { tag: '@shot' }, async ({ page }) => {
   const moving = [task({ id: 'a', state: 'checking' }), task({ id: 'b', state: 'in_progress' })]
   await mockApi(page, {
@@ -163,6 +182,7 @@ test('the box to ask for a change', { tag: '@shot' }, async ({ page }) => {
   await dialog
     .getByRole('textbox', { name: en.askWords })
     .fill('Show the week on the first screen.')
+  await dialog.getByRole('checkbox', { name: en.askPlan }).check()
   await shot(page, 'ask')
 })
 
