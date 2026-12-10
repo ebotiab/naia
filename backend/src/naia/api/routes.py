@@ -18,6 +18,7 @@ from ..launch import SecretReader, fire_claude, launch_claude, read_keychain
 from ..observability import deployed_commit
 from ..overview import Overview, OverviewService
 from ..projects import Project, Repo
+from ..sessions import SessionView, list_sessions
 from ..shots import ShotSet, ShotsProblem, ShotStore, Side
 from ..version import Version, VersionService
 from .guard import only_the_visor, require_owner
@@ -169,6 +170,19 @@ async def overview(
     own `problem`, so the rest still shows.
     """
     return await service.overview(refresh=refresh)
+
+
+@router.get("/sessions", tags=["overview"], dependencies=[Depends(only_the_visor)])
+async def sessions(
+    service: Annotated[OverviewService, Depends(get_overview_service)],
+    log: Annotated[ActionLog, Depends(get_action_log)],
+) -> list[SessionView]:
+    """The Claude sessions NaIA launched, newest first, with whether each is still working.
+
+    The status is read off each session's task on the board, from GitHub. Links to the owner's
+    sessions: only the visor's own page may read them.
+    """
+    return list_sessions(log, await service.overview(), service.clock())
 
 
 @router.post("/approve", tags=["actions"], dependencies=[Depends(require_owner)])

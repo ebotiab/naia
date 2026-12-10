@@ -3,6 +3,7 @@ import { en } from '../src/text/en.ts'
 import { expect, mockApi, test } from './api.ts'
 import { overview, project, task } from './overview.ts'
 import { png, serveShots, type ShotSet } from './png.ts'
+import { session } from './sessions.ts'
 import { shot } from './shots.ts'
 
 // A picture of every screen of the visor, for the design gate (docs/design-gate/README.md): the
@@ -89,6 +90,36 @@ test('the board', { tag: '@shot' }, async ({ page }) => {
   await page.goto('/board')
   await expect(page.getByRole('region', { name: en.states.idea })).toContainText('Share a workout')
   await shot(page, 'board')
+})
+
+test('the sessions NaIA launched', { tag: '@shot' }, async ({ page }) => {
+  await mockApi(page, {
+    'GET /api/overview': { json: overview(projects) },
+    'GET /api/sessions': {
+      json: [
+        session(21, { title: 'Count the stops', launched_at: '2026-12-09T15:40:00Z' }),
+        session(14, { title: 'Add an endpoint', status: 'finished' }),
+        session(9, {
+          project: 'enver',
+          repo: 'ebotiab/enver',
+          title: 'Faster meals screen',
+          status: 'needs_you',
+          launched_at: '2026-12-09T08:00:00Z',
+        }),
+        session(3, {
+          project: 'enver',
+          repo: 'ebotiab/enver',
+          title: null,
+          status: 'unknown',
+          session_url: null,
+          launched_at: '2026-12-07T10:00:00Z',
+        }),
+      ],
+    },
+  })
+  await page.goto('/sessions')
+  await expect(page.getByText('Count the stops')).toBeVisible()
+  await shot(page, 'sessions')
 })
 
 test('the box to ask for a change', { tag: '@shot' }, async ({ page }) => {
