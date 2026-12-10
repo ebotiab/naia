@@ -772,7 +772,7 @@ export const guide: Guide = {
           kind: 'list',
           items: [
             'Una sesión coge una tarea y termina. La tarea siguiente tiene una sesión nueva, que empieza limpia.',
-            'Una sesión que lanza NaIA reclama su tarea con un comentario antes de tocar nada. Una tarea reclamada está cogida, digan lo que digan sus etiquetas.',
+            'Una sesión que lanza NaIA reclama su tarea con un comentario antes de tocar nada. Una tarea reclamada está cogida, digan lo que digan sus etiquetas. También lo está una tarea con alguien asignado: así coge la suya una sesión que arrancó la cola.',
             'NaIA envía cada lanzamiento una vez, con un código que la sesión repite en su reclamo, y nunca lo vuelve a enviar cuando la respuesta queda en duda.',
             'Los cambios en la API van de uno en uno: una sesión que encuentra uno abierto coge otra tarea.',
             'Una sesión llama a su rama `claude/…`. Así sabe NaIA de qué agente viene un cambio.',

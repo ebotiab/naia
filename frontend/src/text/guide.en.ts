@@ -769,7 +769,7 @@ export const guide: Guide = {
           kind: 'list',
           items: [
             'One session takes one task and ends. The next task gets a new session, which starts clean.',
-            'A session that NaIA launches claims its task with a comment before it touches anything. A claimed task is taken, whatever its labels say.',
+            'A session that NaIA launches claims its task with a comment before it touches anything. A claimed task is taken, whatever its labels say. So is a task someone is assigned to: that is how a session the queue started takes one.',
             'NaIA sends each launch once, with a code the session repeats in its claim, and never sends it again when the answer is in doubt.',
             'Changes to the API go one at a time: a session that finds one open takes a different task.',
             'A session names its branch `claude/…`. That is how NaIA knows which agent a change comes from.',

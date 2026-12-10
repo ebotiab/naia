@@ -59,10 +59,11 @@ board as "Ready", each with its "Launch in Claude".
 Tried again on 2026-12-10 with a request split into three parts (`ebotiab/naia-sandbox#36`): the
 second part was launched from NaIA, its pull request merged at 16:03:07 UTC, and the routine took
 the third by itself (pull request opened 16:04:39, merged 16:05:09, the request closed with it).
-What it does not do: the queue's session claims with an assignee, as `take-the-next-issue`
-says, not with a `naia:claim` comment, so for the minute or two before its pull request exists
-the board still shows that task as "Ready", with its "Launch in Claude". Do not launch a part
-right after another one merged.
+The queue's session claims with an assignee, as `take-the-next-issue` says, not with a
+`naia:claim` comment. The board takes an assigned issue as taken too (`board.py`), so that
+task shows as "In progress", without "Launch in Claude", from the moment the session assigns
+itself. In the seconds before that it still reads "Ready": do not launch a part right after
+another one merged.
 
 **Every change is reviewed before it merges** when the project has the review gate
 (`docs/review-gate/`): a session asks the reviewer with the `get-it-reviewed` skill once its
