@@ -182,6 +182,7 @@ async def test_updating_brings_the_version_the_owner_saw_then_restarts(
         ("uv sync --frozen --no-dev", "backend"),
         ("npm ci --no-audit --no-fund", "frontend"),
         ("npm run build", "frontend"),
+        (".venv/bin/python -c import naia.api.main", "backend"),
     ]
     assert mac.restarts == 1
     written = log.latest("update", "naia", 0)
@@ -376,6 +377,108 @@ async def test_a_line_git_did_not_write_as_a_commit_is_left_out(
     assert [change.sha for change in version.newer] == [NEW, MIDDLE]
 
 
+async def test_a_version_that_would_not_start_is_never_started(
+    log: ActionLog, tmp_path: Path
+) -> None:
+    # It builds, and its code does not load: restarting on it would leave no NaIA to go back from.
+    mac = Mac()
+    mac.broken, mac.broken_at = {".venv/bin/python -c"}, NEW
+    service = installed(mac, log, tmp_path)
+    await service.update(NEW)
+    await settled(service)
+    assert mac.restarts == 0
+    assert mac.head == OLD
+    version = await service.version()
+    assert version.update is not None
+    assert (version.update.ended, version.update.step) == ("went_back", "start check")
+
+
+async def test_without_an_answer_from_github_nothing_is_updated(
+    log: ActionLog, tmp_path: Path
+) -> None:
+    # What NaIA knew may be stale: main could have dropped that commit since.
+    mac = Mac()
+    service = installed(mac, log, tmp_path)
+    await service.version()
+    mac.offline = True
+    with pytest.raises(ActionProblem) as problem:
+        await service.update(NEW)
+    assert problem.value.status == 409
+    assert "GitHub" in problem.value.message
+    assert mac.ran("git checkout") == []
+    assert log.latest("update", "naia", 0) is None
+
+
+async def test_a_step_that_breaks_in_an_unforeseen_way_still_goes_back(
+    log: ActionLog, tmp_path: Path
+) -> None:
+    mac = Mac()
+    real = mac.run
+
+    async def run(args: list[str], cwd: Path) -> str:
+        if args[:2] == ["npm", "ci"] and mac.head == NEW:
+            raise RuntimeError("the disk is full")
+        return await real(args, cwd)
+
+    service = VersionService(
+        tmp_path / "app", log=log, run=run, clock=mac.clock, restart=mac.restart
+    )
+    await service.update(NEW)
+    await settled(service)
+    assert mac.restarts == 0
+    assert mac.head == OLD
+    version = await service.version()
+    assert version.update is not None
+    assert version.update.ended == "went_back"
+    assert "the disk is full" in version.update.output
+
+
+async def test_a_failed_update_to_a_commit_main_left_behind_is_forgotten(
+    log: ActionLog, tmp_path: Path
+) -> None:
+    # It failed on NEW; the owner then ran `make install`, and the copy is past it.
+    action = log.start("update", "naia", 0, NEW, START)
+    log.finish(action, "failed", {"from": OLD, "step": "visor build", "back": "no"}, START)
+    mac = Mac()
+    mac.head = NOWHERE
+    mac.newer = []
+    version = await installed(mac, log, tmp_path).version()
+    assert version.update is None
+
+
+async def test_a_failed_update_stays_in_sight_while_its_commit_is_still_ahead(
+    log: ActionLog, tmp_path: Path
+) -> None:
+    action = log.start("update", "naia", 0, MIDDLE, START)
+    log.finish(action, "failed", {"from": OLD, "step": "visor build", "back": "yes"}, START)
+    version = await installed(Mac(), log, tmp_path).version()
+    assert version.update is not None
+    assert version.update.to == MIDDLE
+
+
+async def test_a_copy_that_git_cannot_read_says_nothing_and_updates_nothing(
+    log: ActionLog, tmp_path: Path
+) -> None:
+    mac = Mac()
+    mac.broken = {"git rev-parse"}
+    service = installed(mac, log, tmp_path)
+    version = await service.version()
+    assert (version.installed, version.commit, version.newer) == (True, None, [])
+    with pytest.raises(ActionProblem) as problem:
+        await service.update(NEW)
+    assert problem.value.status == 409
+
+
+async def test_each_start_of_naia_has_its_own_mark(log: ActionLog, tmp_path: Path) -> None:
+    # The visor loads again when the mark changes: after a restart, even on the same commit.
+    first = await installed(Mac(), log, tmp_path).version()
+    second = await installed(Mac(), log, tmp_path).version()
+    assert first.start
+    assert first.start != second.start
+    working = VersionService(None, log=log)
+    assert (await working.version()).start is None
+
+
 # The commands themselves, run for real: the shell stands in for git, uv and npm.
 
 
@@ -398,6 +501,19 @@ async def test_a_tool_that_is_not_installed_is_a_problem_not_a_crash(tmp_path: P
     with pytest.raises(CommandProblem) as problem:
         await run_command(["no-such-tool-of-naia"], tmp_path)
     assert "no-such-tool-of-naia" in problem.value.output
+
+
+async def test_a_step_that_takes_too_long_is_stopped_with_everything_it_started(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("naia.version.STEP_TIMEOUT", 0.3)
+    mark = tmp_path / "still-running"
+    # The shell starts a child that would write the mark later, as npm starts its own.
+    script = f"(sleep 1; touch {mark}) & sleep 5"
+    with pytest.raises(CommandProblem):
+        await run_command(["sh", "-c", script], tmp_path)
+    await asyncio.sleep(1.2)
+    assert not mark.exists()
 
 
 async def test_a_command_never_waits_for_someone_to_type(tmp_path: Path) -> None:
@@ -427,7 +543,13 @@ async def test_the_route_says_a_working_copy_is_not_installed() -> None:
     async with http(create_app()) as client:
         response = await client.get("/api/version")
     assert response.status_code == 200
-    assert response.json() == {"installed": False, "commit": None, "newer": [], "update": None}
+    assert response.json() == {
+        "installed": False,
+        "commit": None,
+        "start": None,
+        "newer": [],
+        "update": None,
+    }
 
 
 async def test_the_route_shows_what_is_newer(log: ActionLog, tmp_path: Path) -> None:

@@ -1210,6 +1210,17 @@
             ],
             "title": "Commit"
           },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
           "newer": {
             "items": {
               "$ref": "#/components/schemas/Change"

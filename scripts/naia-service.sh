@@ -12,8 +12,10 @@
 #
 # It listens on its own port, so `make dev` (8000 and 5173) still works beside it.
 #
-# For a trial that touches nothing of the real one, every name can be given:
-#   NAIA_APP (the folder), NAIA_REPO (where `main` comes from), NAIA_PORT, NAIA_LABEL.
+# For a trial beside the real one, every name can be given: NAIA_APP (the folder), NAIA_REPO
+# (where `main` comes from), NAIA_PORT, NAIA_LABEL. A trial copy still runs with the owner's
+# logins and reads and writes his data in ~/.naia, his record included: give its plist a
+# NAIA_DATA_FILE of its own before it updates anything.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -25,7 +27,7 @@ log="$HOME/.naia/$label.log"
 domain="gui/$(id -u)"
 
 say() { printf '%s\n' "$*"; }
-fail() { printf 'NaIA was not installed: %s\n' "$*" >&2; exit 1; }
+fail() { printf 'NaIA: %s\n' "$*" >&2; exit 1; }
 
 stop() {
   launchctl bootout "$domain/$label" >/dev/null 2>&1 || true
@@ -34,7 +36,7 @@ stop() {
     launchctl print "$domain/$label" >/dev/null 2>&1 || return 0
     sleep 0.2
   done
-  fail "macOS did not stop the copy that was running ($label)."
+  fail "macOS did not stop the copy that was running ($label). Nothing else was changed."
 }
 
 # xml <text>: the text, safe inside a plist's <string>.
@@ -42,18 +44,18 @@ xml() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/
 
 install() {
   case "$port" in *[!0-9]* | "") fail "NAIA_PORT must be a number, not '$port'." ;; esac
-  [ "$(uname)" = "Darwin" ] || fail "it stays running through macOS's launchd, and this is not a Mac."
+  [ "$(uname)" = "Darwin" ] || fail "not installed: it stays running through macOS's launchd, and this is not a Mac."
   for tool in git uv npm node gh curl; do
-    command -v "$tool" >/dev/null 2>&1 || fail "$tool is missing. Run make doctor."
+    command -v "$tool" >/dev/null 2>&1 || fail "not installed: $tool is missing. Run make doctor."
   done
   repo=${NAIA_REPO:-$(git -C "$here" remote get-url origin 2>/dev/null || true)}
-  [ -n "$repo" ] || fail "this checkout has no origin to bring main from."
+  [ -n "$repo" ] || fail "not installed: this checkout has no origin to bring main from."
 
   say "Bringing main into $app"
   if [ -d "$app/.git" ]; then
     git -C "$app" remote set-url origin "$repo"
   else
-    [ ! -e "$app" ] || fail "$app exists and is not a copy of NaIA. Move it away first."
+    [ ! -e "$app" ] || fail "not installed: $app exists and is not a copy of NaIA. Move it away first."
     mkdir -p "$(dirname "$app")"
     git clone --quiet --no-checkout "$repo" "$app"
   fi
@@ -62,8 +64,12 @@ install() {
   commit=$(git -C "$app" rev-parse HEAD)
 
   say "Installing its packages and building the visor (about a minute)"
-  (cd "$app/backend" && uv sync --frozen --no-dev --quiet)
-  (cd "$app/frontend" && npm ci --no-audit --no-fund --silent && npm run --silent build)
+  # From here the folder holds the new code. If a step fails, a copy that was already running
+  # keeps running on the code it loaded, over folders that are half new: say so.
+  half="main is in $app but could not be made ready. If NaIA was running it still is, on its old code: fix what failed above and run make install again."
+  (cd "$app/backend" && uv sync --frozen --no-dev --quiet) || fail "$half"
+  (cd "$app/frontend" && npm ci --no-audit --no-fund --silent && npm run --silent build) || fail "$half"
+  (cd "$app/backend" && .venv/bin/python -c "import naia.api.main") || fail "$half"
 
   # launchd starts it with almost no PATH: give it where this shell found the tools an update
   # and the GitHub CLI need.
@@ -105,7 +111,7 @@ install() {
 </dict>
 </plist>
 EOF
-  launchctl bootstrap "$domain" "$plist" || fail "macOS refused to start it. See $plist."
+  launchctl bootstrap "$domain" "$plist" || fail "it is installed, and macOS refused to start it. See $plist."
 
   # It is this copy that must answer, at this commit: another program may hold the port.
   for _ in $(seq 1 60); do
@@ -118,7 +124,7 @@ EOF
     esac
     sleep 0.5
   done
-  fail "it did not answer at http://localhost:$port. Its log: $log"
+  fail "it is installed and macOS keeps starting it, but it did not answer at http://localhost:$port. Its log: $log"
 }
 
 uninstall() {

@@ -80,6 +80,32 @@ async def test_nothing_outside_the_built_visor_is_served(path: str) -> None:
     assert "not the visor's" not in response.text
 
 
+async def test_a_link_out_of_the_built_visor_is_not_followed(installed: Path) -> None:
+    (installed / "frontend" / "dist" / "leak.txt").symlink_to(installed / "secret.txt")
+    async with client() as http:
+        response = await http.get("/leak.txt")
+    assert response.status_code == 404
+
+
+@pytest.mark.usefixtures("installed")
+@pytest.mark.parametrize("path", ["/API/session", "/Api/nowhere", "/assets/gone.js", "/logo.png"])
+async def test_what_is_not_a_screen_is_not_answered_with_the_page(path: str) -> None:
+    # A file that is not there, or the API under another spelling: a 404, never the page.
+    async with client() as http:
+        response = await http.get(path)
+    assert response.status_code == 404
+    assert PAGE not in response.text
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc"])
+async def test_the_api_has_no_page_of_its_own_that_loads_scripts_from_elsewhere(path: str) -> None:
+    # FastAPI's documentation pages load scripts from a CDN, on an address where a script can
+    # read the owner's token. NaIA's contract is backend/openapi.json.
+    async with client() as http:
+        response = await http.get(path)
+    assert response.status_code == 404
+
+
 async def test_a_working_copy_serves_only_the_api() -> None:
     # `make dev`: Vite serves the visor, the API has no page of its own.
     async with client() as http:

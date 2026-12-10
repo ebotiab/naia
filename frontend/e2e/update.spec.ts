@@ -18,7 +18,7 @@ const newer: Version['newer'] = [
 ]
 
 function version(fields: Partial<Version> = {}): Version {
-  return { installed: true, commit: OLD, newer: [], update: null, ...fields }
+  return { installed: true, commit: OLD, start: 'first', newer: [], update: null, ...fields }
 }
 
 const base: Answers = {
@@ -61,7 +61,7 @@ test('Update brings the newest version shown, and loads it when NaIA is back', a
     'GET /api/version': () => ({
       json: version(
         running === NEW
-          ? { commit: NEW }
+          ? { commit: NEW, start: 'second' }
           : {
               newer,
               update: updating
@@ -143,6 +143,59 @@ test('an update that did not finish says why, and can be tried again', async ({ 
 
   await page.getByRole('button', { name: en.updateRetry }).click()
   expect(api.sent('POST /api/update')).toEqual([{ to: NEW }])
+})
+
+test('trying again brings the newest version, not the one that failed', async ({ page }) => {
+  // A fix landed on main after the update failed: the version that failed is not the way out.
+  const failed: Version['update'] = {
+    state: 'failed',
+    to: MIDDLE,
+    ended: 'went_back',
+    step: 'visor build',
+    output: '',
+    at: '2026-12-10T09:01:00Z',
+  }
+  const api = await mockApi(page, {
+    ...base,
+    'GET /api/version': { json: version({ newer, update: failed }) },
+    'POST /api/update': { status: 202, json: version({ newer }) },
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: en.updateRetry }).click()
+  expect(api.sent('POST /api/update')).toEqual([{ to: NEW }])
+})
+
+test('loads again when NaIA comes back on the same commit', async ({ page }) => {
+  // Finishing an update that was cut short: the commit does not change, and NaIA still restarts.
+  let start = 'first'
+  const cutShort: Version['update'] = {
+    state: 'failed',
+    to: OLD,
+    ended: 'cut_short',
+    step: '',
+    output: '',
+    at: '2026-12-10T09:01:00Z',
+  }
+  let asked = false
+  const running: Version['update'] = { ...cutShort, state: 'running', ended: null }
+  await mockApi(page, {
+    ...base,
+    'GET /api/version': () => ({
+      json: version(start === 'first' ? { update: asked ? running : cutShort } : { start }),
+    }),
+    'POST /api/update': () => {
+      asked = true
+      return { status: 202, json: version({ update: running }) }
+    },
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: en.updateRetry }).click()
+  await expect(page.getByText(en.updating)).toBeVisible()
+  const loaded = page.waitForEvent('load')
+  start = 'second'
+  await loaded
+  await expect(page.getByText(en.updating)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: en.nothingNeedsYou })).toBeVisible()
 })
 
 test('says why NaIA did not start the update', async ({ page }) => {

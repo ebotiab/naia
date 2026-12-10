@@ -52,6 +52,10 @@ def create_app() -> FastAPI:
         version=__version__,
         description="A cockpit to direct AI coding agents across your projects.",
         lifespan=lifespan,
+        # No pages of the API's own: FastAPI's load their scripts from a CDN, on an address where
+        # a script can read the owner's token (api/guard.py). The contract is backend/openapi.json.
+        docs_url=None,
+        redoc_url=None,
     )
     instrument_api(app)
     app.state.actions = ActionLog(settings.data_file)

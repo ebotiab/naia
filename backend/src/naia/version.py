@@ -8,17 +8,21 @@ presses Update, at the commit he was shown.
 
 An update is written in the record before it starts and after it ends (actions.py), like an
 approval. It changes the checkout, installs that commit's packages and builds its visor, and only
-then asks to be started again. A step that fails puts the copy back as it was.
+then asks to be started again. A step that fails puts the copy back as it was, when that can be
+done: the visor says which of the two happened.
 """
 
 import asyncio
+import contextlib
 import os
+import secrets
 import signal
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
+import logfire
 from pydantic import BaseModel
 
 from .actions import ActionLog
@@ -80,6 +84,9 @@ class Version(BaseModel):
     installed: bool
     #: The commit this start of NaIA runs.
     commit: str | None = None
+    #: A mark of this start of NaIA. When it changes, NaIA started again, and the visor on screen
+    #: may belong to the version before: it loads again.
+    start: str | None = None
     #: What `main` has since, newest first.
     newer: list[Change] = []
     update: Update | None = None
@@ -94,6 +101,8 @@ async def run_command(args: list[str], cwd: Path) -> str:
             stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
+            # Its own group: a step that is stopped takes what it started with it (npm's children).
+            start_new_session=True,
         )
     except OSError as error:
         raise CommandProblem(args[0], f"{args[0]}: {error.strerror or error}") from error
@@ -101,7 +110,8 @@ async def run_command(args: list[str], cwd: Path) -> str:
         async with asyncio.timeout(STEP_TIMEOUT):
             output, _ = await process.communicate()
     except TimeoutError as error:
-        process.kill()
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
         await process.wait()
         raise CommandProblem(args[0], f"No answer in {STEP_TIMEOUT:g} seconds.") from error
     printed = output.decode(errors="replace")
@@ -126,6 +136,9 @@ def _steps(folder: Path, commit: str) -> list[tuple[str, list[str], Path]]:
         ("API packages", ["uv", "sync", "--frozen", "--no-dev"], folder / "backend"),
         ("visor packages", ["npm", "ci", "--no-audit", "--no-fund"], folder / "frontend"),
         ("visor build", ["npm", "run", "build"], folder / "frontend"),
+        # Last: the code must at least load. Restarting on code that does not would leave no NaIA
+        # to say so, and none to go back from.
+        ("start check", [".venv/bin/python", "-c", "import naia.api.main"], folder / "backend"),
     ]
 
 
@@ -150,6 +163,7 @@ class VersionService:
         self._newer: list[Change] = []
         self._looked: datetime | None = None
         self._starting = asyncio.Lock()
+        self._start = secrets.token_hex(4)
         #: The update that is running; tests wait for it.
         self.working: asyncio.Task[None] | None = None
 
@@ -157,10 +171,18 @@ class VersionService:
         folder = self._folder
         if folder is None:
             return Version(installed=False)
-        commit = await self._running_commit(folder)
+        try:
+            commit = await self._running_commit(folder)
+        except CommandProblem:
+            # git cannot read the copy: nothing true can be said about it, and nothing is offered.
+            return Version(installed=True, start=self._start)
         await self._look(folder, commit)
         return Version(
-            installed=True, commit=commit, newer=self._newer, update=self._last_update(commit)
+            installed=True,
+            commit=commit,
+            start=self._start,
+            newer=self._newer,
+            update=self._last_update(commit),
         )
 
     async def update(self, to: str) -> Version:
@@ -173,9 +195,17 @@ class VersionService:
         async with self._starting:
             if self._busy():
                 raise ActionProblem(409, "NaIA is already updating.")
-            commit = await self._running_commit(folder)
+            try:
+                commit = await self._running_commit(folder)
+            except CommandProblem as problem:
+                raise ActionProblem(
+                    409, "NaIA cannot read its own copy with git. Run `make install` again."
+                ) from problem
             # What the owner saw may be minutes old: ask `main` again before acting on it.
-            await self._look(folder, commit, now=True)
+            if not await self._look(folder, commit, now=True):
+                raise ActionProblem(
+                    409, "NaIA could not ask GitHub what main has now. Try again in a moment."
+                )
             if to not in {change.sha for change in self._newer} | self._unfinished(commit):
                 raise ActionProblem(
                     409, "That version is not what main has now. Look again and update from there."
@@ -203,11 +233,14 @@ class VersionService:
             self._commit = (await self._run(["git", "rev-parse", "HEAD"], folder)).strip()
         return self._commit
 
-    async def _look(self, folder: Path, commit: str, *, now: bool = False) -> None:
-        """Ask the origin for `main` if it was not asked lately, and keep what it has since."""
+    async def _look(self, folder: Path, commit: str, *, now: bool = False) -> bool:
+        """Ask the origin for `main` if it was not asked lately, and keep what it has since.
+
+        False when it was asked and did not answer: what is kept is then what was known before.
+        """
         at = self._clock()
         if not now and self._looked is not None and at - self._looked < CHECK_EVERY:
-            return
+            return True
         self._looked = at
         try:
             await self._run(["git", "fetch", "--quiet", "origin", "main"], folder)
@@ -225,8 +258,9 @@ class VersionService:
             )
         except CommandProblem:
             # No network, or GitHub is down: what was known still stands.
-            return
+            return False
         self._newer = [change for line in listed.splitlines() if (change := _change(line))]
+        return True
 
     def _last_update(self, commit: str) -> Update | None:
         action = self._log.latest(*RECORD)
@@ -245,8 +279,9 @@ class VersionService:
         if action.outcome == "started":
             # A row that nobody is working on: NaIA stopped in the middle (the Mac shut down).
             ended = "cut_short"
-        elif action.code == commit:
-            # It failed, and since then the copy became that version another way (`make install`).
+        elif action.code == commit or action.code not in {change.sha for change in self._newer}:
+            # It failed, and since then the copy became that version, or went past it, another
+            # way (`make install`): there is nothing left of it to try again.
             return None
         else:
             ended = "went_back" if action.detail.get("back") == "yes" else "stuck"
@@ -262,18 +297,24 @@ class VersionService:
     async def _bring(self, folder: Path, action: int, commit: str, to: str) -> None:
         """Make the copy be `to`, then ask to be started again; put it back if a step fails."""
         try:
-            await self._make(folder, to)
-        except _StepFailed as failed:
-            back = await self._put_back(folder, commit)
-            detail = {
-                "from": commit,
-                "step": failed.step,
-                "output": failed.output[-KEPT_OUTPUT:],
-                "back": "yes" if back else "no",
-            }
-            self._log.finish(action, "failed", detail, self._clock())
+            try:
+                await self._make(folder, to)
+            except _StepFailed as failed:
+                back = await self._put_back(folder, commit)
+                detail = {
+                    "from": commit,
+                    "step": failed.step,
+                    "output": failed.output[-KEPT_OUTPUT:],
+                    "back": "yes" if back else "no",
+                }
+                self._log.finish(action, "failed", detail, self._clock())
+                return
+            self._log.finish(action, "done", {"from": commit}, self._clock())
+        except Exception:
+            # Nobody awaits this task: an error that only it holds would never be seen. The row
+            # stays `started`, which the visor shows as an update that stopped in the middle.
+            logfire.exception("update could not be finished", to=to)
             return
-        self._log.finish(action, "done", {"from": commit}, self._clock())
         self._restart()
 
     async def _make(self, folder: Path, commit: str) -> None:
@@ -282,6 +323,9 @@ class VersionService:
                 await self._run(args, cwd)
             except CommandProblem as problem:
                 raise _StepFailed(step, problem.output) from problem
+            except Exception as error:
+                # Anything else a step can throw (a full disk) is a failed step too.
+                raise _StepFailed(step, f"{type(error).__name__}: {error}") from error
 
     async def _put_back(self, folder: Path, commit: str) -> bool:
         try:

@@ -462,6 +462,8 @@ export interface components {
             installed: boolean;
             /** Commit */
             commit?: string | null;
+            /** Start */
+            start?: string | null;
             /**
              * Newer
              * @default []

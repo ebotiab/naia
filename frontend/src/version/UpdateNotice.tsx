@@ -34,8 +34,9 @@ export function UpdateNotice() {
   const running = version.update?.state === 'running' || (sent && !failed && !start.isError)
   if (running) return <Updating text={text.updating} />
 
-  const newest = version.newer[0]
-  const target = failed?.to ?? newest?.sha
+  // The newest commit is the way out of a failed update too: a fix may have landed since. Only
+  // an update cut short on the commit that already runs has nothing newer to go to.
+  const target = version.newer[0]?.sha ?? failed?.to
   if (!target) return null
 
   function update(to: string) {
