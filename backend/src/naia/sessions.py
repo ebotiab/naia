@@ -4,8 +4,8 @@ NaIA's record (actions.py) knows what it launched, on which issue, when, and the
 Whether a session still works is not asked of Claude: it is read off the task on the board, which
 GitHub decides (board.py). A session works while its task is waiting to be taken (for a while),
 claimed or being checked; it finished when the task is done, waits for the owner's approval of
-how it looks, or left the board; it needs the owner when its task is stuck, blocked or went
-quiet. A launch Claude refused started nothing, and is not a session.
+how it looks, left the board, or is a request the session split into parts (each part has its own
+session); it needs the owner when its task is stuck, blocked or went quiet. A launch Claude refused started nothing, and is not a session.
 """
 
 from datetime import datetime
@@ -82,7 +82,12 @@ def _view(launch: Action, overview: Overview, now: datetime) -> SessionView:
 
 def _status(task: Task | None, launch: Action, now: datetime) -> Status:
     if task is None or task.state in ("done", "idea"):
-        # Closed more than a week ago, or handed back (a request split into its parts).
+        # Closed more than a week ago, or handed back as an idea.
+        return "finished"
+    if task.parts is not None:
+        # A request the session split into its parts: its work ended there. The request stays in
+        # progress on the board until its last part is done, but each part is a task of its own,
+        # with its own session.
         return "finished"
     if task.state == "ready":
         # Not taken yet: a session takes a few minutes. After the window, it never took it.

@@ -26,6 +26,7 @@ def issue(
     open_: bool = True,
     claimed: bool = False,
     updated: dt.timedelta = dt.timedelta(minutes=5),
+    body: str = "",
 ) -> Issue:
     return Issue(
         number=number,
@@ -34,6 +35,7 @@ def issue(
         labels=labels,
         open=open_,
         claimed=claimed,
+        body=body,
         updated_at=NOW - updated,
         closed_at=None if open_ else NOW - dt.timedelta(hours=1),
     )
@@ -55,6 +57,14 @@ def pull(number: int, closes: int, checks: list[Check]) -> PullRequest:
     )
 
 
+#: The list a session writes on a request it split (the `take-a-request` skill): #10 is open,
+#: #11 is no longer among the open issues, so it is done.
+PARTS = """### Parts
+
+- [ ] #10 The first part
+- [ ] #11 The second part
+"""
+
 GREEN = [Check(name="Backend", state="success"), Check(name="Design", state="pending")]
 
 
@@ -72,7 +82,8 @@ async def fetch(repo: str) -> Snapshot:
             issue(6, labels=["approved"]),  # green, waiting at the gate
             issue(7, labels=["approved"]),  # ready: launched just now
             issue(8, labels=["approved"]),  # ready: launched long ago, never taken
-            issue(9, labels=["request"]),  # no longer approved: split into its parts
+            issue(9, labels=["request"], body=PARTS),  # split into its parts, one still open
+            issue(10, labels=["approved"]),  # a part of #9, not taken yet
         ],
         pulls=[
             pull(20, 2, [Check(name="Backend", state="pending")]),
