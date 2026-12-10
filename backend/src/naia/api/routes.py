@@ -2,15 +2,15 @@
 
 import secrets
 from collections.abc import AsyncGenerator
-from typing import Annotated
+from typing import Annotated, Self
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from .. import __version__
-from ..actions import ActionLog, Launched
+from ..actions import ActionLog, Launched, Told
 from ..approve import ActionProblem, Approved, approve_design
 from ..ask import MOST, Asked, ask_claude
 from ..github import GitHubProblem, Runner, run_gh
@@ -18,7 +18,10 @@ from ..launch import SecretReader, fire_claude, launch_claude, read_keychain
 from ..observability import deployed_commit
 from ..overview import Overview, OverviewService
 from ..projects import Project, Repo
+from ..questions import OPTION
+from ..reply import Replied, Tell, reply_to_question, tell_again
 from ..shots import ShotSet, ShotsProblem, ShotStore, Side
+from ..tell import Sender, send_to_session, tell_session
 from ..version import Version, VersionService
 from .guard import only_the_visor, require_owner
 
@@ -83,6 +86,11 @@ async def get_fire_client() -> AsyncGenerator[httpx.AsyncClient]:
         yield client
 
 
+def get_sender() -> Sender:
+    """How NaIA writes to a Claude cloud session; tests put a stand-in in its place."""
+    return send_to_session
+
+
 class Launch(BaseModel):
     repo: Repo
     issue: int = Field(gt=0)
@@ -95,20 +103,44 @@ class Approval(BaseModel):
     head: str = Field(pattern=r"^[0-9a-f]{40}$")
 
 
+#: Text a person types and nothing else: no control characters but line breaks and tabs. A NUL
+#: cannot even be handed to `gh`.
+_TYPED = r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$"
+
+
 class Wish(BaseModel):
     repo: Repo
     #: What the owner wants, in his own words: it becomes the issue's body as it is.
-    #: Text and nothing else: no control characters but the ones a person types (line breaks,
-    #: tabs). A NUL cannot even be handed to `gh`.
     text: Annotated[
         str,
-        StringConstraints(
-            strip_whitespace=True,
-            min_length=1,
-            max_length=MOST,
-            pattern=r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$",
-        ),
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=MOST, pattern=_TYPED),
     ]
+
+
+class Answer(BaseModel):
+    """The owner's answer to the question a parked task shows."""
+
+    repo: Repo
+    issue: int = Field(gt=0)
+    #: The question the visor showed (its comment's number): the answer is to it and no other.
+    question: int = Field(gt=0)
+    #: The option he chose, in the words the visor showed; None when he only wrote.
+    option: Annotated[str, StringConstraints(min_length=1, max_length=OPTION)] | None = None
+    #: His own words; may be empty when he chose an option.
+    text: Annotated[
+        str, StringConstraints(strip_whitespace=True, max_length=MOST, pattern=_TYPED)
+    ] = ""
+
+    @model_validator(mode="after")
+    def says_something(self) -> Self:
+        if self.option is None and not self.text:
+            raise ValueError("An answer chooses an option, says something, or both.")
+        return self
+
+
+class TellAgain(BaseModel):
+    repo: Repo
+    issue: int = Field(gt=0)
 
 
 class UpdateTo(BaseModel):
@@ -262,6 +294,86 @@ async def ask(
     try:
         return await ask_claude(
             project, body.text, run=run, fire=fire, log=log, clock=service.clock
+        )
+    except ActionProblem as problem:
+        raise HTTPException(problem.status, problem.message) from problem
+    finally:
+        service.forget(body.repo)
+
+
+def _teller(
+    project: Project, issue: int, send: Sender, log: ActionLog, service: OverviewService
+) -> Tell:
+    """Tells the session of that issue, with everything but the question filled in."""
+
+    async def tell(question: int, comment: int, session: str | None) -> Told:
+        return await tell_session(
+            project, issue, question, comment, session, send=send, log=log, clock=service.clock
+        )
+
+    return tell
+
+
+@router.post("/reply", tags=["actions"], dependencies=[Depends(require_owner)])
+async def reply(
+    body: Answer,
+    service: Annotated[OverviewService, Depends(get_overview_service)],
+    log: Annotated[ActionLog, Depends(get_action_log)],
+    run: Annotated[Runner, Depends(get_runner)],
+    send: Annotated[Sender, Depends(get_sender)],
+) -> Replied:
+    """Answer the question of a session that parked its task, and tell the session.
+
+    The answer becomes a comment of the owner's on the issue. `told` says what came of telling
+    the session; the answer is written whatever it says. 409 when the task no longer waits, the
+    session asked something else, the question was answered or its options changed; 502 when
+    GitHub did not take the comment or did not answer. `detail` is one plain sentence.
+    """
+    project = _project(service, body.repo)
+    try:
+        return await reply_to_question(
+            project,
+            body.issue,
+            body.question,
+            body.option,
+            body.text,
+            fetch=service.fresh,
+            run=run,
+            tell=_teller(project, body.issue, send, log, service),
+            log=log,
+            clock=service.clock,
+        )
+    except ActionProblem as problem:
+        raise HTTPException(problem.status, problem.message) from problem
+    finally:
+        service.forget(body.repo)
+
+
+@router.post("/tell", tags=["actions"], dependencies=[Depends(require_owner)])
+async def tell(
+    body: TellAgain,
+    service: Annotated[OverviewService, Depends(get_overview_service)],
+    log: Annotated[ActionLog, Depends(get_action_log)],
+    run: Annotated[Runner, Depends(get_runner)],
+    send: Annotated[Sender, Depends(get_sender)],
+) -> Told:
+    """Tell a task's session once more that the owner answered its question.
+
+    For an answer the session did not hear of: his login for Claude's cloud sessions had run
+    out, or no answer came. 409 when the task does not wait on an answered question, the answer
+    on the issue is not his own, or the session was told a moment ago. `detail` is one plain
+    sentence.
+    """
+    project = _project(service, body.repo)
+    try:
+        return await tell_again(
+            project,
+            body.issue,
+            fetch=service.fresh,
+            run=run,
+            tell=_teller(project, body.issue, send, log, service),
+            log=log,
+            clock=service.clock,
         )
     except ActionProblem as problem:
         raise HTTPException(problem.status, problem.message) from problem

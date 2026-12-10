@@ -4,10 +4,13 @@ import datetime as dt
 from pathlib import Path
 
 import httpx
+import pytest
 
+from naia.actions import ActionLog, Kind, Outcome
 from naia.api.main import create_app
 from naia.api.routes import get_overview_service
-from naia.github import GitHubProblem, Issue, Snapshot
+from naia.board import Task
+from naia.github import Comment, GitHubProblem, Issue, Snapshot
 from naia.overview import OverviewService
 from naia.settings import Settings
 
@@ -176,3 +179,173 @@ def test_the_app_reads_the_owners_file_from_the_settings(tmp_path: Path) -> None
     assert isinstance(service, OverviewService)
     assert service.projects_file == tmp_path / "projects.toml"
     assert Settings.model_fields["projects_file"].default == Path("~/.naia/projects.toml")
+
+
+# A parked task whose session asked a question: what NaIA's record adds to what GitHub shows.
+
+QUESTION = "<!-- naia:question session=cse_015MWtKFqZhGTp9C5jVV6J3M -->\n### Question\nWhich?\n"
+
+
+def parked(*, answered: bool = False) -> Snapshot:
+    comments = [
+        Comment(id=41, body=QUESTION, association="OWNER", created_at=NOW - dt.timedelta(hours=1))
+    ]
+    if answered:
+        comments.append(
+            Comment(
+                id=42,
+                body="<!-- naia:answer question=41 -->\n\nThe first.",
+                association="OWNER",
+                created_at=NOW - dt.timedelta(minutes=50),
+            )
+        )
+    issue = Issue(
+        number=7,
+        title="Show the week",
+        url="https://github.com/o/r/issues/7",
+        labels=["approved", "parked"],
+        open=True,
+        claimed=True,
+        comments=comments,
+        updated_at=NOW - dt.timedelta(minutes=50),
+        closed_at=None,
+    )
+    return Snapshot(repo="o/r", issues=[issue], pulls=[], truncated=False)
+
+
+async def waiting_task(tmp_path: Path, log: ActionLog, *, answered: bool = False) -> Task:
+    async def fetch(repo: str) -> Snapshot:
+        return parked(answered=answered)
+
+    file = projects_file(tmp_path, '[[project]]\nrepo = "o/r"\n')
+    service = OverviewService(file, fetch, clock=Clock(), log=log)
+    return (await service.overview()).projects[0].tasks[0]
+
+
+def wrote(
+    log: ActionLog,
+    kind: Kind,
+    outcome: Outcome | None,
+    detail: dict[str, str],
+    ago: int,
+    code: str = "41",
+) -> None:
+    """A line of the record about issue 7, started `ago` minutes before NOW."""
+    at = NOW - dt.timedelta(minutes=ago)
+    action = log.start(kind, "o/r", 7, code, at)
+    if outcome is not None:
+        log.finish(action, outcome, detail, at)
+
+
+@pytest.fixture
+def log(tmp_path: Path) -> ActionLog:
+    return ActionLog(tmp_path / "naia.db")
+
+
+async def test_a_question_waits_for_him_with_nothing_in_the_record(
+    tmp_path: Path, log: ActionLog
+) -> None:
+    task = await waiting_task(tmp_path, log)
+    assert (task.state, task.reason, task.told, task.session_url) == (
+        "needs_you",
+        "blocked",
+        None,
+        None,
+    )
+    assert task.question is not None
+    assert task.question.answered_at is None
+
+
+async def test_an_answer_naia_just_wrote_counts_before_github_shows_it(
+    tmp_path: Path, log: ActionLog
+) -> None:
+    wrote(log, "reply", "done", {"comment": "42"}, ago=1)
+    task = await waiting_task(tmp_path, log)
+    assert (task.state, task.reason) == ("needs_you", "unheard")
+    assert task.question is not None
+    assert task.question.answered_at == NOW - dt.timedelta(minutes=1)
+
+
+@pytest.mark.parametrize(
+    ("outcome", "code"), [("failed", "41"), ("unknown", "41"), (None, "41"), ("done", "40")]
+)
+async def test_an_answer_that_was_not_written_or_was_to_another_question_does_not_count(
+    tmp_path: Path, log: ActionLog, outcome: Outcome | None, code: str
+) -> None:
+    wrote(log, "reply", outcome, {}, ago=1, code=code)
+    task = await waiting_task(tmp_path, log)
+    assert (task.state, task.reason) == ("needs_you", "blocked")
+
+
+async def test_a_session_told_a_moment_ago_is_taken_to_be_working_again(
+    tmp_path: Path, log: ActionLog
+) -> None:
+    wrote(log, "tell", "done", {"told": "delivered"}, ago=5)
+    task = await waiting_task(tmp_path, log, answered=True)
+    assert (task.state, task.reason) == ("in_progress", None)
+    assert task.told is not None
+    assert (task.told.outcome, task.told.at) == ("delivered", NOW - dt.timedelta(minutes=5))
+
+
+async def test_a_session_told_long_ago_that_did_not_go_on_needs_him_again(
+    tmp_path: Path, log: ActionLog
+) -> None:
+    wrote(log, "tell", "done", {"told": "delivered"}, ago=31)
+    task = await waiting_task(tmp_path, log, answered=True)
+    assert (task.state, task.reason) == ("needs_you", "unheard")
+    assert task.told is not None
+    assert task.told.outcome == "delivered"
+
+
+@pytest.mark.parametrize(
+    ("outcome", "detail", "shown"),
+    [
+        ("failed", {"told": "login", "error": "Session expired."}, "login"),
+        ("failed", {"told": "gone"}, "gone"),
+        ("unknown", {"told": "unknown"}, "unknown"),
+        # Cut short before the line was finished: NaIA cannot tell.
+        (None, {}, "unknown"),
+    ],
+)
+async def test_an_answer_the_session_did_not_hear_of_says_why(
+    tmp_path: Path, log: ActionLog, outcome: Outcome | None, detail: dict[str, str], shown: str
+) -> None:
+    wrote(log, "tell", outcome, detail, ago=2)
+    task = await waiting_task(tmp_path, log, answered=True)
+    assert (task.state, task.reason) == ("needs_you", "unheard")
+    assert task.told is not None
+    assert task.told.outcome == shown
+
+
+async def test_telling_about_an_earlier_question_says_nothing_of_this_one(
+    tmp_path: Path, log: ActionLog
+) -> None:
+    wrote(log, "tell", "done", {"told": "delivered"}, ago=5, code="12")
+    task = await waiting_task(tmp_path, log, answered=True)
+    assert (task.state, task.reason, task.told) == ("needs_you", "unheard", None)
+
+
+async def test_an_answered_question_with_no_tell_at_all_is_unheard(
+    tmp_path: Path, log: ActionLog
+) -> None:
+    task = await waiting_task(tmp_path, log, answered=True)
+    assert (task.state, task.reason, task.told) == ("needs_you", "unheard", None)
+
+
+async def test_the_page_of_the_session_naia_launched_comes_with_the_question(
+    tmp_path: Path, log: ActionLog
+) -> None:
+    page = "https://claude.ai/code/session_01"
+    wrote(log, "launch", "done", {"session_id": "cse_01", "session_url": page}, ago=90, code="9f")
+    assert (await waiting_task(tmp_path, log)).session_url == page
+
+
+@pytest.mark.parametrize(
+    ("outcome", "page"),
+    [("done", "https://evil.example/session"), ("unknown", "https://claude.ai/code/session_01")],
+)
+async def test_a_page_that_is_not_claudes_or_of_a_launch_in_doubt_is_not_shown(
+    tmp_path: Path, log: ActionLog, outcome: Outcome, page: str
+) -> None:
+    wrote(log, "launch", outcome, {"session_url": page}, ago=90, code="9f")
+    assert (await waiting_task(tmp_path, log)).session_url is None

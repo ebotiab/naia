@@ -111,9 +111,7 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
             asked = latest_question(issue, project.labels.blocked)
             answered = asked is not None and asked.question.answered_at is not None
             task = _task(project, "needs_you", "unheard" if answered else "blocked", issue, pull)
-            tasks.append(
-                task.model_copy(update={"question": asked.question}) if asked else task
-            )
+            tasks.append(task.model_copy(update={"question": asked.question}) if asked else task)
         elif pull is not None:
             tasks.append(_task(project, *_judge(pull, project.gate, now), issue, pull))
         elif project.labels.queue.casefold() in labels:

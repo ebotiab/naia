@@ -34,7 +34,7 @@ Sender = Callable[[str, str], Awaitable[str]]
 
 #: A task whose session was told this recently is taken to be moving again (overview.py).
 TOLD_WINDOW = timedelta(minutes=30)
-#: The same session told again within this long is the same press, made twice.
+#: A session told of the same question again within this long is the same press, made twice.
 SAME_FOR = timedelta(minutes=1)
 #: Seconds the command gets. It normally answers in a few.
 TIMEOUT = 60.0
@@ -158,6 +158,7 @@ async def tell_session(
     earlier = log.latest("tell", project.repo, issue)
     if (
         earlier is not None
+        and earlier.code == str(question)
         and earlier.outcome != "failed"
         and now - earlier.started_at < SAME_FOR
     ):

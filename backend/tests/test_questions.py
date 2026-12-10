@@ -27,9 +27,7 @@ I read `Week.tsx`. Both are a one-line change.
 """
 
 
-def comment(
-    number: int, body: str, *, by: str = "OWNER", minutes: int | None = None
-) -> Comment:
+def comment(number: int, body: str, *, by: str = "OWNER", minutes: int | None = None) -> Comment:
     """Comment `number`, written `minutes` after T0 (by default, as many minutes as its number)."""
     after = number if minutes is None else minutes
     return Comment(

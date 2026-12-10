@@ -192,6 +192,14 @@ async def test_a_second_press_within_a_minute_sends_nothing(log: ActionLog) -> N
     assert len(cli.sent) == 2
 
 
+async def test_another_question_of_the_same_task_is_not_the_same_press(log: ActionLog) -> None:
+    cli, clock = Cli(), Clock()
+    await told(cli, log, clock)
+    clock.now += dt.timedelta(seconds=10)
+    await tell_session(PROJECT, 7, 45, 46, SESSION, send=cli.send, log=log, clock=clock)
+    assert [text for _, text in cli.sent] == [message(7, 42), message(7, 46)]
+
+
 async def test_after_a_send_that_failed_he_can_try_again_at_once(log: ActionLog) -> None:
     cli, clock = Cli(prints=EXPIRED), Clock()
     await told(cli, log, clock)
@@ -218,6 +226,11 @@ def fake_claude(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return script
 
 
+def behaves(script: Path, lines: str) -> None:
+    """Make the stand-in `claude` do something else."""
+    script.write_text(f"#!/bin/sh\n{lines}\n")
+
+
 async def test_the_real_sender_runs_claude_in_its_own_empty_folder(fake_claude: Path) -> None:
     printed = json.loads(await send_to_session(SESSION, "Hello there"))
     assert printed["args"] == f"--safe-mode -p Hello there --cloud {SESSION} --output-format json"
@@ -229,7 +242,7 @@ async def test_the_real_sender_runs_claude_in_its_own_empty_folder(fake_claude: 
 
 
 async def test_an_exit_code_with_an_answer_is_still_an_answer(fake_claude: Path) -> None:
-    fake_claude.write_text(f"#!/bin/sh\necho '{EXPIRED}'\nexit 1\n")
+    behaves(fake_claude, f"echo '{EXPIRED}'\nexit 1")
     assert judge(await send_to_session(SESSION, "Hello"))[0] == "login"
 
 
@@ -254,7 +267,7 @@ async def test_with_no_setting_it_looks_on_the_path_and_then_in_the_usual_place(
 async def test_a_claude_that_does_not_answer_is_stopped(
     fake_claude: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    fake_claude.write_text("#!/bin/sh\nexec sleep 30\n")
+    behaves(fake_claude, "exec sleep 30")
     monkeypatch.setattr(tell, "TIMEOUT", 0.2)
     with pytest.raises(CliSilent):
         await send_to_session(SESSION, "Hello")

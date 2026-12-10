@@ -14,11 +14,12 @@ from pathlib import Path
 import logfire
 from pydantic import BaseModel
 
-from .actions import ActionLog, Launched
+from .actions import ActionLog, Launched, Told, ToldOutcome
 from .board import Task, derive_tasks, in_order
 from .github import GitHubProblem, Snapshot, fetch_snapshot
-from .launch import LAUNCH_WINDOW
+from .launch import CLAUDE, LAUNCH_WINDOW
 from .projects import Project, ProjectsProblem, load_projects
+from .tell import TOLD_WINDOW
 
 
 class ProjectView(BaseModel):
@@ -148,7 +149,8 @@ class OverviewService:
 
     def _with_record(self, project: Project, task: Task, now: datetime) -> Task:
         """The task with what only NaIA's record knows: an approval that did not merge, whether
-        the task can be launched, and whether it just was."""
+        the task can be launched and whether it just was, and what came of answering its
+        session's question."""
         if self._log is None:
             return task
         try:
@@ -164,6 +166,8 @@ class OverviewService:
             approval = log.latest("approve", project.repo, task.pull.number)
             if approval is not None and (approval.outcome, approval.code) == ("failed", task.head):
                 return task.model_copy(update={"state": "needs_you", "reason": "unmerged"})
+        if task.question is not None and task.issue is not None:
+            return OverviewService._answered(log, project, task, now)
         if project.claude is None or task.state != "ready" or task.issue is None:
             return task
         latest = log.latest("launch", project.repo, task.issue.number)
@@ -175,3 +179,35 @@ class OverviewService:
             at=latest.started_at, session_url=latest.detail.get("session_url"), outcome=outcome
         )
         return task.model_copy(update={"launched": launched})
+
+    @staticmethod
+    def _answered(log: ActionLog, project: Project, task: Task, now: datetime) -> Task:
+        """A parked task with a question: whether he answered it, and whether its session knows."""
+        question, issue = task.question, task.issue
+        if question is None or issue is None:
+            return task
+        update: dict[str, object] = {}
+        launch = log.latest("launch", project.repo, issue.number)
+        if launch is not None and launch.outcome == "done":
+            page = launch.detail.get("session_url")
+            if page is not None and page.startswith(CLAUDE):
+                update["session_url"] = page
+        if question.answered_at is None:
+            # GitHub can be a moment behind a comment NaIA just wrote: the record knows.
+            reply = log.latest("reply", project.repo, issue.number)
+            if reply is None or (reply.code, reply.outcome) != (str(question.id), "done"):
+                return task.model_copy(update=update)
+            question = question.model_copy(
+                update={"answered_at": reply.finished_at or reply.started_at}
+            )
+            update |= {"question": question, "reason": "unheard"}
+        tell = log.latest("tell", project.repo, issue.number)
+        if tell is not None and tell.code == str(question.id):
+            # A line still `started` after its request ended means NaIA was cut short.
+            outcome: ToldOutcome = tell.detail.get("told", "unknown")  # type: ignore[assignment]
+            told = Told(at=tell.started_at, outcome=outcome)
+            update["told"] = told
+            if told.outcome == "delivered" and now - told.at < TOLD_WINDOW:
+                # The session knows: the task is moving again until it says otherwise.
+                update |= {"state": "in_progress", "reason": None}
+        return task.model_copy(update=update)
