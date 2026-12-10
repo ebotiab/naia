@@ -30,18 +30,24 @@ session opens a pull request ──▶ "@codex review" ──▶ Codex reads the
 | `main` requires the status `Review`, **from GitHub Actions**, with no exception for administrators | The branch rule of `main` | Without it the gate decides nothing. "From GitHub Actions" makes a status of that name set with anyone's login count for nothing. |
 | The `get-it-reviewed` skill and its line in `AGENTS.md` | `.agents/skills/get-it-reviewed/` | What a session does after it opens a pull request. |
 
-To require the status, once the workflow is on `main` (the owner's to run: it changes what
-`main` requires; 15368 is the id of the GitHub Actions app, the one `Backend` and `Frontend`
-already come from):
+To require the status, once the workflow is on `main`: add `Review` to the checks the branch
+already requires, from the GitHub Actions app (its id is 15368). It is the owner's to run,
+since it changes what `main` requires. Read what is required now, and send that list back with
+one more line:
 
 ```bash
+gh api "repos/<owner>/<name>/branches/main/protection/required_status_checks" --jq .checks
 gh api -X PATCH "repos/<owner>/<name>/branches/main/protection/required_status_checks" \
   --input - <<'JSON'
 {"strict": false, "checks": [
-  {"context": "Backend", "app_id": 15368}, {"context": "Frontend", "app_id": 15368},
-  {"context": "Design", "app_id": -1}, {"context": "Review", "app_id": 15368}]}
+  …the checks printed above, as they are…,
+  {"context": "Review", "app_id": 15368}]}
 JSON
 ```
+
+NaIA's own repository does not have the gate yet: it takes it last, after a trial on the
+sandbox, in a pull request of its own that adds `.github/workflows/review-gate.yml` (a test
+keeps that copy identical to this folder's).
 
 In `projects.toml`, `review = "…"` under a project names the status when a project calls it
 otherwise (next to `gate`); the default is `Review`. A project that renames it changes
@@ -55,9 +61,10 @@ For the last commit of a pull request, the first of these that holds
 | The pull request… | `Review` |
 |---|---|
 | does not go into the main branch (it is stacked on another branch) | pending |
-| has only commits by `dependabot[bot]`, each with a signature GitHub verified | success |
-| carries the owner's pass of this commit: a comment whose first line is `<!-- naia:pass head=<commit> -->`, written by the repository's owner, not through an app, never edited | success |
-| carries the reviewer's summary for this commit, finished, with no findings | success |
+| was opened by `dependabot[bot]` from a `dependabot/` branch and has only its commits, each with a signature GitHub verified | success |
+| carries the owner's pass of this commit: a comment whose first line is `<!-- naia:pass head=<commit> -->`, written by the repository's owner, not through an app, never edited, and after the pull request was last moved to another base | success |
+| was moved to the main branch after the reviewer's summary was first written | pending, until the owner passes it |
+| carries the reviewer's summary for this commit, finished, with no findings (and, where the project has Codex's security review, that one finished on this commit too) | success |
 | carries the reviewer's summary for this commit, finished, with findings (also security findings, also findings whose thread somebody resolved) | failure |
 | anything else: nobody asked, no answer yet, a summary about an earlier commit, a summary somebody else edited | pending |
 
@@ -84,8 +91,9 @@ his own login, for the commit the card showed; merge, naming that commit; write 
 the issue; tell the session (`backend/src/naia/reply.py`). The gate turns the pass into the
 status, and GitHub merges.
 
-A session cannot write a pass that counts: it writes through the Claude app, and the gate asks
-that the comment came through none.
+A cloud session cannot write a pass that counts: it writes through the Claude app, and the gate
+asks that the comment came through none. A session running on the owner's own Mac uses his
+`gh` sign-in, as NaIA does, and no rule on GitHub tells the two apart.
 
 ## How it was tried (2026-12-10, `ebotiab/naia-sandbox`)
 
@@ -111,10 +119,17 @@ that the comment came through none.
 - **Codex's plan limits are not known.** When it stops answering, sessions end up asking the
   owner (step 5), and he can pass a change nobody reviewed: the card says so.
 - **Dependabot's pull requests are not reviewed**, as long as every commit is its own.
-- **A pull request moved to main from another branch** needs a new review: its old verdict was
-  about a difference against the other branch.
+- **A pull request moved to main from another branch** can only be passed by the owner: the
+  reviewer's summary was written about a difference against the other branch, and Codex keeps
+  editing that one comment instead of writing a new one, so the gate cannot tell a later review
+  from the first. Stacked pull requests end up there; a session works from `main`.
+- **A session on the owner's own Mac**, with his `gh` sign-in, can do what NaIA does, a pass
+  included. The gates are about sessions in the cloud.
+- **The steps that read GitHub** (the workflow's bash around the rules) have no test of their
+  own: the rules have, and the whole was tried on the sandbox.
 - **A comment older than the last hundred** of a pull request is not read for who edited it, so
   it decides nothing. A new `@codex review` brings a new summary only if the old one is still
   among them; else the owner's pass is what is left.
 - **Not tried yet**: a `@codex review` written by a cloud session (it writes with the owner's
-  login through the Claude app), and the gate running on a real repository.
+  login through the Claude app), and the gate running on a real repository. Until it has run
+  on the sandbox, treat this folder as a design that passes its tests.

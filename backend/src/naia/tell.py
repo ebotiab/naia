@@ -73,7 +73,7 @@ def message(issue: int, comment: int, kind: Kind = "question") -> str:
         return (
             f"The owner answered your review question on issue #{issue}, in comment {comment}. "
             "Follow the get-it-reviewed skill, step 6: check that the comment is his. "
-            "If he passed the change, NaIA has merged it and there is nothing left to do."
+            "If he passed the change, NaIA merges it: take the parked label off and do nothing else."
         )
     if kind == "plan":
         return (

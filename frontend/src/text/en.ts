@@ -141,7 +141,7 @@ export const en = {
   // A review that was not settled: the reviewer still objects, or never answered.
   unsettled: 'The review of this change is not settled:',
   reviewFound: 'What the reviewer wrote',
-  reviewSilent: 'The reviewer has not answered for this change.',
+  reviewSilent: 'The reviewer has not read this change yet.',
   reviewElsewhere: 'Read what the reviewer wrote on GitHub.',
   reviewThinks: 'What Claude thinks',
   reviewPass: 'Merge it as it is',
@@ -152,7 +152,7 @@ export const en = {
   reviewPassed: 'You passed it. It merges as soon as GitHub lets it.',
   // On a task's card, while its change is open.
   reviewWaiting: 'Waiting for the review.',
-  reviewProblems: 'The review found problems. Its session is on them.',
+  reviewProblems: 'The review found problems.',
   answeredGoesOn: 'You answered. Claude goes on with it.',
   answeredWhen: (when: string) => `You answered ${when}.`,
   tell: 'Tell the session',

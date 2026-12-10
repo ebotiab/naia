@@ -10,7 +10,8 @@ nowhere, so NaIA is never out of step with it. Everything here is a pure functio
 | ready       | Approved, and nobody took it                                                  |
 | in_progress | Approved, and claimed in a comment or with an in-progress label               |
 | checking    | An open pull request whose checks are running, or just finished               |
-| needs_you   | Blocked (its session may ask a question); or green and waiting at the gate;  |
+| needs_you   | Blocked (its session may ask a question; a change he passed is not blocked:   |
+|             | its pull request decides); or green and waiting at the gate;                 |
 |             | or not moving for too long                                                    |
 | done        | Closed during the last week                                                   |
 """
@@ -129,6 +130,13 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
         if labels & {label.casefold() for label in project.labels.blocked}:
             asked = latest_question(issue, project.labels.blocked)
             answered = asked is not None and asked.question.answered_at is not None
+            if pull is not None and asked and asked.question.kind == "review" and asked.approved:
+                # He passed its change, and NaIA merges it: what is left is the pull request's
+                # own way to main, the look he has to approve included, whether or not the
+                # session is still there to take the label off. Nothing merges on these words:
+                # the review gate asks for his pass on the pull request itself.
+                tasks.append(_task(project, *_judge(pull, project, now), issue, pull))
+                continue
             task = _task(project, "needs_you", "unheard" if answered else "blocked", issue, pull)
             tasks.append(task.model_copy(update={"question": asked.question}) if asked else task)
         elif pull is not None:

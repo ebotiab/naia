@@ -121,6 +121,8 @@ class Asked(BaseModel):
     session: str | None
     #: The comment that answers it; None while it waits.
     answer: int | None
+    #: The answer says, in its first line, that he approved the plan or passed the change.
+    approved: bool = False
 
 
 def is_session_id(value: str) -> bool:
@@ -181,6 +183,8 @@ def latest_question(issue: Issue, blocked: Collection[str]) -> Asked | None:
         question=_read(asked, answer.created_at if answer else None),
         session=_session(asked.body),
         answer=answer.id if answer else None,
+        approved=answer is not None
+        and answer.body.lstrip().startswith(answer_mark(asked.id, approved=True)),
     )
 
 

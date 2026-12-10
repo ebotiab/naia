@@ -585,7 +585,7 @@ export const guide: Guide = {
     {
       id: 'models',
       title: 'Agents and models',
-      lead: 'Today one agent writes, Claude, and another reads what it wrote, Codex. A project can have a routine for each level, so that a task gets the model its level asks for.',
+      lead: 'Today one agent writes, Claude. In a project set up for it another one, Codex, reads each change before it merges. A project can have a routine for each level, so that a task gets the model its level asks for.',
       blocks: [
         { kind: 'heading', text: 'How it is today' },
         {
@@ -666,7 +666,7 @@ export const guide: Guide = {
         { kind: 'heading', text: 'How sessions keep out of each other’s way' },
         {
           kind: 'text',
-          text: 'Claude writes and Codex only reads, so there is nothing to coordinate between them. What coordinates one session with another is GitHub.',
+          text: 'Claude writes and Codex, where a project has it, only reads, so there is nothing to coordinate between them. What coordinates one session with another is GitHub.',
         },
         {
           kind: 'list',
@@ -689,7 +689,7 @@ export const guide: Guide = {
             },
             {
               title: 'Claude reviews what Codex writes',
-              text: 'Codex already reviews Claude’s pull requests. Once Codex writes code as well, Claude would review its pull requests the same way.',
+              text: 'In a project set up for it, Codex already reviews Claude’s pull requests. Once Codex writes code as well, Claude would review its pull requests the same way.',
               status: 'planned',
             },
             {
@@ -1129,7 +1129,7 @@ export const guide: Guide = {
             ],
             [
               '2 · Sturdier',
-              'A sentence of yours becomes a task (“Ask for a change”), the claim with a code that keeps two sessions off one task, and a review by Codex that must pass before a change merges.',
+              'A sentence of yours becomes a task (“Ask for a change”), the claim with a code that keeps two sessions off one task, and a review by Codex that must pass before a change merges, for a project set up for it.',
               'An approval that no agent could forge, a sign when a session stops, sending a message to a session or stopping it from NaIA, and work handed to Codex while the Mac sleeps.',
             ],
             [

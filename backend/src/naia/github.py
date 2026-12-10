@@ -147,7 +147,7 @@ query($owner: String!, $name: String!) {{
           ... on CheckRun {{ name status conclusion }}
           ... on StatusContext {{ context state }}
         }} }} }} }} }} }}
-        reviewThreads(first: 30) {{ nodes {{
+        reviewThreads(last: 30) {{ nodes {{
           isOutdated
           comments(first: 1) {{ nodes {{ author {{ login __typename }} body }} }}
         }} }}

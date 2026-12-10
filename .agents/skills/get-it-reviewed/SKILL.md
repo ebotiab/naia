@@ -31,18 +31,25 @@ adds nothing.
 
 ```bash
 head="$(gh api "repos/{owner}/{repo}/pulls/<pull request>" --jq .head.sha)"
-for _ in $(seq 20); do
-  state="$(gh api "repos/{owner}/{repo}/commits/$head/status" \
-    --jq '[.statuses[] | select(.context == "Review")][0].state // "pending"')"
-  [ "$state" != pending ] && break
-  sleep 30
+for _ in 1 2 3; do
+  now="$(gh api "repos/{owner}/{repo}/commits/$head/status" \
+    --jq '[.statuses[] | select(.context == "Review")][0] | "\(.state // "pending"): \(.description // "no status yet")"')"
+  case "$now" in pending*) sleep 30 ;; *) break ;; esac
 done
-echo "$state"
+echo "$now"
 ```
 
-It usually takes one to two minutes. After ten minutes still `pending`: ask once more (step 1)
-and wait again. Still `pending` after that: go to step 5 and say that the reviewer did not
-answer.
+It usually takes one to two minutes. The command waits a minute and a half: run it again while
+it prints `pending: Waiting for the reviewer`, for about ten minutes in all. Still that after
+ten minutes: ask once more (step 1) and wait again. Still that after the second wait: go to
+step 5 and say that the reviewer did not answer.
+
+Two other things it can print are not a wait:
+
+- `pending: It does not go into main`: the pull request is stacked on another branch. It is
+  reviewed once it goes into `main`. Say so in its description and stop here.
+- `pending: Moved to main after its review: only the owner can pass it`: its base was changed
+  after the reviewer read it. No new review will count. Go to step 5.
 
 ## 3. `success`
 
@@ -64,12 +71,9 @@ again at step 1: a fix is a new commit, and a new commit needs its own verdict.
 
 - Never edit, delete, resolve or hide the reviewer's comments. A resolved finding still counts,
   and the gate ignores a verdict that anyone else edited.
-- Three reviews of one pull request at most. Count the times you asked:
-
-  ```bash
-  gh api "repos/{owner}/{repo}/issues/<pull request>/comments" --paginate \
-    --jq '[.[] | select(.body | startswith("@codex review"))] | length'
-  ```
+- Three verdicts with findings at most, counted from the opening of the pull request or from
+  the owner's last answer about its review, whichever is later. Keep the count yourself, and
+  write it in "Details" when you ask him.
 
 ## 5. When it does not settle, ask the owner
 
@@ -110,15 +114,16 @@ NaIA tells this session:
 
 > The owner answered your review question on issue #7, in comment 4123456789. Follow the
 > get-it-reviewed skill, step 6: check that the comment is his. If he passed the change, NaIA
-> has merged it and there is nothing left to do.
+> merges it: take the parked label off and do nothing else.
 
 Check the comment as `ask-the-owner` says (its step 3: his, not through an app, and its first
 line names your question).
 
 - **Its first line ends ` approved -->`: he passed the change.** NaIA wrote his pass on the
-  pull request and merged it, or GitHub merges it within a minute. Do nothing to the pull
-  request. If it is still open after five minutes, say so in a comment on the issue and leave
-  `parked` on: never merge it yourself and never write a pass.
+  pull request and asked GitHub to merge it once everything `main` requires is green. Take
+  `parked` off (`ask-the-owner`, step 4) and do nothing else: push nothing, merge nothing,
+  never write a pass. A visible change still waits for him at the design gate, which is his
+  to approve, not yours to chase.
 - **Otherwise his words say what to do.** Take `parked` off (`ask-the-owner`, step 4), do it,
   push, and the review starts again at step 1, with three more rounds.
 

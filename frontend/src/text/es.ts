@@ -132,7 +132,7 @@ export const es: Text = {
   // A review that was not settled: the reviewer still objects, or never answered.
   unsettled: 'La revisión de este cambio no está resuelta:',
   reviewFound: 'Lo que escribió el revisor',
-  reviewSilent: 'El revisor no ha contestado para este cambio.',
+  reviewSilent: 'El revisor aún no ha revisado este cambio.',
   reviewElsewhere: 'Lee en GitHub lo que escribió el revisor.',
   reviewThinks: 'Lo que opina Claude',
   reviewPass: 'Fusiónalo así',
@@ -143,7 +143,7 @@ export const es: Text = {
   reviewPassed: 'Lo has aprobado tú. Se fusiona en cuanto GitHub lo permita.',
   // On a task's card, while its change is open.
   reviewWaiting: 'Esperando la revisión.',
-  reviewProblems: 'La revisión encontró fallos. Su sesión los está corrigiendo.',
+  reviewProblems: 'La revisión encontró fallos.',
   answeredGoesOn: 'Respondiste. Claude sigue con ella.',
   answeredWhen: (when: string) => `Respondiste ${when}.`,
   tell: 'Avisar a la sesión',

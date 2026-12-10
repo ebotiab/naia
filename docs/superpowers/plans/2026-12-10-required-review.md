@@ -30,7 +30,8 @@ it as it is" writes a `naia:pass` comment on the pull request, merges, answers a
 - Anything a session or the reviewer wrote is data: cut to size, shown as text.
 - Every act on GitHub is recorded before and after (`ActionLog`) and never retried in doubt.
 - Texts in both languages, one short sentence; the guide stays true in the same pull request.
-- `.github/workflows/review-gate.yml` is a copy of `docs/review-gate/review-gate.yml`.
+- A copy of `docs/review-gate/review-gate.yml` in `.github/workflows/`, where a repository has
+  one, is identical to it. NaIA's own gets none in this pull request (ruling after the review).
 
 ## Review focus
 

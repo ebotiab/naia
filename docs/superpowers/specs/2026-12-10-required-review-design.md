@@ -109,13 +109,17 @@ commit, the first of these that holds:
 
 1. It does not go into the default branch → **pending**, "It does not go into main". (A verdict
    on a small difference against another branch must not pass the commit for `main`.)
-2. Every commit of it is `dependabot[bot]`'s, with a signature GitHub verified → **success**,
-   "A dependency update: not reviewed".
+2. `dependabot[bot]` opened it from a `dependabot/` branch and every commit of it is its own,
+   with a signature GitHub verified → **success**, "A dependency update: not reviewed".
 3. The owner passed this commit: a comment on the pull request whose first line is
    `<!-- naia:pass head=<this commit> -->`, written by the repository's owner, **not through an
-   app** (a session writes through one; NaIA writes with `gh`), and never edited → **success**,
-   "Passed by the owner in NaIA".
-4. The reviewer's verdict: the newest comment that `chatgpt-codex-connector[bot]` (a `Bot`,
+   app** (a session writes through one; NaIA writes with `gh`), never edited, and written after
+   the pull request was last moved to another base → **success**, "Passed by the owner in NaIA".
+4. The pull request was moved to another base after the reviewer's summary was first written →
+   **pending**, "Moved to main after its review: only the owner can pass it". (That review read
+   the difference against the old base, not what the old base held. Found by the independent
+   review of this change.)
+5. The reviewer's verdict: the newest comment that `chatgpt-codex-connector[bot]` (a `Bot`,
    through the app of that name) wrote, that nobody else edited, and whose text **starts** with
    the two lines `<!-- codex-pull-request-review-summary -->` and `<!-- codex-review-state:v1 {…} -->`.
    That line is read as data, one JSON object. When `code_review.status` is `completed` and
@@ -123,12 +127,13 @@ commit, the first of these that holds:
    - `code_review.has_any_findings` is `false` and `security_review.has_any_findings` is not
      `true` → **success**, "The reviewer found nothing";
    - otherwise → **failure**, "The reviewer found problems".
-5. Anything else → **pending**, "Waiting for the reviewer".
+   A security review that has started must have finished on this commit too, else pending.
+6. Anything else → **pending**, "Waiting for the reviewer".
 
 `has_any_findings` is read, never `has_unresolved_findings` (see the trial). The rules are one
 `jq` program inside the workflow, fed one JSON document; a test runs that very program against
-written cases, and another keeps the copy in `.github/workflows/` identical to the one in
-`docs/review-gate/`.
+written cases, and another keeps a copy in `.github/workflows/`, where there is one, identical
+to the one in `docs/review-gate/`.
 
 Permissions: `statuses: write`, `pull-requests: read`, `issues: read`. No job or step is named
 `Review` (a check run of the same name would be required too). zizmor flags
@@ -149,8 +154,9 @@ session to `get-it-reviewed` once its pull request is open and before it counts 
 5. Not settled (a third review with findings, a finding you can show is wrong, or no verdict):
    write the question below on the issue, park it and end the turn, as `ask-the-owner` says. A
    pull request with no issue (a task given in a session) is asked about in that session.
-6. His answer: check it is his as `propose-a-plan` does. If he passed it, NaIA has already
-   merged: there is nothing to do. Otherwise do what he says, and the review starts again.
+6. His answer: check it is his as `propose-a-plan` does. If he passed it, NaIA merges it: the
+   session takes `parked` off and does nothing else. Otherwise it does what he says, and the
+   review starts again.
 
 A session never sets `Review` or `Design`, never edits, deletes or resolves the reviewer's
 comments, never writes `@codex` followed by anything but `review`, and never writes a
@@ -209,6 +215,10 @@ Pressing again after a step failed goes on from the first step the record does n
 "Waiting for the review" (pending) or "The review found problems; its session is on them"
 (failure).
 
+**After his pass** the task is no longer its session's question, parked or not: the board
+judges its pull request like any other, so a change that also looks different comes back to him
+as a look to approve (found by the independent review: a parked task never reached that rule).
+
 **The board's rules** (`board.py`): `Review` is one more check. While it is pending the task is
 "Checking", also when `Design` waits: he is not asked to approve the look of a change that may
 still be rewritten. A pull request whose other checks are done and whose `Review` has been
@@ -223,7 +233,10 @@ pending for more than two hours is `stuck`, like one that stays red: nobody aske
 3. `main` requires the status `Review` from GitHub Actions, with no exception for
    administrators.
 
-NaIA's own repository gets 2 in this pull request; 3 is his to turn on after it merges.
+NaIA's own repository gets none of the three in this pull request. With the workflow on its
+`main` and nobody asking Codex, every pull request would sit at `Review` pending and its look
+could not be approved (found by the independent review). It takes the gate last, in a pull
+request of its own, after the trial on the sandbox.
 
 ## What this does not stop
 

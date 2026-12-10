@@ -589,7 +589,7 @@ export const guide: Guide = {
     {
       id: 'models',
       title: 'Agentes y modelos',
-      lead: 'Hoy escribe un solo agente, Claude, y otro lee lo que escribió, Codex. Un proyecto puede tener una rutina para cada nivel, para que cada tarea la haga el modelo que su nivel pide.',
+      lead: 'Hoy escribe un solo agente, Claude. En un proyecto preparado para ello otro, Codex, lee cada cambio antes de que se fusione. Un proyecto puede tener una rutina para cada nivel, para que cada tarea la haga el modelo que su nivel pide.',
       blocks: [
         { kind: 'heading', text: 'Cómo es hoy' },
         {
@@ -670,7 +670,7 @@ export const guide: Guide = {
         { kind: 'heading', text: 'Cómo evitan pisarse las sesiones' },
         {
           kind: 'text',
-          text: 'Claude escribe y Codex solo lee, así que entre ellos no hay nada que coordinar. Lo que coordina a una sesión con otra es GitHub.',
+          text: 'Claude escribe y Codex, donde un proyecto lo tiene, solo lee, así que entre ellos no hay nada que coordinar. Lo que coordina a una sesión con otra es GitHub.',
         },
         {
           kind: 'list',
@@ -693,7 +693,7 @@ export const guide: Guide = {
             },
             {
               title: 'Claude revisa lo que escriba Codex',
-              text: 'Codex ya revisa los pull requests de Claude. Cuando Codex también escriba código, Claude revisaría los suyos de la misma forma.',
+              text: 'En un proyecto preparado para ello, Codex ya revisa los pull requests de Claude. Cuando Codex también escriba código, Claude revisaría los suyos de la misma forma.',
               status: 'planned',
             },
             {
@@ -1137,7 +1137,7 @@ export const guide: Guide = {
             ],
             [
               '2 · Más robusta',
-              'Una frase tuya se convierte en tarea («Pedir un cambio»), el reclamo con un código que impide que dos sesiones cojan la misma tarea, y una revisión de Codex que tiene que pasar antes de que un cambio se fusione.',
+              'Una frase tuya se convierte en tarea («Pedir un cambio»), el reclamo con un código que impide que dos sesiones cojan la misma tarea, y una revisión de Codex que tiene que pasar antes de que un cambio se fusione, en un proyecto preparado para ello.',
               'Una aprobación que ningún agente pueda falsificar, un aviso cuando una sesión se para, enviar un mensaje a una sesión o pararla desde NaIA, y trabajo entregado a Codex mientras el Mac duerme.',
             ],
             [

@@ -33,13 +33,24 @@ def rules() -> str:
 
 def decide(
     comments: list[dict[str, Any]] | None = None,
+    /,
     *,
     base: str = "main",
     commits: list[dict[str, Any]] | None = None,
+    author: str = "ebotiab",
+    branch: str = "claude/thing-7",
+    retargeted_at: str | None = None,
 ) -> dict[str, str]:
     case = {
         "default": "main",
-        "pull": {"state": "open", "base": base, "head": HEAD},
+        "pull": {
+            "state": "open",
+            "base": base,
+            "head": HEAD,
+            "author": author,
+            "branch": branch,
+            "retargeted_at": retargeted_at,
+        },
         "commits": commits if commits is not None else [{"login": "ebotiab", "verified": False}],
         "comments": comments or [],
     }
@@ -59,6 +70,8 @@ def state(
     findings: bool = False,
     status: str = "completed",
     security: bool | None = None,
+    security_status: str | None = None,
+    security_commit: str | None = None,
 ) -> str:
     return json.dumps(
         {
@@ -69,10 +82,10 @@ def state(
                 "status": status,
             },
             "security_review": {
-                "commit_sha": None,
+                "commit_sha": security_commit,
                 "has_any_findings": security,
                 "has_unresolved_findings": None,
-                "status": None,
+                "status": security_status,
             },
         },
         separators=(",", ":"),
@@ -200,12 +213,55 @@ def test_a_pull_request_into_another_branch_never_passes() -> None:
     }
 
 
+DEPENDABOT = {"author": "dependabot[bot]", "branch": "dependabot/npm_and_yarn/frontend/vite-8"}
+BOT_COMMIT = {"login": "dependabot[bot]", "verified": True}
+
+
 def test_a_dependency_update_is_not_reviewed() -> None:
-    bot = {"login": "dependabot[bot]", "verified": True}
-    assert decide(commits=[bot, bot]) == {
+    assert decide(commits=[BOT_COMMIT, BOT_COMMIT], **DEPENDABOT) == {
         "state": "success",
         "description": "A dependency update: not reviewed",
     }
+
+
+@pytest.mark.parametrize(
+    "opened",
+    [{"author": "ebotiab"}, {"branch": "claude/dependabot/thing"}],
+    ids=["opened by someone else", "from another branch"],
+)
+def test_dependabots_commits_in_someone_elses_pull_request_are_reviewed(
+    opened: dict[str, str],
+) -> None:
+    assert decide(commits=[BOT_COMMIT], **(DEPENDABOT | opened))["state"] == "pending"
+
+
+def test_a_security_review_still_running_is_waited_for() -> None:
+    running = state(security_status="in_progress", security_commit=HEAD)
+    assert decide([verdict(running)])["state"] == "pending"
+    # One that finished, on this commit, with nothing found, does not hold the change.
+    done = state(security=False, security_status="completed", security_commit=HEAD)
+    assert decide([verdict(done)])["state"] == "success"
+    # One that finished on an earlier commit says nothing about this one.
+    stale = state(security=False, security_status="completed", security_commit=OTHER)
+    assert decide([verdict(stale)])["state"] == "pending"
+
+
+MOVED = "2026-12-10T16:30:00Z"
+
+
+def test_a_verdict_given_before_the_pull_request_was_moved_to_main_decides_nothing() -> None:
+    # It was about the difference against another branch: what that branch held was not read.
+    assert decide([verdict()], retargeted_at=MOVED) == {
+        "state": "pending",
+        "description": "Moved to main after its review: only the owner can pass it",
+    }
+    assert decide([passed()], retargeted_at="2026-12-10T17:30:00Z")["state"] == "pending"
+
+
+def test_a_review_asked_for_after_the_move_counts() -> None:
+    later = verdict(created_at="2026-12-10T16:40:00Z", updated_at="2026-12-10T16:42:00Z")
+    assert decide([later], retargeted_at=MOVED)["state"] == "success"
+    assert decide([passed()], retargeted_at=MOVED)["state"] == "success"
 
 
 @pytest.mark.parametrize(
@@ -221,7 +277,7 @@ def test_a_dependency_update_is_not_reviewed() -> None:
 def test_a_dependency_update_someone_else_touched_is_reviewed(
     commits: list[dict[str, Any]],
 ) -> None:
-    assert decide(commits=commits)["state"] == "pending"
+    assert decide(commits=commits, **DEPENDABOT)["state"] == "pending"
 
 
 def test_the_owners_pass_on_this_commit_passes_it() -> None:
@@ -258,5 +314,7 @@ def test_only_the_owners_own_unedited_pass_counts(changed: dict[str, Any]) -> No
     assert decide([passed(**changed)])["state"] == "pending"
 
 
-def test_the_workflow_in_use_is_the_one_documented() -> None:
-    assert COPY.read_bytes() == WORKFLOW.read_bytes()
+def test_a_copy_of_the_workflow_in_this_repository_is_the_one_documented() -> None:
+    # NaIA's own repository takes the gate last, once it was tried on the sandbox.
+    if COPY.exists():
+        assert COPY.read_bytes() == WORKFLOW.read_bytes()
