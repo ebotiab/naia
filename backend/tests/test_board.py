@@ -355,3 +355,35 @@ def test_a_project_with_its_own_blocked_label_reads_questions_under_it() -> None
     # The label came off after the question and is on again: that question is over.
     task = only(tasks([parked], project=project))
     assert (task.reason, task.question) == ("blocked", None)
+
+
+# A task's level: how much model it needs, from its `level:` label.
+
+
+def test_a_task_carries_the_level_its_issue_is_labelled_with() -> None:
+    assert only(tasks([issue(3, "approved", "level:standard")])).level == "standard"
+    assert only(tasks([issue(3, "approved", "Level:Demanding")])).level == "demanding"
+    assert only(tasks([issue(3, "level:light")])).level == "light"
+
+
+def test_a_task_with_no_level_or_an_unknown_one_has_none() -> None:
+    assert only(tasks([issue(3, "approved")])).level is None
+    assert only(tasks([issue(3, "approved", "level:huge", "levelling")])).level is None
+
+
+def test_between_two_levels_the_higher_one_counts() -> None:
+    assert (
+        only(tasks([issue(3, "approved", "level:light", "level:demanding")])).level == "demanding"
+    )
+    assert only(tasks([issue(3, "approved", "level:standard", "level:light")])).level == "standard"
+
+
+def test_a_pull_request_of_an_issue_keeps_the_issues_level() -> None:
+    task = only(
+        tasks([issue(7, "approved", "level:light")], [pull(14, closes=(7,), Backend="success")])
+    )
+    assert task.level == "light"
+
+
+def test_a_pull_request_nobody_opened_an_issue_for_has_no_level() -> None:
+    assert only(tasks([], [pull(2, branch="dependabot/x", author="dependabot")])).level is None

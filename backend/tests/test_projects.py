@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from naia.projects import ProjectsProblem, load_projects
+from naia.projects import ClaudeRoutine, ProjectsProblem, load_projects
 
 TWO_PROJECTS = """
 [[project]]
@@ -85,3 +85,51 @@ def test_a_repository_without_its_owner_is_explained_in_plain_words(tmp_path: Pa
 def test_a_misspelt_section_is_named_instead_of_read_as_no_projects(tmp_path: Path) -> None:
     with pytest.raises(ProjectsProblem, match=r"\[\[projects\]\]"):
         load_projects(write(tmp_path, '[[projects]]\nrepo = "ebotiab/enver"\n'))
+
+
+# A project can have more than one routine: which starts a task depends on the task's level.
+
+LEVELS = """
+[[project]]
+repo = "o/r"
+
+[project.claude]
+keychain = "naia"
+
+[project.claude.levels]
+light = "naia-daily"
+standard = "naia-daily"
+"""
+
+
+def test_a_project_names_the_routine_of_each_level(tmp_path: Path) -> None:
+    path = tmp_path / "projects.toml"
+    path.write_text(LEVELS, encoding="utf-8")
+    (project,) = load_projects(path)
+    assert project.claude is not None
+    assert project.claude.keychain_for("light") == "naia-daily"
+    assert project.claude.keychain_for("standard") == "naia-daily"
+    # A level with no routine of its own, and a task with no level, go to the project's main one:
+    # the one that also plans his requests.
+    assert project.claude.keychain_for("demanding") == "naia"
+    assert project.claude.keychain_for(None) == "naia"
+
+
+def test_a_project_with_one_routine_uses_it_for_everything() -> None:
+    routine = ClaudeRoutine(keychain="naia")
+    assert [routine.keychain_for(level) for level in ("light", "standard", "demanding", None)] == [
+        "naia"
+    ] * 4
+
+
+@pytest.mark.parametrize(
+    "levels",
+    ['easy = "naia-daily"', 'light = "not a name!"', "light = 3", 'light = ""'],
+)
+def test_a_level_that_is_not_one_or_a_routine_that_is_no_name_is_refused(
+    tmp_path: Path, levels: str
+) -> None:
+    path = tmp_path / "projects.toml"
+    path.write_text(LEVELS.replace('light = "naia-daily"', levels), encoding="utf-8")
+    with pytest.raises(ProjectsProblem, match="project number 1"):
+        load_projects(path)

@@ -1475,6 +1475,22 @@
             ],
             "title": "Engine"
           },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "light",
+                  "standard",
+                  "demanding"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
           "issue": {
             "anyOf": [
               {

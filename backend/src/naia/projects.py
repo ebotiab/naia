@@ -12,11 +12,15 @@ language. The file is read on every request: editing it needs no restart.
 
 import tomllib
 from pathlib import Path
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 Repo = Annotated[str, Field(pattern=r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")]
+#: How much model a task needs (AGENTS.md, "Issues"): the `level:` label of its issue.
+Level = Literal["light", "standard", "demanding"]
+#: The name of an entry of the macOS Keychain.
+Keychain = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
 
 
 class Labels(BaseModel):
@@ -41,15 +45,35 @@ class Labels(BaseModel):
 
 
 class ClaudeRoutine(BaseModel):
-    """Where the project's Claude routine is kept: a service name in the macOS Keychain.
+    """Where the project's Claude routines are kept: service names in the macOS Keychain.
 
-    Under that service, the account `routine-fire-url` holds the routine's address and
-    `routine-fire-token` its token (launch.py). The file names the entry; it never holds a secret.
+    Under a service, the account `routine-fire-url` holds a routine's address and
+    `routine-fire-token` its token (launch.py). The file names the entries; it never holds a
+    secret.
+
+    A routine's model is chosen once, on claude.ai, and a launch cannot change it. So a project
+    that wants a task done by the model its level asks for has more than one routine:
+
+        [project.claude]
+        keychain = "naia"            # the main one: his requests, and every level not named below
+
+        [project.claude.levels]
+        light = "naia-daily"
+        standard = "naia-daily"
+
+    The main routine is the one with the most capable model: a request's level is not known
+    until a session has read it, and reading it wrong is what costs most.
     """
 
     model_config = ConfigDict(extra="forbid")
 
-    keychain: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
+    keychain: Keychain
+    #: The routine that takes the tasks of a level, when it is not the main one.
+    levels: dict[Level, Keychain] = {}
+
+    def keychain_for(self, level: Level | None) -> str:
+        """The Keychain entry of the routine that starts a task of that level."""
+        return self.keychain if level is None else self.levels.get(level, self.keychain)
 
 
 class Project(BaseModel):
