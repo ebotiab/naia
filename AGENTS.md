@@ -173,14 +173,14 @@ never use its port.
   - `src/text.ts`: what the visor says (loading and error messages) and `LOCALE`, which formats dates (`interface_language`: `en`). A new user-facing string goes there, and the browser tests find elements by it (`text.signIn`), never by a copy of the words.
   - `src/**/*.test.ts`: unit tests (Vitest). `e2e/`: browser tests (Playwright). Every spec imports `test`, `expect` and `mockApi` from `./api.ts`, with the extension (`tsc -b` rejects `./api`). `mockApi(page, { 'GET /api/things': { json: [...] } })` answers `/api` itself, one line per route, and `api.sent('POST /api/things')` returns what the visor sent. Answering a request yourself with `page.route`, match on the URL's path (`(url) => url.pathname.startsWith('/api/')`): a `**/api/**` glob also catches Vite's `/src/api/…` modules, the page never loads, and that `test` fails saying so.
 - `Makefile`: one target per task (below); `project.mk`, which it includes, holds the targets and check steps the project adds. `scripts/`: what the Makefile runs (`doctor.sh`, `steps.sh`, `check-skills.sh`, `check-file-names.sh`, `github-setup.sh`) and `cloud-setup.sh`, which prepares a cloud session; `.claude/settings.json` holds the `SessionStart` hook that runs it, and it does nothing on a laptop.
-- `.github/workflows/ci.yml`: the CI; `.github/scripts/what-changed.sh` decides which half a pull request can affect. `make check` audits the workflows with zizmor: keep `persist-credentials: false` on checkouts and pinned actions. Its `ty preview` job is informational: it never fails. `.github/dependabot.yml`: weekly grouped dependency updates. `.github/ISSUE_TEMPLATE/task.yml`: the issue form, with the sections of "Issues" below.
+- `.github/workflows/ci.yml`: the CI; `.github/scripts/what-changed.sh` decides which half a pull request can affect. `make check` audits the workflows with zizmor: keep `persist-credentials: false` on checkouts and pinned actions. Pyright gates the Backend job. The separate `ty (informational)` job annotates the pull request with editor diagnostics. `.github/dependabot.yml`: weekly grouped dependency updates. `.github/ISSUE_TEMPLATE/task.yml`: the issue form, with the sections of "Issues" below.
 - `.mcp.json` and `.codex/config.toml`: Logfire's MCP server (EU region), declared for Claude Code and for Codex. It is how you see production ("Seeing production" below). `.codex/config.toml` also sets how much of this file Codex reads (`project_doc_max_bytes`, 64 KiB); `make check` fails if the file grows past it.
 - `.agents/skills/`: skills for agents (`.claude/skills` links here). The project's own procedures
   (`change-the-api`, `ship-a-change`, `write-an-issue`, `take-the-next-issue`,
   `look-at-production`) are directories; `fastapi`, `typer` and
   `logfire-instrumentation` are links to the skills those libraries ship in `backend/.venv`, so they
   follow the installed version (`make setup` creates their targets, `make check` checks them). Never
-  edit a linked skill. `.vscode/`: editor settings that match the checks.
+  edit a linked skill. `.vscode/`: ty uses the locked `backend/.venv` for Python language services. Ruff formats on save.
 
 ## Commands
 
@@ -354,7 +354,7 @@ its level, stop and say so on the issue instead of pushing through.
   runs the app with `fastapi dev` (here `make dev`) and suggests FastAPI's native OpenTelemetry,
   but Logfire traces the requests here (`observability.py`);
   it presents FastAPI Cloud as the way to deploy, but this project is not deployed ("Deploy");
-  it recommends ty, but the type checker here is pyright;
+  ty provides editor diagnostics and Pyright is required by CI;
   `logfire-instrumentation` suggests `logfire run` and its own `configure()`, but Logfire is
   configured once in `observability.py` (add `instrument_*()` calls there). Skip its first and last
   steps, signing in (`whoami`, `auth`, `projects`) and checking that data reached Logfire: work on
