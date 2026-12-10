@@ -60,9 +60,9 @@ never use its port.
 - `docs/review-gate/`: what a project needs so that every change is read by an agent that did
   not write it before it merges, with the workflow that sets the status `Review`. Its rules are
   a `jq` program inside the workflow, run by `backend/tests/test_review_gate.py`. Change the
-  workflow, `reply.py` (the owner's pass) and that README together. NaIA's own repository does
-  not have the gate yet (no `.github/workflows/review-gate.yml`): it takes it after the trial
-  on the sandbox.
+  workflow, `reply.py` (the owner's pass) and that README together. NaIA's own repository has
+  the gate: `.github/workflows/review-gate.yml` and `review-nudge.yml` are copies of the two
+  files in that folder, and that test fails when they differ: change both together.
 - `docs/launch/`: what a project needs so that NaIA can start sessions on it, with the routine's
   saved prompt. Change `launch.py`, `ask.py`, `reply.py`, `tell.py` and that README together.
 - `.agents/skills/take-a-request/`: how a session turns the owner's words into tasks.
@@ -104,9 +104,13 @@ never use its port.
   approval is the word `approved` in the first line of his answer (`<!-- naia:answer
   question=… approved -->`), which only NaIA writes: nothing he or a session wrote under it can
   pass for one.
-- In a project whose `main` requires the status `Review` (`docs/review-gate/`), every pull
-  request waits for it: right after opening one, and after every push to it, a session follows
-  the `get-it-reviewed` skill, and the task is not done while `Review` is pending or failing. A session never sets `Review` or `Design`,
+- NaIA has its own review gate (`docs/review-gate/`), as has any project whose `main` requires
+  the status `Review`. Every pull request waits for it: right after opening one, and after
+  every push to it, a session follows the `get-it-reviewed` skill, and the task is not done
+  while `Review` is pending or failing. Requiring `Review` on `main` is the owner's step, once
+  the gate is installed: where the list that `ship-a-change` reads before it marks a pull
+  request to merge does not name `Review` yet, wait for its `success` yourself before marking.
+  A session never sets `Review` or `Design`,
   never edits, deletes or resolves the reviewer's comments, never writes `@codex` followed by
   anything but `review`, and never writes a `naia:pass`: only NaIA does, for the owner, when he
   presses "Merge it as it is".

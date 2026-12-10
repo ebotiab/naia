@@ -46,9 +46,17 @@ gh api -X PATCH "repos/<owner>/<name>/branches/main/protection/required_status_c
 JSON
 ```
 
-NaIA's own repository does not have the gate yet: it takes it last, after a trial on the
-sandbox, in a pull request of its own that adds `.github/workflows/review-gate.yml` (a test
-keeps that copy identical to this folder's).
+One check does not go back as it was printed: a status that any source may set, as `Design` is
+(the owner's approval is set with his login, not by an app), is printed with `"app_id": null`
+and must be sent as `"app_id": -1`. Sent without an `app_id`, GitHub chooses the app that set
+that status last, which is GitHub Actions, and his approvals would stop counting.
+
+NaIA's own repository has the gate, installed last, after the trial on the sandbox:
+`.github/workflows/review-gate.yml` and `review-nudge.yml` are copies of this folder's files,
+and `backend/tests/test_review_gate.py` fails when one differs. Its `main` requires `Review`
+from the moment the owner ran the two commands above for `ebotiab/naia`, which he does right
+after the pull request that installed the gate: the first command says whether he has. Until
+then a pull request there gets its `Review` and GitHub merges without looking at it.
 
 In `projects.toml`, `review = "…"` under a project names the status when a project calls it
 otherwise (next to `gate`); the default is `Review`. A project that renames it changes
