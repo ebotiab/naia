@@ -637,7 +637,7 @@ export const guide: Guide = {
           rows: [
             [
               'NaIA',
-              'Puesta, desde ese día. Su `main` solo admite un cambio por pull request con `Backend`, `Frontend` y `Design` superados, sin excepción para administradores.',
+              'Puesta, desde ese día. Su `main` solo admite un cambio por pull request con `Backend`, `Frontend`, `Design` y, desde esa noche, `Review` superados, sin excepción para administradores.',
             ],
             [
               'naia-sandbox',
@@ -668,6 +668,7 @@ export const guide: Guide = {
       ],
       sources: [
         'docs/design-gate/README.md',
+        'docs/review-gate/README.md',
         'backend/src/naia/approve.py',
         'backend/src/naia/shots.py',
         'frontend/src/shots/ChangeViewer.tsx',
@@ -736,7 +737,7 @@ export const guide: Guide = {
           rows: [
             [
               'NaIA',
-              'Instalada ese día. Retiene un cambio desde el momento en que su `main` exige el estado `Review`. Ese es un ajuste de GitHub que solo activas tú: hasta que lo hagas, aquí un cambio puede fusionarse sin la revisión.',
+              'Puesta, desde ese día: su `main` exige `Review` además de `Backend`, `Frontend` y `Design`, sin excepción para administradores. Exigirlo es un ajuste de GitHub, que se activó con tu palabra una vez instalada la puerta.',
             ],
             [
               'naia-sandbox',

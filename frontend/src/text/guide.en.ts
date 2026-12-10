@@ -634,7 +634,7 @@ export const guide: Guide = {
           rows: [
             [
               'NaIA',
-              'On, since that day. Its `main` takes a change only through a pull request with `Backend`, `Frontend` and `Design` passed, with no exception for administrators.',
+              'On, since that day. Its `main` takes a change only through a pull request with `Backend`, `Frontend`, `Design` and, since that evening, `Review` passed, with no exception for administrators.',
             ],
             [
               'naia-sandbox',
@@ -665,6 +665,7 @@ export const guide: Guide = {
       ],
       sources: [
         'docs/design-gate/README.md',
+        'docs/review-gate/README.md',
         'backend/src/naia/approve.py',
         'backend/src/naia/shots.py',
         'frontend/src/shots/ChangeViewer.tsx',
@@ -733,7 +734,7 @@ export const guide: Guide = {
           rows: [
             [
               'NaIA',
-              'Installed that day. It holds a change from the moment its `main` requires the status `Review`. That is a setting on GitHub that only you switch on: until you do, a change here can merge without the review.',
+              'On, since that day: its `main` requires `Review` as well as `Backend`, `Frontend` and `Design`, with no exception for administrators. Requiring it is a setting on GitHub, switched on at your word once the gate was installed.',
             ],
             [
               'naia-sandbox',
