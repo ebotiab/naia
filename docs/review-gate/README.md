@@ -26,7 +26,7 @@ session opens a pull request ──▶ "@codex review" ──▶ Codex reads the
 |---|---|---|
 | Codex connected to the repository, with code review on | chatgpt.com/codex, then chatgpt.com/settings/code-review | It reviews a pull request when a comment says `@codex review`. |
 | **No Codex environment for the repository** | chatgpt.com/codex/cloud/settings/environments | With one, `@codex <any other words>` starts a task that writes as the reviewer. Without one it answers "create an environment" and does nothing. |
-| [`review-gate.yml`](review-gate.yml) | `.github/workflows/review-gate.yml` | Sets the commit status `Review` on a pull request's last commit, from what GitHub holds. |
+| [`review-gate.yml`](review-gate.yml) | `.github/workflows/review-gate.yml` | Sets the commit status `Review` on a pull request's last commit, from what GitHub holds. It runs when the project's checks start and end for a pull request, and at every comment on one: `workflows: [CI]` in it must name a workflow of the project that runs on every pull request. |
 | `main` requires the status `Review`, **from GitHub Actions**, with no exception for administrators | The branch rule of `main` | Without it the gate decides nothing. "From GitHub Actions" makes a status of that name set with anyone's login count for nothing. |
 | The `get-it-reviewed` skill and its line in `AGENTS.md` | `.agents/skills/get-it-reviewed/` | What a session does after it opens a pull request. |
 
@@ -97,6 +97,18 @@ asks that the comment came through none. A session running on the owner's own Ma
 
 ## How it was tried (2026-12-10, `ebotiab/naia-sandbox`)
 
+With the gate on the sandbox's `main` and `Review` required there:
+
+| What | Result |
+|---|---|
+| `@codex review` on a pull request whose last commit was clean | `Review` success, set by `github-actions[bot]`, 10 s after the comment |
+| The same on one with two findings | `Review` failure |
+| Asking again on a commit that already had its verdict | `Review` back to pending while Codex reads, then the verdict again |
+| A task launched from NaIA (issue #46, pull request #47) | The session wrote `@codex review` 3 s after opening the pull request (through the Claude app, with Claude Code's signature under it); Codex answered 84 s later; `Review` success 9 s after that; GitHub merged 11 s later. 1 min 47 s from the pull request to the merge. So a status the workflow sets counts for the branch rule as "from GitHub Actions". |
+| The first version of the workflow, started by `pull_request_target` | The run never started: GitHub refuses that trigger on a public repository unless its Actions policy allows it. It now starts with the project's checks (`workflow_run`). |
+
+And before that, by hand, what Codex does:
+
 | What | Result |
 |---|---|
 | Codex unasked, "Automatic review" on for the repository | Nothing: a new pull request in 8 min, a push, two older ones in 3.5 h |
@@ -130,6 +142,5 @@ asks that the comment came through none. A session running on the owner's own Ma
 - **A comment older than the last hundred** of a pull request is not read for who edited it, so
   it decides nothing. A new `@codex review` brings a new summary only if the old one is still
   among them; else the owner's pass is what is left.
-- **Not tried yet**: a `@codex review` written by a cloud session (it writes with the owner's
-  login through the Claude app), and the gate running on a real repository. Until it has run
-  on the sandbox, treat this folder as a design that passes its tests.
+- **Not tried yet**: Dependabot's exemption on a real pull request, and a pull request moved
+  to `main` after its review.

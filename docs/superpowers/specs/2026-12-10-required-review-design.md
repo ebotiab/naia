@@ -99,10 +99,13 @@ nothing. Only the workflow below sets it.
 
 ### The workflow: `docs/review-gate/review-gate.yml`, copied to `.github/workflows/`
 
-It runs no code of the pull request and checks nothing out. Its triggers are
-`pull_request_target` (opened, reopened, synchronize, ready_for_review, edited) and
-`issue_comment` (created, edited, deleted); GitHub takes both from the default branch, so a
-pull request cannot edit its own gate. Runs of one pull request go one after another
+It runs no code of the pull request and checks nothing out. Its triggers are `workflow_run`
+(the project's CI workflow, when it starts and when it ends: that is every push to a pull
+request) and `issue_comment` (created, edited, deleted); GitHub takes both from the default
+branch, so a pull request cannot edit its own gate. (The first version used
+`pull_request_target`; on the sandbox its runs never started, because GitHub refuses that
+trigger on a public repository by default. A change of base alone starts no run: the status
+stays as it was, and the next run sees the move.) Runs of one pull request go one after another
 (a concurrency group), and every run decides again from what GitHub holds now, never from the
 event that woke it, so the order of events does not matter. For the pull request's present head
 commit, the first of these that holds:
@@ -136,8 +139,8 @@ written cases, and another keeps a copy in `.github/workflows/`, where there is 
 to the one in `docs/review-gate/`.
 
 Permissions: `statuses: write`, `pull-requests: read`, `issues: read`. No job or step is named
-`Review` (a check run of the same name would be required too). zizmor flags
-`pull_request_target`; the file says why it is safe here, as `design-gate.yml` does.
+`Review` (a check run of the same name would be required too). zizmor flags `workflow_run`;
+the file says why it is safe here, as `design-gate.yml` does.
 
 ### The session's side: a skill of the project's own, `get-it-reviewed`
 

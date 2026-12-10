@@ -143,6 +143,10 @@ never use its port.
   must write `@codex review`. Its verdict is a comment, not a status, and its form is its own
   (`docs/review-gate/README.md` has what was seen). REST calls it `chatgpt-codex-connector[bot]`
   and GraphQL `chatgpt-codex-connector`.
+- GitHub does not start a `pull_request_target` workflow on a public repository unless its
+  Actions policy allows it: the run ends at once as a "startup failure", and only the run's
+  page says why. The review gate starts with the project's checks instead (`workflow_run`),
+  as the design gate does.
 - A commit status belongs to a commit, not to a pull request: the same commit in a pull request
   into another branch carries it too. Both gates refuse a pull request that does not go into
   `main` for that reason, and the review gate ignores a verdict written before a pull request
