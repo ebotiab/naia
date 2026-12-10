@@ -35,6 +35,8 @@ dev = [
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.5",
+    # VS Code and CI use the same language server and diagnostics.
+    "ty==1.1.0",
     # Security audit of the GitHub Actions workflows (make check).
     "zizmor>=1.32.0",
 ]
@@ -86,7 +88,7 @@ ignore = ["E501"]
 # and a validated environment name into it.
 "**/obs.py" = ["S608"]
 
-# Same level as Pylance in VS Code ("standard"): what passes here shows no warnings in the editor.
+# The required type check for this project's saved Copier profile.
 [tool.pyright]
 pythonVersion = "3.14"
 venvPath = "."
