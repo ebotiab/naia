@@ -23,7 +23,6 @@ approved = "listo"                      # you said "go": agents may take the iss
 blocked = ["bloqueada"]                 # the agent stopped and waits for you
 in_progress = ["en curso"]              # someone is working on it
 queue = "cola"                          # the pinned issue that orders the queue
-request = "petición"                    # what NaIA puts on a task made from your own words
 
 # List under `blocked` only labels that mean "an agent is waiting for my answer". A label that
 # means "not for now" (enver's "aparcada") is your own decision to postpone: leave it out, and the

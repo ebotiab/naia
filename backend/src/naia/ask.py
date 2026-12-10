@@ -11,6 +11,8 @@ Both acts are written in the record. The issue is made once: the same words sent
 moment are refused, and an answer NaIA cannot read is a doubt that it never resolves by sending
 again. When the task exists and the session does not start, the task stays on the board, ready,
 and he is told why.
+
+GitHub not answering is a doubt too, not a "no": the issue may have been made.
 """
 
 import hashlib
@@ -24,7 +26,7 @@ from pydantic import BaseModel
 from .actions import ActionLog, Launched
 from .approve import ActionProblem
 from .board import Link
-from .github import GitHubProblem, Runner
+from .github import GitHubProblem, GitHubTimeout, Runner
 from .projects import Project
 
 #: Starts a session on that issue of the project (launch.fire_claude, with the rest filled in).
@@ -48,8 +50,8 @@ class Asked(BaseModel):
     issue: Link
     #: The session that took it; None when it did not start.
     launched: Launched | None
-    #: Why the session did not start, as one plain sentence; None when it did. The task is on the
-    #: board either way, with its own "Launch in Claude".
+    #: Why no session is known to have started, as one plain sentence; None when one did. The
+    #: task is on the board either way, and its card says what can be done.
     problem: str | None
 
 
@@ -82,8 +84,12 @@ async def ask_claude(
         )
     action = log.start("ask", project.repo, 0, digest, now)
 
-    await _ensure_label(project, run)
+    doubt = ActionProblem(
+        502,
+        "NaIA cannot tell whether the task was made. Look at the board before sending it again.",
+    )
     try:
+        await _ensure_label(project, run)
         answer = await run(
             [
                 "api",
@@ -99,20 +105,38 @@ async def ask_claude(
                 f"labels[]={project.labels.request}",
             ]
         )
+    except GitHubTimeout:
+        # Asked and not answered: the issue may exist. A doubt is never sent again by itself.
+        log.finish(action, "unknown", {"problem": "no answer"}, clock())
+        raise doubt from None
     except GitHubProblem as problem:
         log.finish(action, "failed", {"problem": str(problem)}, clock())
         raise ActionProblem(502, f"GitHub did not take the request. {problem}") from problem
-    number = _number(answer)
-    if number is None:
+    except Exception as error:
+        # Nothing foreseen: the row must not stay `started`, and what happened is not known.
+        log.finish(action, "unknown", {"problem": type(error).__name__}, clock())
+        raise doubt from error
+    made = _made(answer)
+    if made is None:
         log.finish(action, "unknown", {}, clock())
-        raise ActionProblem(
-            502,
-            "NaIA cannot tell whether the task was made. Look at the board before sending it again.",
-        )
+        raise doubt
+    number, labels = made
     # The address is built here, not taken from the answer: it is shown as a link.
     issue = Link(number=number, url=f"https://github.com/{project.repo}/issues/{number}")
     log.finish(action, "done", {"issue": str(number)}, clock())
 
+    if project.labels.approved.casefold() not in labels:
+        # GitHub drops labels from someone who may not set them. Unlabelled, the issue is an
+        # idea and not his go-ahead: no session is started on it.
+        return Asked(
+            issue=issue,
+            launched=None,
+            problem=(
+                f'GitHub made the task without the label "{project.labels.approved}",'
+                " so no session was started. Check that your GitHub login may label issues"
+                " in this repository."
+            ),
+        )
     try:
         launched = await fire(number)
     except ActionProblem as problem:
@@ -150,12 +174,14 @@ def _title(text: str) -> str:
     return tidy if len(tidy) <= TITLE else tidy[: TITLE - 1].rstrip() + "…"
 
 
-def _number(answer: str) -> int | None:
-    """The number of the issue GitHub says it made; None when the answer is not one."""
+def _made(answer: str) -> tuple[int, set[str]] | None:
+    """The issue GitHub says it made: its number and its labels, lowercased. None when the answer is not one."""
     try:
-        number = json.loads(answer)["number"]
-    except ValueError, TypeError, KeyError:
+        body = json.loads(answer)
+        number = body["number"]
+        labels = {str(label["name"]).casefold() for label in body.get("labels", [])}
+    except ValueError, TypeError, KeyError, AttributeError:
         return None
-    return (
-        number if isinstance(number, int) and not isinstance(number, bool) and number > 0 else None
-    )
+    if not isinstance(number, int) or isinstance(number, bool) or number <= 0:
+        return None
+    return number, labels

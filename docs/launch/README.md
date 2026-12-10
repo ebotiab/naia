@@ -80,8 +80,13 @@ ready tasks get "Launch in Claude".
 - `make github-setup` creates the labels and the pinned queue issue (a project generated from the
   blueprint has the target).
 - Copy `.agents/skills/take-a-request/` from NaIA's repository, and add to the project's
-  `AGENTS.md` the rule NaIA's own has: an issue labelled `request` holds the owner's own words,
-  and the session that takes it starts with that skill.
+  `AGENTS.md` the two rules NaIA's own has: an issue labelled `request` holds the owner's own
+  words, and the session that takes it starts with that skill; and an issue with a `naia:claim`
+  comment is taken.
+- **A project with its own label names** (`[project.labels]` in `projects.toml`): the saved
+  prompt and the skill say `request`, `approved` and `parked`. Write the project's names in its
+  copies of both, or the session will not see a request for what it is, and its question to the
+  owner will not reach "Needs you". The simplest is to leave `request` with its default name.
 
 ## What NaIA sends, and what it does not
 
@@ -89,4 +94,12 @@ A launch is one line, `issue=<number> launch=<code>`. The owner's words never tr
 writes them as the issue's body, and the session reads them from GitHub. So the routine's prompt
 takes two values from the payload and nothing else, whatever the request says.
 
-On a public repository the request is public, like every issue.
+On a public repository the request is public, like every issue. Anyone can also comment there:
+the skill takes as the owner's words only the issue's body and his own comments.
+
+## When a session asks instead of starting
+
+A request that is expensive to get wrong, or whose purpose is in doubt, is not started: the
+session writes its question on the issue, in plain words, with a link to its own page on
+claude.ai, and labels it `parked`. NaIA shows it under "Needs you". The owner answers in the
+session, which goes on from there.

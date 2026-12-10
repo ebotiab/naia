@@ -14,6 +14,11 @@ const primary =
 const quiet =
   'rounded-full border border-shoal px-5 py-2.5 font-semibold hover:border-tide dark:border-trench dark:hover:border-haze'
 
+/** The request itself: making the task and starting its session (POST /api/ask). */
+function useAsk() {
+  return $api.useMutation('post', '/api/ask')
+}
+
 function lastProject(): string | null {
   try {
     return localStorage.getItem(LAST)
@@ -30,12 +35,13 @@ function showOver(dialog: HTMLDialogElement | null) {
 /**
  * The button in the frame that lets the owner say what he wants in his own words. NaIA makes a
  * task of it in the project he picks and starts a Claude cloud session on it (POST /api/ask).
- * What he wrote and the project stay here while the dialog is closed: closing it by accident
- * loses nothing.
+ * What he wrote, the project and the request itself live here, not in the dialog: closing it by
+ * accident loses nothing, not even what came of a request that was still being sent.
  */
 export function Ask() {
   const { text } = useText()
   const overview = useOverview()
+  const ask = useAsk()
   const [open, setOpen] = useState(false)
   const [words, setWords] = useState('')
   const [chosen, setChosen] = useState<string | null>(lastProject)
@@ -68,6 +74,7 @@ export function Ask() {
       </button>
       {open && (
         <AskDialog
+          ask={ask}
           projects={projects}
           repo={repo}
           onChoose={choose}
@@ -81,6 +88,7 @@ export function Ask() {
 }
 
 function AskDialog({
+  ask,
   projects,
   repo,
   onChoose,
@@ -88,6 +96,7 @@ function AskDialog({
   onWords,
   onClose,
 }: {
+  ask: ReturnType<typeof useAsk>
   projects: ProjectView[]
   repo: string | undefined
   onChoose: (repo: string) => void
@@ -97,7 +106,6 @@ function AskDialog({
 }) {
   const { text } = useText()
   const token = useOwnerToken()
-  const ask = $api.useMutation('post', '/api/ask')
   const heading = useId()
   const box = useId()
   const ready = Boolean(token && repo && words.trim()) && !ask.isPending
@@ -200,6 +208,8 @@ function AskDialog({
               autoFocus
               rows={6}
               maxLength={10_000}
+              // What is being sent is what he wrote when he pressed: it does not change under it.
+              readOnly={ask.isPending}
               value={words}
               onChange={(event) => onWords(event.target.value)}
               onKeyDown={(event) => {

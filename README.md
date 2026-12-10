@@ -41,7 +41,8 @@ itself. `make uninstall` stops it. `make dev` is for working on NaIA, and runs b
 "Ask for a change", on every screen, opens a box: pick the project and say what you want in your
 own words. NaIA writes it as a task of that project and starts a Claude cloud session on it. The
 session turns your words into one task or several, does them one at a time, and stops to ask you
-only when what you want is in doubt or is expensive to get wrong; that shows under "Needs you".
+only when what you want is in doubt or is expensive to get wrong; that shows under "Needs you",
+with a link to the session, where you answer.
 What changes on screen still waits for your approval.
 
 It works for the projects that have a routine: [docs/launch/](docs/launch/README.md) has the

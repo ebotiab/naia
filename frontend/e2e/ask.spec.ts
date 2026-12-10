@@ -105,6 +105,47 @@ test('a request NaIA did not take keeps his words and says why', async ({ page }
   await expect(dialog.getByRole('textbox', { name: en.askWords })).toHaveValue(WORDS)
 })
 
+test('closing the box while it sends does not lose what came of it', async ({ page }) => {
+  await mockApi(page, base)
+  // GitHub and Claude take a moment: the answer is held until the test lets it go.
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => (answer = resolve))
+  await page.route(
+    (url) => url.pathname === '/api/ask',
+    async (route) => {
+      await held
+      await route.fulfill({ json: asked })
+    },
+  )
+  await page.goto('/')
+  await page.getByRole('button', { name: en.ask }).click()
+  const dialog = page.getByRole('dialog', { name: en.askHeading })
+  const box = dialog.getByRole('textbox', { name: en.askWords })
+  await box.fill(WORDS)
+  await dialog.getByRole('button', { name: en.askSend }).click()
+
+  // While it sends, the words cannot be changed and cannot be sent twice.
+  await expect(dialog.getByRole('button', { name: en.askSending })).toBeDisabled()
+  await expect(box).not.toBeEditable()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  answer()
+
+  await page.getByRole('button', { name: en.ask }).click()
+  await expect(dialog.getByText(en.askSent(31))).toBeVisible()
+})
+
+test('the keyboard sends it too', async ({ page }) => {
+  const api = await mockApi(page, { ...base, 'POST /api/ask': { json: asked } })
+  await page.goto('/')
+  await page.getByRole('button', { name: en.ask }).click()
+  const dialog = page.getByRole('dialog', { name: en.askHeading })
+  await dialog.getByRole('textbox', { name: en.askWords }).fill(WORDS)
+  await page.keyboard.press('Control+Enter')
+  await expect(dialog.getByText(en.askSent(31))).toBeVisible()
+  expect(api.sent('POST /api/ask')).toHaveLength(1)
+})
+
 test('remembers the project he asked for last', async ({ page }) => {
   await mockApi(page, { ...base, 'POST /api/ask': { json: asked } })
   await page.goto('/')

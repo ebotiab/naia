@@ -46,8 +46,8 @@ export const en = {
   askSending: 'Sending…',
   askSent: (issue: number) => `Sent. It is task #${issue} on the board.`,
   askNotStarted: (issue: number) =>
-    `It is on the board as task #${issue}, but the session did not start.`,
-  askLaunchLater: 'Press "Launch in Claude" on its card to try again.',
+    `It is on the board as task #${issue}, but NaIA could not confirm that a session started.`,
+  askLaunchLater: 'Its card on the board says what can be done.',
   askAnother: 'Ask for something else',
   askNoProject:
     'None of your projects can start Claude sessions yet. The README says how to give a project its routine.',

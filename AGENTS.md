@@ -69,7 +69,11 @@ never use its port.
 - The look is the owner's to approve: a change to it is shown to him, not decided for him.
 - An issue labelled `request` holds the owner's own words, sent from NaIA ("Ask for a change").
   The session that takes it starts with the `take-a-request` skill, before any code. The label
-  `approved` on it is his: he asked for it himself.
+  `approved` on it is his: he asked for it himself. That skill is the one place where a session
+  writes the "Done when" of what it then implements, and labels `approved` the parts it splits
+  his request into, and only parts that do nothing his words did not ask for.
+- An issue with a `naia:claim` comment is taken, whatever its labels say: never take it from the
+  queue, and never start a second session on it.
 - NaIA never updates itself. A newer `main` starts running only when the owner presses "Update
   NaIA" (`POST /api/update`, at the commit he was shown) or runs `make install`. Nothing else may
   change `~/.naia/app`: no timer, no hook, no merge.

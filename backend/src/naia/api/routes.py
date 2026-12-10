@@ -98,7 +98,17 @@ class Approval(BaseModel):
 class Wish(BaseModel):
     repo: Repo
     #: What the owner wants, in his own words: it becomes the issue's body as it is.
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MOST)]
+    #: Text and nothing else: no control characters but the ones a person types (line breaks,
+    #: tabs). A NUL cannot even be handed to `gh`.
+    text: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=1,
+            max_length=MOST,
+            pattern=r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$",
+        ),
+    ]
 
 
 class UpdateTo(BaseModel):

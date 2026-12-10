@@ -17,7 +17,7 @@ from naia.api.routes import (
 )
 from naia.approve import ActionProblem
 from naia.ask import ask_claude
-from naia.github import GitHubProblem, Snapshot
+from naia.github import GitHubProblem, GitHubTimeout, Snapshot
 from naia.overview import OverviewService
 from naia.projects import ClaudeRoutine, Labels, Project
 
@@ -36,6 +36,10 @@ class GitHub:
         self.calls: list[list[str]] = []
         self.labels = {"approved", "request"}
         self.refuses_issues = False
+        #: GitHub makes the issue and the answer never arrives.
+        self.silent = False
+        #: GitHub makes the issue without its labels (no right to label).
+        self.drops_labels = False
         self.answer: str | None = None
         self.next_number = 31
 
@@ -56,8 +60,15 @@ class GitHub:
                 return self.answer
             number = self.next_number
             self.next_number += 1
+            if self.silent:
+                raise GitHubTimeout("GitHub did not answer in 20 seconds.")
+            names = [] if self.drops_labels else self.fields(args)["labels[]"].split(",")
             return json.dumps(
-                {"number": number, "html_url": f"https://github.com/o/r/issues/{number}"}
+                {
+                    "number": number,
+                    "html_url": f"https://github.com/o/r/issues/{number}",
+                    "labels": [{"name": name} for name in names],
+                }
             )
         raise AssertionError(f"Unexpected call: {args}")
 
@@ -248,7 +259,60 @@ async def test_when_github_does_not_take_it_nothing_starts_and_it_can_be_sent_ag
     assert asked.issue.number == 31
 
 
-@pytest.mark.parametrize("answer", ["", "not json", "[]", '{"number": "x"}', '{"number": 0}'])
+async def test_no_answer_from_github_is_a_doubt_not_a_no(log: ActionLog) -> None:
+    # The issue may exist: saying "GitHub did not take it" would invite a second one.
+    github, claude = GitHub(), Claude()
+    github.silent = True
+    with pytest.raises(ActionProblem) as problem:
+        await ask(github, claude, log)
+    assert problem.value.status == 502
+    assert "cannot tell" in problem.value.message
+    assert claude.fired == []
+    written = log.latest("ask", "o/r", 0)
+    assert written is not None
+    assert written.outcome == "unknown"
+    with pytest.raises(ActionProblem) as again:
+        await ask(github, claude, log)
+    assert again.value.status == 409
+    assert len(github.issues_made()) == 1
+
+
+async def test_an_error_nobody_foresaw_is_a_doubt_too_and_is_written_down(
+    log: ActionLog,
+) -> None:
+    github, claude = GitHub(), Claude()
+    real = github.run
+
+    async def run(args: list[str]) -> str:
+        if args[1] == "repos/o/r/issues":
+            raise ValueError("embedded null byte")
+        return await real(args)
+
+    with pytest.raises(ActionProblem) as problem:
+        await ask_claude(PROJECT, WORDS, run=run, fire=claude.fire, log=log, clock=Clock())
+    assert problem.value.status == 502
+    assert claude.fired == []
+    written = log.latest("ask", "o/r", 0)
+    assert written is not None
+    assert written.outcome == "unknown"
+
+
+async def test_a_task_github_did_not_label_approved_starts_no_session(log: ActionLog) -> None:
+    # Without the label it is an idea, not his go-ahead: a session must not take it for one.
+    github, claude = GitHub(), Claude()
+    github.drops_labels = True
+    asked = await ask(github, claude, log)
+    assert asked.issue.number == 31
+    assert claude.fired == []
+    assert asked.launched is None
+    assert asked.problem is not None
+    assert "approved" in asked.problem
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ["", "not json", "[]", '{"number": "x"}', '{"number": 0}', '{"number": 7, "labels": 3}'],
+)
 async def test_an_answer_that_is_not_an_issue_is_a_doubt_and_starts_nothing(
     log: ActionLog, answer: str
 ) -> None:
@@ -270,7 +334,13 @@ async def test_an_answer_that_is_not_an_issue_is_a_doubt_and_starts_nothing(
 
 async def test_an_address_that_is_not_githubs_is_not_kept(log: ActionLog) -> None:
     github = GitHub()
-    github.answer = '{"number": 31, "html_url": "https://evil.example/o/r/issues/31"}'
+    github.answer = json.dumps(
+        {
+            "number": 31,
+            "html_url": "https://evil.example/o/r/issues/31",
+            "labels": [{"name": "approved"}, {"name": "request"}],
+        }
+    )
     asked = await ask(github, Claude(), log)
     assert asked.issue.url == "https://github.com/o/r/issues/31"
 
@@ -372,7 +442,7 @@ async def test_the_route_takes_no_request_from_anyone_else(
     assert anthropic.sent == []
 
 
-@pytest.mark.parametrize("text", ["", "   \n\t ", "x" * 10_001])
+@pytest.mark.parametrize("text", ["", "   \n\t ", "x" * 10_001, "a\x00b", "bell\x07", "esc\x1b[2J"])
 async def test_the_route_takes_words_and_not_too_many(tmp_path: Path, text: str) -> None:
     github, anthropic = GitHub(), Anthropic()
     async with http(app_with(github, anthropic, tmp_path)) as client:
@@ -380,6 +450,30 @@ async def test_the_route_takes_words_and_not_too_many(tmp_path: Path, text: str)
             "/api/ask", json={"repo": "o/r", "text": text}, headers=await owner(client)
         )
     assert response.status_code == 422
+    assert github.calls == []
+
+
+async def test_the_route_keeps_his_lines_and_tabs(tmp_path: Path) -> None:
+    github, anthropic = GitHub(), Anthropic()
+    words = "First line.\r\n\tAn indented one.\n\nñ, 日本語 and 🙂 too."
+    async with http(app_with(github, anthropic, tmp_path)) as client:
+        response = await client.post(
+            "/api/ask", json={"repo": "o/r", "text": words}, headers=await owner(client)
+        )
+    assert response.status_code == 200
+    assert github.issues_made()[0]["body"] == words
+
+
+async def test_the_route_takes_no_request_with_the_token_from_another_site(
+    tmp_path: Path,
+) -> None:
+    github, anthropic = GitHub(), Anthropic()
+    async with http(app_with(github, anthropic, tmp_path)) as client:
+        headers = {**await owner(client), "Origin": "http://localhost:3000"}
+        response = await client.post(
+            "/api/ask", json={"repo": "o/r", "text": WORDS}, headers=headers
+        )
+    assert response.status_code == 403
     assert github.calls == []
 
 

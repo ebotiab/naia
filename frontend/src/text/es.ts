@@ -41,8 +41,8 @@ export const es: Text = {
   askSending: 'Enviando…',
   askSent: (issue: number) => `Enviado. Es la tarea #${issue} del tablero.`,
   askNotStarted: (issue: number) =>
-    `Está en el tablero como tarea #${issue}, pero la sesión no arrancó.`,
-  askLaunchLater: 'Pulsa «Lanzar en Claude» en su tarjeta para reintentarlo.',
+    `Está en el tablero como tarea #${issue}, pero NaIA no pudo confirmar que arrancara una sesión.`,
+  askLaunchLater: 'Su tarjeta en el tablero dice qué se puede hacer.',
   askAnother: 'Pedir otra cosa',
   askNoProject:
     'Ninguno de tus proyectos puede arrancar sesiones de Claude todavía. El README explica cómo darle su rutina a un proyecto.',
