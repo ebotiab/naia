@@ -14,7 +14,7 @@ from pathlib import Path
 import logfire
 from pydantic import BaseModel
 
-from .actions import ActionLog, Launched, Told, ToldOutcome
+from .actions import ActionLog, Launched, Told
 from .board import Task, derive_tasks, in_order
 from .github import GitHubProblem, Runner, Snapshot, fetch_snapshot
 from .launch import CLAUDE, LAUNCH_WINDOW
@@ -252,8 +252,9 @@ class OverviewService:
         tell = log.latest("tell", project.repo, issue.number)
         if tell is not None and tell.code == str(question.id):
             # A line still `started` after its request ended means NaIA was cut short.
-            outcome: ToldOutcome = tell.detail.get("told", "unknown")  # type: ignore[assignment]
-            told = Told(at=tell.started_at, outcome=outcome)
+            told = Told.model_validate(
+                {"at": tell.started_at, "outcome": tell.detail.get("told", "unknown")}
+            )
             update["told"] = told
             if told.outcome == "delivered" and now - told.at < TOLD_WINDOW:
                 # The session knows: the task is moving again until it says otherwise.
