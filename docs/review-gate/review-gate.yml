@@ -16,30 +16,39 @@
 # Every run decides again from what GitHub holds now, never from the event that started it, and
 # the runs of one pull request go one after another: the order of events does not matter.
 #
-# GitHub takes a `pull_request_target` and an `issue_comment` workflow from the default branch,
-# so a pull request cannot edit its own gate. It checks nothing out and runs no code of the pull
-# request. What it reads of it (comments, who wrote each commit) it reads as data.
+# It runs when the project's checks start and end for a pull request (that is every push to
+# one), and at every comment on one. GitHub takes a `workflow_run` and an `issue_comment`
+# workflow from the default branch, so a pull request cannot edit its own gate. It checks
+# nothing out and runs no code of the pull request. What it reads of it (comments, who wrote
+# each commit) it reads as data.
+#
+# `pull_request_target` would say "a pull request changed" directly, and GitHub refuses it on a
+# public repository unless its Actions policy allows it: the run never starts.
 name: Review gate
 
 on:
-  # The audit flags this trigger because some uses check out a pull request's code and run it
-  # with write access. This workflow checks nothing out and runs none of it: see above.
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types: [opened, reopened, synchronize, ready_for_review, edited]
+  # `workflows` names a workflow of the project that runs on every pull request: its CI.
+  # The audit flags this trigger because some uses run a pull request's code or trust its
+  # artifacts with write access. This workflow runs none of it and reads no artifact.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI]
+    types: [requested, completed]
   issue_comment:
     types: [created, edited, deleted]
 
 permissions: {}
 
 concurrency:
-  group: review-gate-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: review-gate-${{ github.event.workflow_run.pull_requests[0].number || github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
   gate:
     name: Decide
-    # A comment on an issue is not about a pull request.
-    if: github.event_name == 'pull_request_target' || github.event.issue.pull_request
+    # The checks of a push to main, and a comment on an issue, are not about a pull request.
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request')
+      || github.event.issue.pull_request
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -52,14 +61,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+          PR: ${{ github.event.workflow_run.pull_requests[0].number || github.event.issue.number }}
           DEFAULT: ${{ github.event.repository.default_branch }}
           # The status this gate sets: the name main requires.
           CONTEXT: Review
         run: |
           set -euo pipefail
+          # The checks of a pull request from a fork arrive without its number. It gets no
+          # status, so it stays blocked.
           if ! [[ "$PR" =~ ^[0-9]+$ ]]; then
-            echo "No pull request to decide about."
+            echo "No pull request of this repository to decide about."
             exit 0
           fi
 

@@ -318,3 +318,13 @@ def test_a_copy_of_the_workflow_in_this_repository_is_the_one_documented() -> No
     # NaIA's own repository takes the gate last, once it was tried on the sandbox.
     if COPY.exists():
         assert COPY.read_bytes() == WORKFLOW.read_bytes()
+
+
+def test_the_workflow_starts_on_what_a_public_repository_allows() -> None:
+    # GitHub refuses `pull_request_target` on a public repository by default: the run never
+    # starts (seen on the sandbox, 2026-12-10). The project's checks starting and ending say
+    # the same thing, and a comment says the rest.
+    triggers = WORKFLOW.read_text().split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
+    assert "  workflow_run:" in triggers
+    assert "  issue_comment:" in triggers
+    assert "pull_request_target:" not in triggers
