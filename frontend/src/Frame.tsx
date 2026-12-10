@@ -13,7 +13,7 @@ const tab =
   'rounded-full px-3 py-1.5 text-sm font-medium text-tide hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-foam dark:text-haze dark:hover:text-mist dark:aria-[current=page]:bg-mist dark:aria-[current=page]:text-deep'
 
 /**
- * The frame around every screen: NaIA's name with its light, the two screens, when GitHub was last
+ * The frame around every screen: NaIA's name with its light, the screens, when GitHub was last
  * read, and the language. The light next to the name is on when something needs the owner.
  */
 export function Frame({ children }: { children: ReactNode }) {
@@ -43,6 +43,9 @@ export function Frame({ children }: { children: ReactNode }) {
           </NavLink>
           <NavLink to="/board" className={tab}>
             {text.navBoard}
+          </NavLink>
+          <NavLink to="/how" className={tab}>
+            {text.navGuide}
           </NavLink>
         </nav>
 

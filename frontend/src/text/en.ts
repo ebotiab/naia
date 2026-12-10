@@ -4,6 +4,10 @@
 //
 // Write for the owner, who decides what gets built and how it looks: one short, plain sentence,
 // no jargon. The technical detail (checks, branches) belongs under "Details", never in a headline.
+//
+// The guide ("How it works") is long, so its words have files of their own, guide.en.ts and
+// guide.es.ts: `guide` below. They follow the same rule: the same shape in both languages.
+import { guide } from './guide.en.ts'
 
 export const en = {
   loading: 'Loading…',
@@ -14,6 +18,7 @@ export const en = {
   // The frame around every screen.
   navNeedsYou: 'Needs you',
   navBoard: 'Board',
+  navGuide: 'How it works',
   language: 'Language',
   refresh: 'Refresh',
   readWhen: (when: string) => `Read from GitHub ${when}`,
@@ -160,6 +165,26 @@ export const en = {
   projectsFileProblem: 'Your list of projects cannot be used.',
   noProjectsHeading: 'Add your first project',
   noProjectsBody: 'NaIA shows the repositories listed in this file. Create it with one entry each:',
+
+  // The guide: how NaIA works, a chapter at a time (src/guide/). Its chapters are `guide`.
+  guideChapters: 'Chapters',
+  guideChapter: (number: number, total: number) => `Chapter ${number} of ${total}`,
+  guideOtherChapters: 'Other chapters',
+  guidePrevious: 'Previous',
+  guideNext: 'Next',
+  guideLegend: 'How to read the guide',
+  guideYourTurn: 'Your turn',
+  guideStatus: {
+    today: 'Works today',
+    planned: 'Planned, not built',
+    limit: 'A limit today',
+  },
+  guideActors: { you: 'You', naia: 'NaIA', github: 'GitHub', claude: 'Claude' },
+  guideSources: 'Where this comes from',
+  guideSourcesNote:
+    'What this chapter says was written from these files of NaIA’s repository, and can be checked against them.',
+  guidePull: (number: number) => `Pull request ${number}`,
+  guide,
 }
 
 /** The shape every language has: es.ts is checked against it. */
