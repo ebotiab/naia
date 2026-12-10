@@ -48,8 +48,10 @@ never use its port.
   card and the before-and-after viewer), `ask/` (the box where the owner asks for a change),
   `reply/` (a session's question on its card, and his answer), `version/` (the notice that a
   newer NaIA is ready),
-  `text/` (`en.ts` and `es.ts`, same keys; the visor speaks both), `lib/` (plain logic with its
-  tests).
+  `guide/` (the guide "How it works": its screen, the drawing of each kind of block, and the test
+  that keeps it true),
+  `text/` (`en.ts` and `es.ts`, same keys; the visor speaks both; `guide.en.ts` and `guide.es.ts`
+  hold the guide's chapters), `lib/` (plain logic with its tests).
 - `scripts/naia-service.sh`: `make install` and `make uninstall`.
 - `docs/design-gate/`: what a project needs so that the owner approves its visible changes, and
   the agreement on the screenshots artifact. Change `shots.py` and that README together.
@@ -74,6 +76,10 @@ never use its port.
 - What the owner reads is one short, plain sentence, in both languages. The technical detail goes
   under "Details".
 - The look is the owner's to approve: a change to it is shown to him, not decided for him.
+- The guide ("How it works", `frontend/src/text/guide.en.ts` and `guide.es.ts`) tells the owner
+  how NaIA works today. A change that makes one of its sentences untrue changes that sentence in
+  the same pull request, in both languages; what is planned and not built carries the mark
+  `planned`, and every chapter names the files it can be checked against (`sources`).
 - An issue labelled `request` holds the owner's own words, sent from NaIA ("Ask for a change").
   The session that takes it starts with the `take-a-request` skill, before any code. The label
   `approved` on it is his: he asked for it himself. That skill is the one place where a session
@@ -118,6 +124,9 @@ never use its port.
 - GitHub's GraphQL does not say whether a comment came through an app; the REST API does
   (`performed_via_github_app`). That is why the board reads comments by their author's
   association, and `reply.py` reads one comment through REST before it says "the owner answered".
+- Playwright's `getByRole(…, { name })` matches part of a name: `Chapters` also finds the
+  navigation called `Other chapters`, and `naia` the sentence "NaIA starts no sessions". Pass
+  `exact: true`, or filter by an exact text inside.
 <!-- project:end -->
 
 ## Where things are
