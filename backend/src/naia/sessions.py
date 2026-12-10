@@ -72,7 +72,11 @@ def _view(launch: Action, overview: Overview, now: datetime) -> SessionView:
                 (t for t in project.tasks if t.issue is not None and t.issue.number == first),
                 None,
             )
-        status = _status(followed, launch, now)
+        if followed is None and task is not None and project.truncated:
+            # GitHub gave NaIA only part of the open issues: the first part may still be open.
+            status = "unknown"
+        else:
+            status = _status(followed, launch, now)
     return SessionView(
         project=project.name if project is not None else launch.repo,
         repo=launch.repo,

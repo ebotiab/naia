@@ -15,7 +15,8 @@ NOW = dt.datetime(2026, 12, 10, 12, 0, tzinfo=dt.UTC)
 PROJECTS = (
     '[[project]]\nrepo = "o/app"\nname = "App"\n\n'
     '[project.claude]\nkeychain = "naia-o-app"\n\n'
-    '[[project]]\nrepo = "o/broken"\n'
+    '[[project]]\nrepo = "o/broken"\n\n'
+    '[[project]]\nrepo = "o/many"\n'
 )
 
 
@@ -71,6 +72,17 @@ GREEN = [Check(name="Backend", state="success"), Check(name="Design", state="pen
 async def fetch(repo: str) -> Snapshot:
     if repo == "o/broken":
         raise GitHubProblem("GitHub could not be read.")
+    if repo == "o/many":
+        # More open issues than NaIA reads: #41, the first part of #40, is not among those read.
+        return Snapshot(
+            repo=repo,
+            issues=[
+                issue(40, labels=["request"], body=parts(41, 42)),
+                issue(42, labels=["approved"]),
+            ],
+            pulls=[],
+            truncated=True,
+        )
     return Snapshot(
         repo=repo,
         issues=[
@@ -202,6 +214,16 @@ async def test_what_naia_cannot_tell_is_unknown(tmp_path: Path) -> None:
     ]
     assert body[0]["project"] == "o/gone"
     assert body[3]["session_url"] is None
+
+
+async def test_a_first_part_github_did_not_give_is_unknown(tmp_path: Path) -> None:
+    client, log = setup(tmp_path)
+    launched(log, "o/many", 40)
+    async with client:
+        body = (await client.get("/api/sessions")).json()
+    assert [(s["issue"]["number"], s["title"], s["status"]) for s in body] == [
+        (40, "Task 40", "unknown")
+    ]
 
 
 async def test_a_refused_launch_started_no_session(tmp_path: Path) -> None:
