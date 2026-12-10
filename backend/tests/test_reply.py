@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 
-from naia.actions import ActionLog, Told
+from naia.actions import ActionLog, Told, ToldOutcome
 from naia.api.main import create_app
 from naia.api.routes import get_action_log, get_overview_service, get_runner, get_sender
 from naia.approve import ActionProblem
@@ -144,10 +144,12 @@ class GitHub:
 class Session:
     """Stands in for telling the session: it records what it was told."""
 
-    def __init__(self, outcome: str = "delivered", problem: ActionProblem | None = None) -> None:
+    def __init__(
+        self, outcome: ToldOutcome = "delivered", problem: ActionProblem | None = None
+    ) -> None:
         self.told: list[tuple[int, int, str | None]] = []
         self.kinds: list[str] = []
-        self.outcome = outcome
+        self.outcome: ToldOutcome = outcome
         self.problem = problem
 
     async def tell(self, question: int, comment: int, session: str | None, kind: str) -> Told:
@@ -155,7 +157,7 @@ class Session:
         self.kinds.append(kind)
         if self.problem is not None:
             raise self.problem
-        return Told(at=NOW, outcome=self.outcome)  # type: ignore[arg-type]
+        return Told(at=NOW, outcome=self.outcome)
 
 
 class Clock:
