@@ -40,14 +40,15 @@ never use its port.
   launches), `approve.py`, `launch.py`, `ask.py` (the owner's own words made a task, and a
   session started on it), `questions.py` (the question a session asks him, read from its
   issue's comments), `reply.py` (his answer, written on the issue), `tell.py` (the session told
-  of it, through the `claude` command), `shots.py` (a change's screenshots), `version.py` (which
+  of it, through the `claude` command), `shots.py` (a change's screenshots), `sessions.py` (the
+  sessions NaIA launched, with their status read off the board), `version.py` (which
   commit the installed copy runs, what `main` has since, and the update), `api/guard.py` (who
   may change things), `api/visor.py` (the built visor, served by the installed copy),
   `api/routes.py`.
 - `frontend/src/`: `overview/` (the inbox "Needs you" and the board), `shots/` (thumbnails on a
   card and the before-and-after viewer), `ask/` (the box where the owner asks for a change),
-  `reply/` (a session's question on its card, and his answer), `version/` (the notice that a
-  newer NaIA is ready),
+  `reply/` (a session's question on its card, and his answer), `sessions/` (the sessions NaIA
+  launched), `version/` (the notice that a newer NaIA is ready),
   `guide/` (the guide "How it works": its screen, the drawing of each kind of block, and the test
   that keeps it true),
   `text/` (`en.ts` and `es.ts`, same keys; the visor speaks both; `guide.en.ts` and `guide.es.ts`

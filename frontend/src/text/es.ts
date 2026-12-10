@@ -10,6 +10,7 @@ export const es: Text = {
 
   navNeedsYou: 'Te necesita',
   navBoard: 'Tablero',
+  navSessions: 'Sesiones',
   navGuide: 'Cómo funciona',
   language: 'Idioma',
   refresh: 'Actualizar',
@@ -177,6 +178,19 @@ export const es: Text = {
   openSession: 'Abrir la sesión',
   issue: (number: number) => `Issue n.º ${number}`,
   pull: (number: number) => `Pull request n.º ${number}`,
+
+  sessionsHeading: 'Sesiones',
+  sessionsNote:
+    'Las sesiones de Claude que NaIA ha lanzado, la más reciente primero. Lo que hace cada una sale de GitHub.',
+  noSessions: 'NaIA todavía no ha lanzado ninguna sesión.',
+  sessionStatus: {
+    working: 'Trabajando',
+    finished: 'Terminada',
+    needs_you: 'Te necesita',
+    unknown: 'No se sabe',
+  },
+  sessionTask: (issue: number) => `Tarea n.º ${issue}`,
+  noSessionPage: 'Sin enlace a la sesión.',
 
   projectProblem: (project: string) => `No se ha podido leer ${project}.`,
   truncated: (project: string) => `${project}: solo se muestran las tareas más recientes.`,
