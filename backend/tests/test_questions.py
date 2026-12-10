@@ -234,3 +234,14 @@ def test_another_label_removed_does_not_end_it() -> None:
 
 def test_the_answer_mark_names_the_question() -> None:
     assert answer_mark(41) == "<!-- naia:answer question=41 -->"
+
+
+def test_a_marker_that_never_closes_still_shows_what_follows_it() -> None:
+    found = asked(comment(1, "<!-- naia:question session=cse_015MWtKFqZhGTp9C5jVV6J3M\nWhich one?"))
+    assert found.session is None
+    assert found.question.text == "Which one?"
+
+
+def test_only_list_lines_with_words_are_options() -> None:
+    body = "<!-- naia:question -->\n### Question\nWhich?\n### Options\nPick one:\n- \n- (recommended)\n- One\n"
+    assert [option.label for option in asked(comment(1, body)).question.options] == ["One"]

@@ -616,3 +616,40 @@ async def test_only_the_visor_may_answer_or_tell(
     assert answer.status_code == 403
     assert world.github.calls == []
     assert world.cli.sent == []
+
+
+async def test_something_nobody_foresaw_while_writing_is_a_doubt_not_a_line_left_open(
+    log: ActionLog,
+) -> None:
+    github, session = GitHub(), Session()
+
+    async def breaks(args: list[str]) -> str:
+        raise RuntimeError("boom")
+
+    with pytest.raises(ActionProblem, match=DOUBT):
+        await reply_to_question(
+            PROJECT,
+            7,
+            41,
+            None,
+            "Yes",
+            fetch=github.fetch,
+            run=breaks,
+            tell=session.tell,
+            log=log,
+            clock=Clock(),
+        )
+    written = log.latest("reply", "o/r", 7)
+    assert written is not None
+    assert written.outcome == "unknown"
+    assert session.told == []
+
+
+async def test_telling_again_says_when_github_cannot_be_read(log: ActionLog) -> None:
+    github, session = GitHub(), Session()
+    github.answered()
+    del github.stored[42]
+    with pytest.raises(ActionProblem, match="Not Found") as problem:
+        await again(github, session, log)
+    assert problem.value.status == 502
+    assert session.told == []
