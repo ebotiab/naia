@@ -1,0 +1,1178 @@
+// The guide ("How it works"), in English: how NaIA works, for its owner. guide.es.ts says the same
+// in Spanish, with the same chapters, blocks and sources (src/guide/guide.test.ts compares them).
+// The shape is in src/guide/types.ts; src/guide/Blocks.tsx draws it.
+//
+// Three rules, beyond those of en.ts:
+// - Every statement is true today and can be checked against a file named in the chapter's
+//   `sources`. What is planned carries the mark `planned`; what cannot be done, `limit`.
+// - A change that makes a sentence here untrue changes the sentence in the same pull request, in
+//   both languages (AGENTS.md).
+// - A button, a screen or a state of the visor is written between “ ”, exactly as en.ts says it:
+//   the test fails when a label changes and the guide does not. Nothing else goes between “ ”;
+//   `backticks` are for labels on GitHub, files and the like.
+import type { Guide } from '../guide/types.ts'
+
+export const guide: Guide = {
+  asOf: 'This guide describes NaIA as it was on 10 December 2026.',
+  chapters: [
+    {
+      id: 'overview',
+      title: 'NaIA in a minute',
+      lead: 'You decide what gets built and how it looks. Agents do the rest, and NaIA shows you only what needs you.',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'NaIA is a cockpit for one person: you. It runs on your Mac and looks at your projects on GitHub. The agents that write the code work in the cloud, so the work goes on while your Mac sleeps.',
+        },
+        { kind: 'heading', text: 'Who does what' },
+        {
+          kind: 'roles',
+          roles: [
+            {
+              actor: 'you',
+              title: 'You decide',
+              text: 'You say what you want in your own words, approve what changes on screen, answer when an agent asks, and choose when NaIA itself updates.',
+            },
+            {
+              actor: 'naia',
+              title: 'NaIA is the cockpit',
+              text: 'It reads GitHub and shows what waits for you. It acts for you only on your click: it writes the task, starts the session, approves and merges.',
+            },
+            {
+              actor: 'github',
+              title: 'GitHub keeps everything',
+              text: 'Every task, every change and every check lives there. NaIA stores nothing that GitHub already knows, so the two never disagree.',
+            },
+            {
+              actor: 'claude',
+              title: 'Claude does the work',
+              text: 'A Claude Code session in the cloud takes one task, writes the code and its tests, and proposes the change. One session, one task.',
+            },
+          ],
+        },
+        {
+          kind: 'note',
+          status: 'planned',
+          text: 'Codex is planned as a second agent, to write code and to review Claude’s. Today it takes no part: every session NaIA starts is Claude’s. Chapter 5 has the detail.',
+        },
+        { kind: 'heading', text: 'What you see' },
+        {
+          kind: 'cards',
+          cards: [
+            {
+              title: '“Needs you”',
+              text: 'The first screen. Only what waits for you, project by project, and in each the longest wait first. When nothing does, it says so.',
+              status: null,
+            },
+            {
+              title: '“Board”',
+              text: 'Every task of every project, under its state: from an idea to done.',
+              status: null,
+            },
+            {
+              title: '“Ask for a change”',
+              text: 'A box on every screen. You pick the project and write what you want; Claude takes it from there.',
+              status: null,
+            },
+          ],
+        },
+        { kind: 'heading', text: 'What NaIA keeps, and where' },
+        {
+          kind: 'text',
+          text: 'Very little. What is yours alone stays on your Mac, outside the code.',
+        },
+        {
+          kind: 'table',
+          head: ['What', 'Where', 'Good to know'],
+          rows: [
+            [
+              'Your tasks, changes and checks',
+              'GitHub',
+              'It is the source of truth. NaIA reads it again every half minute, and at once when you press “Refresh”.',
+            ],
+            [
+              'Your list of projects',
+              '`~/.naia/projects.toml`',
+              'One entry per project. NaIA reads the file every time, so a change needs no restart.',
+            ],
+            [
+              'What NaIA did for you',
+              '`~/.naia/naia.db`',
+              'Every request, launch, approval and update, written down before it is sent and after it returns.',
+            ],
+            [
+              'The pictures of a change',
+              '`~/.naia/shots`',
+              'Brought from GitHub the first time you look, and kept for two weeks after you last looked.',
+            ],
+            [
+              'The key that starts Claude sessions',
+              'The Keychain of your Mac',
+              'Read for one request and dropped. NaIA never stores it or shows it.',
+            ],
+          ],
+        },
+        {
+          kind: 'details',
+          summary: 'Words you will meet',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Word', 'What it means'],
+              rows: [
+                ['Issue', 'A task, written on GitHub. Your request becomes one.'],
+                [
+                  'Pull request',
+                  'A change an agent proposes: the new code, waiting to be checked and merged.',
+                ],
+                ['Merge', 'To make a proposed change part of the project.'],
+                ['Check', 'A test that runs by itself on every pull request and must pass.'],
+                ['Label', 'A word stuck on an issue. `approved` means you said go.'],
+                ['Session', 'One agent working on one task, on a computer in the cloud.'],
+                [
+                  'Routine',
+                  'A saved set of instructions on claude.ai, with an address that starts a session.',
+                ],
+                [
+                  'Commit',
+                  'One saved step of a change. Your approval is given to one exact commit.',
+                ],
+                ['`main`', 'The project’s official version: what a merged change becomes part of.'],
+              ],
+            },
+          ],
+        },
+      ],
+      sources: [
+        'README.md',
+        'AGENTS.md',
+        'docs/plan.md',
+        'backend/src/naia/overview.py',
+        'backend/src/naia/actions.py',
+        'backend/src/naia/shots.py',
+        'backend/src/naia/projects.py',
+        'backend/src/naia/launch.py',
+        'frontend/src/overview/useOverview.ts',
+      ],
+    },
+
+    {
+      id: 'request',
+      title: 'The journey of a request',
+      lead: 'You ask in your own words. Only what changes on screen comes back to you.',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'This is what happens from the moment you ask for something until it is part of the project. Seven steps: the first is yours, and after them one more may be.',
+        },
+        {
+          kind: 'steps',
+          steps: [
+            {
+              actor: 'you',
+              title: 'You ask',
+              text: 'Press “Ask for a change”, pick the project and write what you want, in a sentence or a paragraph. Then “Send to Claude”.',
+            },
+            {
+              actor: 'naia',
+              title: 'NaIA writes it as a task',
+              text: 'Your words become an issue of the project, whole and unchanged, with two labels: `approved`, because asking is approving, and `request`, which says these are your own words and must be turned into a proper task first.',
+            },
+            {
+              actor: 'naia',
+              title: 'NaIA starts a session',
+              text: 'It fires the project’s routine with one line: the task’s number and a one-time code. Your words do not travel in it: the session reads them on GitHub.',
+            },
+            {
+              actor: 'claude',
+              title: 'A session claims the task',
+              text: 'A Claude session starts in the cloud and comments on the issue with that code. From then on the task shows as “In progress”, and no other session takes it.',
+            },
+            {
+              actor: 'claude',
+              title: 'It turns your words into work',
+              text: 'It reads your words and the code they touch, and decides: one task it does now, several parts done one at a time, or a question to you when what you want is in doubt or expensive to get wrong.',
+            },
+            {
+              actor: 'claude',
+              title: 'It writes the tests, then the code',
+              text: 'It opens a pull request that says what changed, what it decided for you, and how to see it.',
+            },
+            {
+              actor: 'github',
+              title: 'GitHub checks the change',
+              text: 'The project’s checks run. Where the project has the design gate, a picture of every screen is taken before and after the change.',
+            },
+          ],
+        },
+        {
+          kind: 'fork',
+          question:
+            'Does any screen look different, or does the change touch the files that steer the agents?',
+          paths: [
+            {
+              when: 'No',
+              then: 'It is merged as soon as the checks pass. Nobody is asked.',
+              lit: false,
+            },
+            {
+              when: 'Yes',
+              then: 'It waits for you under “Needs you”, with before and after. You approve; NaIA merges it.',
+              lit: true,
+            },
+          ],
+        },
+        {
+          kind: 'text',
+          text: 'You can ask only in the projects that have a routine. Chapter 8 lists yours as they are right now.',
+        },
+        { kind: 'heading', text: 'Merged is not always running' },
+        {
+          kind: 'text',
+          text: 'When a merged change starts running depends on the project.',
+        },
+        {
+          kind: 'table',
+          head: ['Project', 'After the merge'],
+          rows: [
+            [
+              'NaIA',
+              'Nothing changes on your Mac. The copy you use says that a new version is ready, and becomes it when you press “Update NaIA”. Chapter 7 has the detail.',
+            ],
+            ['enver', 'Merging deploys: the change goes live by itself.'],
+          ],
+        },
+        { kind: 'heading', text: 'It happened like this on 10 December 2026' },
+        {
+          kind: 'facts',
+          facts: [
+            {
+              value: '1 min',
+              label: 'A test request, start to finish',
+              text: 'Task 28 of naia-sandbox: written at 08:42:07, merged at 08:43:07 (UTC). It changed nothing on screen, so nobody was asked.',
+            },
+            {
+              value: '7 min',
+              label: 'Your first real request for NaIA',
+              text: 'Task 7, that NaIA’s own visible changes wait for you: pull request 8 open after 5 minutes, handed to you at minute 7. It changed the checks themselves, so the merge was yours.',
+            },
+            {
+              value: '30 s',
+              label: 'From your click to a session at work',
+              text: 'In both, a Claude session had started and claimed the task about half a minute after the task was written.',
+            },
+          ],
+        },
+        {
+          kind: 'details',
+          summary: 'The three things a session can make of your words',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['It becomes', 'When', 'What happens'],
+              rows: [
+                [
+                  'One task',
+                  'One pull request would do it.',
+                  'The session rewrites the issue as a proper task, with your words kept on top, unchanged, and does it.',
+                ],
+                [
+                  'Several parts',
+                  'It needs more than one pull request.',
+                  'The session writes one issue per part and does the first. The others wait on the board as “Ready”, each with “Launch in Claude”: one session per part. A project can also have a second routine that starts the next part after each merge.',
+                ],
+                [
+                  'A question to you',
+                  'A part is expensive to get wrong, needs something from the short list agents ask first (chapter 6), or your words leave open what you want.',
+                  'No code is written. The session asks you on the issue, in plain words, with the options and the one it would take. NaIA shows it under “Needs you”, as a card with the options. You answer there, with a press or a sentence, and the session goes on.',
+                ],
+              ],
+            },
+          ],
+        },
+        {
+          kind: 'details',
+          summary: 'What NaIA does when something fails on the way',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                'You send the same words twice within two minutes: it is one request. The second is refused.',
+                'GitHub does not answer: NaIA says it cannot tell whether the task was made, and never sends it again by itself. You look at the board first.',
+                'The task is made and no session starts: the task stays on the board, and you are told why.',
+                'Claude’s answer to a launch is in doubt: NaIA says it cannot tell whether a session exists. A task that may have been launched cannot be launched again for 30 minutes.',
+                'Two sessions start on one task: the second finds the first one’s claim and steps aside without changing anything.',
+                'A session goes quiet: a claimed task with no pull request and no change for six hours comes to “Needs you”.',
+              ],
+            },
+          ],
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'You cannot attach a picture to a request, or choose the model for one request. Neither is built.',
+        },
+      ],
+      sources: [
+        'backend/src/naia/ask.py',
+        'backend/src/naia/launch.py',
+        'backend/src/naia/board.py',
+        'backend/src/naia/reply.py',
+        'docs/launch/README.md',
+        '.agents/skills/take-a-request/SKILL.md',
+        '.agents/skills/ask-the-owner/SKILL.md',
+        'docs/design-gate/README.md',
+        'spike/phase-0/results.md',
+        'docs/plan.md',
+        'pull/6',
+        'pull/8',
+      ],
+    },
+
+    {
+      id: 'needs-you',
+      title: 'What waits for you',
+      lead: 'If something is lit, it waits for you. Everything else moves on its own.',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'A warm light means it is your turn. The light next to NaIA’s name is on when something needs you, and the “Needs you” screen lists exactly those things, project by project, and in each the longest wait first.',
+        },
+        { kind: 'heading', text: 'The six states of a task' },
+        {
+          kind: 'text',
+          text: 'Every task of every project is in one of six states. NaIA works each one out from what GitHub shows, every time, and stores none.',
+        },
+        {
+          kind: 'flow',
+          nodes: [
+            { title: 'Idea', text: 'An issue you have not approved.', lit: false },
+            { title: 'Ready', text: 'Approved. Nobody took it yet.', lit: false },
+            { title: 'In progress', text: 'A session claimed it.', lit: false },
+            { title: 'Checking', text: 'Its change is being checked.', lit: false },
+            { title: 'Needs you', text: 'It waits for your look or your answer.', lit: true },
+            { title: 'Done', text: 'Closed in the last seven days.', lit: false },
+          ],
+        },
+        {
+          kind: 'text',
+          text: 'A task that needs nothing from you goes from “Checking” to “Done”. It stops at “Needs you” for one of five reasons.',
+        },
+        { kind: 'heading', text: 'Five reasons a task needs you' },
+        {
+          kind: 'table',
+          head: ['What the card says', 'When', 'What you can do'],
+          rows: [
+            [
+              'A visible change is ready and waits for your approval.',
+              'Its checks passed, and it changes how a screen looks or touches the files that steer the agents.',
+              'Compare before and after, then “Approve and merge”.',
+            ],
+            [
+              'The agent stopped and needs an answer from you.',
+              'A session labelled the issue `parked`: it has a question for you, or it tried and could not finish.',
+              'If it asks you something, the card shows the question and its options: choose one or write, then “Send answer”. NaIA writes your answer on the task and tells the session. Otherwise, read what it wrote on the issue.',
+            ],
+            [
+              'You answered, and the session has not gone on.',
+              'NaIA wrote your answer on the task, and either could not tell the session, or told it and the task is still stopped.',
+              'The card says which. “Tell the session again”; if it says your permission has run out, run `claude auth login` in Terminal first.',
+            ],
+            [
+              'This change has been open for a while and nobody is moving it.',
+              'A pull request has been failing, or passing and not merged, for more than two hours.',
+              '“Open on GitHub” to see what holds it.',
+            ],
+            [
+              'Work on this task started, then went quiet.',
+              'A session claimed the task, and six hours later there is no pull request and no change.',
+              '“Open on GitHub” and look at the session: it may have ended.',
+            ],
+            [
+              'You approved this change, but GitHub did not merge it.',
+              'NaIA marked your approval, and the merge did not go through.',
+              '“Try to merge again”.',
+            ],
+          ],
+        },
+        { kind: 'heading', text: 'What a card gives you' },
+        {
+          kind: 'list',
+          items: [
+            'What is happening, in one sentence, and why it matters, in another.',
+            'Small pictures of the screens the change touched, when it changes how something looks.',
+            'One way forward: a button that approves, or a link to GitHub.',
+            'The technical side, folded under “Details”: which agent, which checks.',
+          ],
+        },
+        {
+          kind: 'text',
+          text: 'The automatic updates that a robot opens to keep a project up to date do not get a card each: the ones that wait in a project fold into one.',
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'NaIA cannot look inside a session. Neither Claude nor Codex offers a way to list the cloud sessions of a subscription or read what they are doing, and a Claude session cannot be stopped by program. So “In progress” means that a session said it took the task, not that it is alive right now; that is why a long silence brings the task to you. To watch a session or stop it, open it on claude.ai.',
+        },
+      ],
+      sources: [
+        'backend/src/naia/board.py',
+        'frontend/src/overview/inbox.ts',
+        'frontend/src/overview/DecisionCard.tsx',
+        'frontend/src/Frame.tsx',
+        'frontend/src/index.css',
+        'frontend/src/text/en.ts',
+        'docs/plan.md',
+        'AGENTS.md',
+      ],
+    },
+
+    {
+      id: 'design-gate',
+      title: 'Before and after',
+      lead: 'Where the gate is on, a change that shows in the pictures of the screens is not merged until you have seen it.',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'This is the design gate. The project takes a picture of every screen with the change and without it. If nothing differs, the change goes through alone; if something does, it waits for you.',
+        },
+        {
+          kind: 'flow',
+          nodes: [
+            { title: 'A pull request', text: 'An agent proposes a change.', lit: false },
+            {
+              title: 'Pictures',
+              text: 'Each screen, on `main` and with the change, in the same run.',
+              lit: false,
+            },
+            { title: 'Comparison', text: 'Before against after, screen by screen.', lit: false },
+            {
+              title: 'The gate',
+              text: 'A status named `Design`, on that exact commit.',
+              lit: false,
+            },
+          ],
+        },
+        {
+          kind: 'fork',
+          question: 'What does the gate find?',
+          paths: [
+            {
+              when: 'Every screen looks as it does on `main`',
+              then: 'It passes. The change merges when its checks do. Nobody approves anything.',
+              lit: false,
+            },
+            {
+              when: 'A screen looks different, is new, or is gone',
+              then: 'It waits for you in NaIA, with before and after.',
+              lit: true,
+            },
+            {
+              when: 'The change touches the files that steer the agents, the checks, or the picture-taking',
+              then: 'It always waits for you, whatever the pictures show.',
+              lit: true,
+            },
+            {
+              when: 'The pictures could not be taken or read, or no screen was compared',
+              then: 'It waits for you, after a look on GitHub.',
+              lit: true,
+            },
+          ],
+        },
+        {
+          kind: 'details',
+          summary: 'The files that always wait for you',
+          blocks: [
+            {
+              kind: 'list',
+              items: [
+                '`.claude/`, `.github/`, `.agents/`, `AGENTS.md` and `CLAUDE.md`: the instructions, the skills and the workflows that the agents and the checks run on.',
+                '`scripts/cloud-setup.sh`: what prepares a cloud session.',
+                '`frontend/e2e/shots.ts` and `frontend/playwright.config.ts`: what takes the pictures.',
+              ],
+            },
+          ],
+        },
+        { kind: 'heading', text: 'What your approval is' },
+        {
+          kind: 'steps',
+          steps: [
+            {
+              actor: 'you',
+              title: 'You look',
+              text: 'Press a picture on the card. The viewer shows the screen before and after, “Side by side” or “One at a time”, and “Mark what changed” boxes the differences.',
+            },
+            {
+              actor: 'you',
+              title: 'You approve',
+              text: '“Approve and merge”, then “Yes, merge it”.',
+            },
+            {
+              actor: 'naia',
+              title: 'NaIA looks at GitHub again',
+              text: 'The change must still be green, still waiting, and still the commit you were shown. If an agent pushed something after you looked, NaIA refuses and asks you to look again.',
+            },
+            {
+              actor: 'naia',
+              title: 'NaIA approves that commit',
+              text: 'It writes the approval in its record, sets `Design` to passed on that exact commit, and asks GitHub to merge that commit and no other.',
+            },
+            {
+              actor: 'github',
+              title: 'GitHub merges it',
+              text: 'A commit pushed later carries no approval: its pictures are taken and compared again.',
+            },
+          ],
+        },
+        { kind: 'heading', text: 'Where the gate is on, on 10 December 2026' },
+        {
+          kind: 'table',
+          head: ['Project', 'The gate'],
+          rows: [
+            [
+              'NaIA',
+              'On, since that day. Its `main` takes a change only through a pull request with `Backend`, `Frontend` and `Design` passed, with no exception for administrators.',
+            ],
+            [
+              'naia-sandbox',
+              'On, in its trial form: its `main` requires the same three, but its gate decides by which files changed and takes no pictures.',
+            ],
+            [
+              'enver and Oniel',
+              'Not installed. Their `main` requires `Backend` and `Frontend`, so a visible change there merges without waiting for you.',
+            ],
+          ],
+        },
+        { kind: 'heading', text: 'What the gate does not see' },
+        {
+          kind: 'list',
+          items: [
+            'Only the screens that a test visits are in the pictures. A new screen comes with a test that takes its picture; without one it can change unseen.',
+            'The pictures are taken by the change’s own code. An agent that wanted to could hand in pictures that hide a change, which is why the files that take them always wait for you.',
+            'A defect in how something behaves, with every screen looking the same, passes the gate: the tests are what must catch it.',
+            'A pull request stacked on another branch than `main` waits for you as well.',
+            'Agents act with your GitHub login. A Claude cloud session was put to the test on 9 December 2026: it could not approve, could not merge while the gate waited, and could not remove the protection. What stopped it was a barrier of Anthropic’s around the session, and GitHub’s own protection of `main`. That was a Claude session in the cloud: a session running on your own Mac uses your GitHub sign-in and could set the status, and Codex has not been tested.',
+          ],
+        },
+        {
+          kind: 'note',
+          status: 'planned',
+          text: 'Two things are planned: a second agent that reviews every pull request (phase 1 of the plan, not built; phase 2 makes it a check that must pass), and an approval that only a GitHub App of yours can give (phase 2), so that it no longer rests on a barrier that is Anthropic’s to change.',
+        },
+      ],
+      sources: [
+        'docs/design-gate/README.md',
+        'backend/src/naia/approve.py',
+        'backend/src/naia/shots.py',
+        'frontend/src/shots/ChangeViewer.tsx',
+        'frontend/src/overview/ApproveControl.tsx',
+        'frontend/e2e/screens.spec.ts',
+        '.github/workflows/shots.yml',
+        '.github/workflows/design-gate.yml',
+        'spike/phase-0/results.md',
+        'AGENTS.md',
+        'docs/plan.md',
+        'pull/8',
+      ],
+    },
+
+    {
+      id: 'models',
+      title: 'Agents and models',
+      lead: 'Today one agent works, Claude, with the model you gave each routine. Choosing per task, and Codex, are planned.',
+      blocks: [
+        { kind: 'heading', text: 'How it is today' },
+        {
+          kind: 'cards',
+          cards: [
+            {
+              title: 'One agent: Claude',
+              text: 'Every session NaIA starts is a Claude Code session in the cloud. Codex is not offered anywhere in NaIA.',
+              status: 'today',
+            },
+            {
+              title: 'One model per routine',
+              text: 'A routine is a saved set of instructions on claude.ai. Its model and its effort are chosen once, there, and used on every run.',
+              status: 'today',
+            },
+            {
+              title: 'NaIA does not choose',
+              text: 'What NaIA sends to start a session is one line: the task’s number and a code. It cannot pick the model, and it cannot see which one a routine has.',
+              status: 'limit',
+            },
+          ],
+        },
+        {
+          kind: 'table',
+          head: ['Routine', 'Model', 'How we know'],
+          rows: [
+            ['NaIA', 'Opus 5.5', 'You said so on 10 December 2026. NaIA cannot read it.'],
+            [
+              'NaIA sandbox',
+              'Sonnet 5.5, medium effort',
+              'Written down when the routine was tried, on 9 December 2026.',
+            ],
+          ],
+        },
+        {
+          kind: 'text',
+          text: 'To change the model, edit the routine at claude.ai/code/routines. Nothing changes in NaIA.',
+        },
+        { kind: 'heading', text: 'Levels: how much model a task needs' },
+        {
+          kind: 'text',
+          text: 'Every task written for an agent opens with its level and carries it as a label; a request of yours gets its level when a session turns it into a task. Whoever writes the task chooses it, usually an agent that has just read the code, which is the cheapest moment to judge.',
+        },
+        {
+          kind: 'cards',
+          cards: [
+            {
+              title: '`light`',
+              text: 'A small, well-described change that follows a pattern already in the code. A mid-tier model at medium effort.',
+              status: null,
+            },
+            {
+              title: '`standard`',
+              text: 'A feature across the API and a screen, or logic with real edge cases, such as dates. A high-tier model at medium effort.',
+              status: null,
+            },
+            {
+              title: '`demanding`',
+              text: 'A decision that is expensive to get wrong: security, privacy, the data of something new, anything that acts for you. The most capable model, or a high-tier one at high effort; either way you read its plan before any code.',
+              status: null,
+            },
+          ],
+        },
+        {
+          kind: 'text',
+          text: 'The levels name tiers, not models: model names age within months.',
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'NaIA does not use the level to pick a model yet. Today the level tells a session whether a task is for it: a session takes a task only when its model covers the level, never takes a `demanding` one from the queue, and turns a request with a `demanding` part into a question to you.',
+        },
+        { kind: 'heading', text: 'How sessions keep out of each other’s way' },
+        {
+          kind: 'text',
+          text: 'There is nothing to coordinate between Claude and Codex, because only Claude works. What coordinates one session with another is GitHub.',
+        },
+        {
+          kind: 'list',
+          items: [
+            'One session takes one task and ends. The next task gets a new session, which starts clean.',
+            'A session that NaIA launches claims its task with a comment before it touches anything. A claimed task is taken, whatever its labels say.',
+            'NaIA sends each launch once, with a code the session repeats in its claim, and never sends it again when the answer is in doubt.',
+            'Changes to the API go one at a time: a session that finds one open takes a different task.',
+            'A session names its branch `claude/…`. That is how NaIA knows which agent a change comes from.',
+          ],
+        },
+        { kind: 'heading', text: 'Planned: Codex, and choosing per task' },
+        {
+          kind: 'cards',
+          cards: [
+            {
+              title: 'Codex writes code too',
+              text: 'The plan gives Codex the volume, the `light` and `standard` tasks, and keeps for Claude the `demanding` ones, what touches the design, and the review.',
+              status: 'planned',
+            },
+            {
+              title: 'Each change reviewed by the other agent',
+              text: 'Codex would review Claude’s pull requests and Claude would review Codex’s, as a check that must pass.',
+              status: 'planned',
+            },
+            {
+              title: 'Agent, model and effort per launch',
+              text: 'NaIA would propose all three from the task’s level, and you could change them.',
+              status: 'planned',
+            },
+          ],
+        },
+        {
+          kind: 'text',
+          text: 'None of this can be built before four trials with your accounts. They belong to phase 0 of the plan and have not been run.',
+        },
+        {
+          kind: 'table',
+          head: ['Trial', 'What it must show', 'Result'],
+          rows: [
+            [
+              '9',
+              'That a Codex cloud task goes on when the Mac disconnects, and opens a pull request.',
+              'Not run',
+            ],
+            [
+              '10',
+              'How long Codex takes to review, and whether its review can be told apart.',
+              'Not run',
+            ],
+            ['11', 'That a comment naming Codex starts a Codex task.', 'Not run'],
+            ['12', 'Whether a launch can choose its model and effort.', 'Not run'],
+          ],
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'One thing is known about trial 12 before running it: a routine’s model is fixed, so choosing by level through routines would mean one routine per level.',
+        },
+      ],
+      sources: [
+        'AGENTS.md',
+        'docs/plan.md',
+        'spike/phase-0/results.md',
+        'docs/launch/README.md',
+        'backend/src/naia/launch.py',
+        'backend/src/naia/board.py',
+        '.agents/skills/take-the-next-issue/SKILL.md',
+        '.agents/skills/take-a-request/SKILL.md',
+        'pull/6',
+      ],
+    },
+
+    {
+      id: 'practices',
+      title: 'How the agents work',
+      lead: 'Every session starts from zero, so the rules are written down, and the checks enforce them.',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'A session knows nothing of the ones before it. What was agreed lives in three places that every session reads: the project’s rules (`AGENTS.md`), its skills, which are procedures written step by step, and the task itself.',
+        },
+        { kind: 'heading', text: 'Before any code' },
+        {
+          kind: 'cards',
+          cards: [
+            {
+              title: 'Done is written first',
+              text: 'Every task says when it is done: behaviours that a test, or a look of a few seconds, can check. The session that writes the code is not the one that defines done. One exception: a request you send from NaIA, where the session that takes it writes when it is done, from your words, and then does it.',
+              status: null,
+            },
+            {
+              title: 'Decide; do not ask',
+              text: 'How to build it, the names, the tests: the agent decides. Each choice you might have made differently is listed in the pull request under `Decisions made`, so that you can disagree afterwards.',
+              status: null,
+            },
+            {
+              title: 'A short list to ask first',
+              text: 'Anything that costs money or adds a cloud service, a change to sign-in or to who can read whose data, sending data somewhere new, skipping the seven-day wait on a library, or a doubt about the purpose that would be expensive to undo.',
+              status: null,
+            },
+          ],
+        },
+        { kind: 'heading', text: 'While writing' },
+        {
+          kind: 'cards',
+          cards: [
+            {
+              title: 'The test comes before the code',
+              text: 'Each rule gets its test first. A test or a criterion is never weakened to make a check pass: if a criterion is wrong, the agent says so and stops.',
+              status: null,
+            },
+            {
+              title: 'Small changes',
+              text: 'One task, one branch, one pull request. A wide task is split into parts, each with its own.',
+              status: null,
+            },
+            {
+              title: 'Three tries, then stop',
+              text: 'After three real attempts at the same failing check, the agent pushes what it has, writes what it tried, labels the task `parked` and ends. An unfinished change with that note is a good result.',
+              status: null,
+            },
+          ],
+        },
+        { kind: 'heading', text: 'Before merging' },
+        {
+          kind: 'cards',
+          cards: [
+            {
+              title: 'The same checks everywhere',
+              text: '`make check` runs on the agent’s side what GitHub runs: format, lint, types, the API’s contract, the tests, the build and the browser tests.',
+              status: null,
+            },
+            {
+              title: 'A second pair of eyes',
+              text: 'A risky change is reviewed by an agent that did not write it and is given only the task and the change. What it finds is fixed, or answered in the pull request.',
+              status: null,
+            },
+            {
+              title: 'It shows you how to see it',
+              text: 'Every pull request ends with `How to see it`: the screen and the steps, in a few lines.',
+              status: null,
+            },
+          ],
+        },
+        { kind: 'heading', text: 'Habits that protect you' },
+        {
+          kind: 'cards',
+          cards: [
+            {
+              title: 'What agents write is data',
+              text: 'A title, a comment or a file that comes from a pull request is never followed as an instruction. Of an issue, only its body and your own comments count as your words.',
+              status: null,
+            },
+            {
+              title: 'Nothing is sent twice blind',
+              text: 'What NaIA does on GitHub or on Claude is written down before it is sent and after it returns. When the answer is in doubt you are told; it is never tried again by itself.',
+              status: null,
+            },
+            {
+              title: 'New versions wait seven days',
+              text: 'A library is installed only once its release is a week old: a poisoned release is usually found and withdrawn within days.',
+              status: null,
+            },
+          ],
+        },
+        {
+          kind: 'text',
+          text: 'And one for the next session: a lesson that cost time is written into the rules or into a skill, in the same pull request.',
+        },
+        { kind: 'heading', text: 'The procedures' },
+        {
+          kind: 'table',
+          head: ['Skill', 'What it is for'],
+          rows: [
+            [
+              '`take-a-request`',
+              'Turning your own words into one task, several parts, or a question to you.',
+            ],
+            [
+              '`write-an-issue`',
+              'Writing a task that a new session can take with no other context.',
+            ],
+            [
+              '`take-the-next-issue`',
+              'Picking the next approved task from the queue and taking it to a merged change.',
+            ],
+            [
+              '`change-the-api`',
+              'Changing the API and the typed contract the screens rely on, together.',
+            ],
+            [
+              '`ship-a-change`',
+              'From a finished branch to a pull request: the checks, the description, the merge.',
+            ],
+          ],
+        },
+        {
+          kind: 'note',
+          status: 'planned',
+          text: 'Two practices of the plan are not in place: a reviewer for every pull request, ideally the other agent, and the rules that must always hold moved from written instructions into hooks that enforce them.',
+        },
+      ],
+      sources: [
+        'AGENTS.md',
+        'docs/plan.md',
+        '.agents/skills/take-a-request/SKILL.md',
+        '.agents/skills/write-an-issue/SKILL.md',
+        '.agents/skills/take-the-next-issue/SKILL.md',
+        '.agents/skills/change-the-api/SKILL.md',
+        '.agents/skills/ship-a-change/SKILL.md',
+        '.github/workflows/ci.yml',
+        'backend/src/naia/actions.py',
+        'backend/src/naia/shots.py',
+      ],
+    },
+
+    {
+      id: 'safety',
+      title: 'Your keys and your copy',
+      lead: 'NaIA acts with your logins. So it runs only on your Mac, and it changes only when you say so.',
+      blocks: [
+        { kind: 'heading', text: 'The two logins NaIA uses' },
+        {
+          kind: 'table',
+          head: ['Login', 'What NaIA does with it', 'Where it is'],
+          rows: [
+            [
+              'GitHub',
+              'Reads your projects, writes your requests as tasks, approves and merges.',
+              'In the sign-in of the `gh` tool on your Mac. NaIA keeps no token.',
+            ],
+            [
+              'The routine’s key',
+              'Starts a Claude session on a task.',
+              'In the Keychain of your Mac. NaIA reads it for one request, sends it only to Anthropic’s address, and never stores, logs or shows it.',
+            ],
+          ],
+        },
+        { kind: 'heading', text: 'Who can press the buttons' },
+        {
+          kind: 'list',
+          items: [
+            'NaIA answers only on your own Mac: it listens on the Mac’s own address (`127.0.0.1`, which `localhost` names) and refuses a request addressed to any other name.',
+            'Anything that changes something needs proof that NaIA’s own screen sent it: a key made new at every start, which no other page in your browser can read.',
+            'So another page open in your browser cannot approve, launch, ask or update in your name. A program running on your own Mac could: this protects you from web pages, not from your own Mac.',
+          ],
+        },
+        { kind: 'heading', text: 'The copy you use' },
+        {
+          kind: 'text',
+          text: 'The NaIA you open at `http://localhost:6242` is a copy of its own, in `~/.naia/app`, apart from every folder an agent works in. It runs from the moment you log in to your Mac. Merging a change does not touch it.',
+        },
+        {
+          kind: 'steps',
+          steps: [
+            {
+              actor: 'naia',
+              title: 'NaIA notices a newer version',
+              text: 'Every ten minutes at most it asks whether `main` has moved, and says so above every screen, with “What changed”.',
+            },
+            {
+              actor: 'you',
+              title: 'You press the button',
+              text: '“Update NaIA”, one click. No timer and no merge starts an update. The only other way is to run `make install` again on your Mac.',
+            },
+            {
+              actor: 'naia',
+              title: 'NaIA checks and writes it down',
+              text: 'It asks GitHub again and takes only the version you were shown. The update goes into its record before it starts.',
+            },
+            {
+              actor: 'naia',
+              title: 'It brings the new version',
+              text: 'The code, its libraries and its screens, and then a check that the new version starts. Only after that does NaIA restart on it.',
+            },
+            {
+              actor: 'naia',
+              title: 'If a step fails, it goes back',
+              text: 'The copy is put back as it was, NaIA keeps answering, and the notice says what happened, with the detail folded. If going back fails too, or the Mac shuts down in the middle, the notice says so and offers “Try again”.',
+            },
+          ],
+        },
+        {
+          kind: 'facts',
+          facts: [
+            {
+              value: '8 s',
+              label: 'A good update',
+              text: 'From the click to NaIA back on the new version, in the trial run on your Mac before this was merged.',
+            },
+            {
+              value: '10 s',
+              label: 'A version whose screens do not build',
+              text: 'It failed, the copy went back to the version before, and the page was still served.',
+            },
+            {
+              value: '14 s',
+              label: 'A version that builds and cannot start',
+              text: 'It failed at the last step, the copy went back, and NaIA kept answering.',
+            },
+          ],
+        },
+        {
+          kind: 'note',
+          status: 'today',
+          text: 'Why by hand: NaIA runs code that agents wrote, with your logins. A newer version starts running only when you press the button, with what changed one click away, or when `make install` is run again on your Mac.',
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'There is no button to go back to an older version, and no release notes beyond the title of each change.',
+        },
+        { kind: 'heading', text: 'What is public' },
+        {
+          kind: 'text',
+          text: 'Your projects’ repositories are public, so a request you send is public like every issue, and anyone can comment on it. A session takes as your words only the issue’s body and the comments you wrote yourself; everything else is data. One known gap: a comment that imitates a session’s claim makes a launched session step aside; it wastes a launch and changes nothing else. You accepted public repositories on 9 December 2026, for as long as they are of little interest to others.',
+        },
+      ],
+      sources: [
+        'backend/src/naia/api/guard.py',
+        'backend/src/naia/api/main.py',
+        'backend/src/naia/launch.py',
+        'backend/src/naia/version.py',
+        'backend/src/naia/github.py',
+        'scripts/naia-service.sh',
+        'docs/launch/README.md',
+        '.agents/skills/take-a-request/SKILL.md',
+        'docs/plan.md',
+        'README.md',
+        'AGENTS.md',
+        'pull/4',
+      ],
+    },
+
+    {
+      id: 'projects',
+      title: 'Your projects',
+      lead: 'NaIA shows the projects on your list. Starting sessions on one takes about ten minutes of set-up, once.',
+      blocks: [
+        { kind: 'heading', text: 'Your list, right now' },
+        {
+          kind: 'text',
+          text: 'This part is not written by hand: it is read from NaIA as it runs.',
+        },
+        {
+          kind: 'projects',
+          canAsk: 'It has a routine: you can ask for changes and launch its tasks.',
+          boardOnly: 'On the board. It has no routine yet, so NaIA starts no sessions on it.',
+          none: 'There is no project on your list yet.',
+        },
+        {
+          kind: 'text',
+          text: 'The list is the file `~/.naia/projects.toml`, with one entry per repository.',
+        },
+        { kind: 'heading', text: 'What a project needs, by what you want from it' },
+        {
+          kind: 'cards',
+          cards: [
+            {
+              title: 'To be on the board',
+              text: 'One entry in the list, with its repository. A project whose labels have other names says which is which.',
+              status: null,
+            },
+            {
+              title: 'To take requests and launches',
+              text: 'A routine on claude.ai for that repository alone, with no connectors; its address and its key in your Keychain; the labels; and the `take-a-request` skill in the project.',
+              status: null,
+            },
+            {
+              title: 'To wait for your approval',
+              text: 'Three files that take and compare the pictures, and a `main` that requires the status `Design`, with no exception for administrators.',
+              status: null,
+            },
+          ],
+        },
+        {
+          kind: 'details',
+          summary: 'The ten minutes, step by step',
+          blocks: [
+            {
+              kind: 'steps',
+              steps: [
+                {
+                  actor: 'you',
+                  title: 'Create the routine',
+                  text: 'At claude.ai/code/routines: this repository and no other, every connector removed, a trigger of the kind API, and the instructions that `docs/launch/README.md` gives. Copy the address and the key: the key is shown once.',
+                },
+                {
+                  actor: 'you',
+                  title: 'Store both in the Keychain',
+                  text: 'Two entries under a name you choose. The key is typed where the Mac asks for it, never pasted into a chat, a file or a command.',
+                },
+                {
+                  actor: 'you',
+                  title: 'Name the entry in your list',
+                  text: 'Two lines under the project in `~/.naia/projects.toml`. The project then appears in “Ask for a change”, and its ready tasks get “Launch in Claude”.',
+                },
+                {
+                  actor: 'you',
+                  title: 'Prepare the repository',
+                  text: 'It needs the labels and the queue issue (`make github-setup`), a copy of the `take-a-request` skill, and two rules in its `AGENTS.md`.',
+                },
+              ],
+            },
+          ],
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'NaIA cannot create a routine: claude.ai offers no way to do it by program. This part is by hand, once per project.',
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'With your GitHub plan a private repository cannot protect its `main`, and without that protection there is no gate. That is why your projects are public.',
+        },
+        {
+          kind: 'note',
+          status: 'planned',
+          text: 'Phase 3 of the plan: a file in each project that tells NaIA its labels and its screens, a check-up that says what a project lacks, and projects without screens, where what you review is text. The goal is a new project working from NaIA in under 15 minutes.',
+        },
+      ],
+      sources: [
+        'backend/src/naia/projects.py',
+        'backend/src/naia/overview.py',
+        'projects.example.toml',
+        'docs/launch/README.md',
+        'docs/design-gate/README.md',
+        'spike/phase-0/results.md',
+        'docs/plan.md',
+      ],
+    },
+
+    {
+      id: 'roadmap',
+      title: 'What comes next',
+      lead: 'The other chapters tell what works today. This one is what is planned, and what cannot be done at all.',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'The plan has five phases. They were not built strictly in order: parts of phase 2 already exist, and parts of phase 1 do not.',
+        },
+        {
+          kind: 'table',
+          head: ['Phase', 'Built', 'Not built'],
+          rows: [
+            [
+              '0 · Trials with your accounts',
+              'Eight of twelve were run on 9 December 2026: what a session may do on GitHub, launching with its claim, the gate, the pictures, a message to a session, a session’s signals, the queue advancing by itself, a session fixing what a comment asks.',
+              'Trials 9 to 12: three about Codex, and choosing the model per launch. The trial of a message to a session after a long wait is half done.',
+            ],
+            [
+              '1 · The cockpit',
+              '“Needs you” with before and after, the board, “Launch in Claude”, the design gate on NaIA, English and Spanish.',
+              'The design gate on enver, launching in Codex, proposing agent and model from the level, and the automatic review by the other agent.',
+            ],
+            [
+              '2 · Sturdier',
+              'A sentence of yours becomes a task (“Ask for a change”), and the claim with a code that keeps two sessions off one task.',
+              'An approval that no agent could forge, a review that must pass, a sign when a session stops, sending a message to a session or stopping it from NaIA, and work handed to Codex while the Mac sleeps.',
+            ],
+            [
+              '3 · Several projects',
+              'Several projects on one board, each with its own names for the labels.',
+              'A set-up assistant, a check-up of what a project lacks, a routine for the robots’ updates, and projects without screens.',
+            ],
+            [
+              '4 · Always on',
+              'Nothing. NaIA runs only on your Mac.',
+              'The same NaIA on a machine that is always on, live state, and answering from your phone.',
+            ],
+          ],
+        },
+        { kind: 'heading', text: 'What cannot be done, whoever builds it' },
+        {
+          kind: 'text',
+          text: 'These are limits of Claude and Codex themselves, for sessions paid with a subscription. NaIA works around them through GitHub, and links to claude.ai for the rest.',
+        },
+        {
+          kind: 'list',
+          items: [
+            'List the cloud sessions, or read what one is doing or has written.',
+            'Stop a Claude session by program.',
+            'Be told by Claude or Codex when a session ends or needs an answer: neither sends a notice. A session’s own hook can leave a mark on GitHub; that was tried in trial 6 and is not built into NaIA.',
+            'Create a routine by program.',
+            'Keep a lasting permission to send messages to Claude sessions: that sign-in expires and has to be renewed.',
+            'Start a Codex cloud task without a machine that has its tool running.',
+          ],
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'The unofficial ways around these, such as the internal addresses of claude.ai or driving a browser, break the terms of use and change without warning. NaIA does not use them.',
+        },
+        { kind: 'heading', text: 'Not built, though you might expect it' },
+        {
+          kind: 'list',
+          items: [
+            'Attaching a picture to a request.',
+            'Choosing the model for one request.',
+            'Going back to an older NaIA from the screen.',
+          ],
+        },
+        {
+          kind: 'text',
+          text: 'If you want one of these, say so in “Ask for a change”.',
+        },
+      ],
+      sources: [
+        'docs/plan.md',
+        'spike/phase-0/results.md',
+        'backend/src/naia/projects.py',
+        'README.md',
+        'pull/4',
+        'pull/6',
+      ],
+    },
+  ],
+}

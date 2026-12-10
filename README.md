@@ -7,12 +7,20 @@ The template never changes them, so `copier update` cannot conflict there ("Temp
 
 <!-- project:start -->
 NaIA shows, for each of your projects, what the agents are doing and what is waiting for you.
-You decide what gets built and how it looks; Claude Code and Codex write the code in cloud
-sessions that keep working while your Mac sleeps. GitHub is the source of truth: NaIA reads
+You decide what gets built and how it looks; Claude Code writes the code in cloud sessions that
+keep working while your Mac sleeps (Codex is planned as a second agent, and takes no part yet). GitHub is the source of truth: NaIA reads
 issues, pull requests and checks, and keeps nothing that GitHub already knows.
 
 It runs only on your Mac. The research, the decisions and the roadmap are in
 [docs/plan.md](docs/plan.md) (in Spanish).
+
+### How it works
+
+NaIA explains itself: "How it works", next to "Needs you" and "Board", is a guide in nine short
+chapters, in English and Spanish. It follows a request from your words to the merged change,
+says what waits for you and why, which agent and model do the work, the habits the agents keep,
+where your logins are, and what is planned and not built. Each chapter ends with the files it
+was written from.
 
 ### Start it
 

@@ -1,6 +1,6 @@
 # NaIA — investigación y plan
 
-Fecha: 2026-12-09. Estado: plan aprobado el 2026-12-09. No se ha escrito código ni se ha ejecutado la fase 0.
+Fecha: 2026-12-09. Estado: plan aprobado el 2026-12-09. A 10 de diciembre de 2026 se han ejecutado las comprobaciones 1 a 8 de la fase 0 (`spike/phase-0/results.md`) y se han construido partes de las fases 1 y 2; la guía «Cómo funciona» de NaIA dice qué existe hoy y qué sigue planeado.
 
 ## Contexto
 
