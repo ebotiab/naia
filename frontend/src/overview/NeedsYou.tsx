@@ -33,7 +33,7 @@ export function NeedsYou() {
 
   return (
     <>
-      <h1 className="max-w-3xl pt-8 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+      <h1 className="max-w-3xl pt-8 text-4xl font-semibold tracking-tight text-balance text-kelp sm:text-5xl">
         {waiting.length > 0
           ? text.needsYouHeading(waiting.length)
           : unread
