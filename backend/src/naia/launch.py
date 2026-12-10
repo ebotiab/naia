@@ -83,6 +83,28 @@ async def launch_claude(
     )
     if task is None or task.state != "ready":
         raise ActionProblem(409, "This task is not waiting to be started.")
+    return await fire_claude(
+        project, issue, secrets=secrets, http=http, log=log, clock=clock, new_code=new_code
+    )
+
+
+async def fire_claude(
+    project: Project,
+    issue: int,
+    *,
+    secrets: SecretReader,
+    http: httpx.AsyncClient,
+    log: ActionLog,
+    clock: Callable[[], datetime],
+    new_code: Callable[[], str],
+) -> Launched:
+    """Fire the project's routine on an issue the caller knows is waiting to be started.
+
+    `launch_claude` looks at the board first. A request NaIA has just written as an issue
+    (ask.py) needs no look: NaIA made it approved a moment ago, and GitHub may not show it yet.
+    """
+    if project.claude is None:
+        raise ActionProblem(409, "This project is not set up to launch Claude sessions.")
     service = project.claude.keychain
     url = await secrets(service, URL_ENTRY)
     if not _is_anthropics(url):

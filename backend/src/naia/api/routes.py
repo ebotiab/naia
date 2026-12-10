@@ -7,13 +7,14 @@ from typing import Annotated
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from .. import __version__
 from ..actions import ActionLog, Launched
 from ..approve import ActionProblem, Approved, approve_design
+from ..ask import MOST, Asked, ask_claude
 from ..github import GitHubProblem, Runner, run_gh
-from ..launch import SecretReader, launch_claude, read_keychain
+from ..launch import SecretReader, fire_claude, launch_claude, read_keychain
 from ..observability import deployed_commit
 from ..overview import Overview, OverviewService
 from ..projects import Project, Repo
@@ -92,6 +93,12 @@ class Approval(BaseModel):
     pull: int = Field(gt=0)
     #: The commit the visor showed: the approval is for it and no other.
     head: str = Field(pattern=r"^[0-9a-f]{40}$")
+
+
+class Wish(BaseModel):
+    repo: Repo
+    #: What the owner wants, in his own words: it becomes the issue's body as it is.
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MOST)]
 
 
 class UpdateTo(BaseModel):
@@ -211,6 +218,45 @@ async def launch(
         )
     except ActionProblem as problem:
         raise HTTPException(problem.status, problem.message) from problem
+
+
+@router.post("/ask", tags=["actions"], dependencies=[Depends(require_owner)])
+async def ask(
+    body: Wish,
+    service: Annotated[OverviewService, Depends(get_overview_service)],
+    log: Annotated[ActionLog, Depends(get_action_log)],
+    run: Annotated[Runner, Depends(get_runner)],
+    read_secret: Annotated[SecretReader, Depends(get_secret_reader)],
+    client: Annotated[httpx.AsyncClient, Depends(get_fire_client)],
+) -> Asked:
+    """Make a task of the owner's own words and start a Claude cloud session on it.
+
+    The words become an issue of the project, approved and marked as a request. `launched` is
+    the session; when it did not start, `problem` says why and the task waits on the board.
+    409 when the project has no routine or the same words were sent a moment ago; 502 when
+    GitHub did not take the issue. `detail` is one plain sentence.
+    """
+    project = _project(service, body.repo)
+
+    async def fire(issue: int) -> Launched:
+        return await fire_claude(
+            project,
+            issue,
+            secrets=read_secret,
+            http=client,
+            log=log,
+            clock=service.clock,
+            new_code=lambda: secrets.token_hex(4),
+        )
+
+    try:
+        return await ask_claude(
+            project, body.text, run=run, fire=fire, log=log, clock=service.clock
+        )
+    except ActionProblem as problem:
+        raise HTTPException(problem.status, problem.message) from problem
+    finally:
+        service.forget(body.repo)
 
 
 @router.get("/shots", tags=["shots"], dependencies=[Depends(only_the_visor)])

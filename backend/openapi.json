@@ -370,6 +370,76 @@
         }
       }
     },
+    "/api/ask": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Ask",
+        "description": "Make a task of the owner's own words and start a Claude cloud session on it.\n\nThe words become an issue of the project, approved and marked as a request. `launched` is\nthe session; when it did not start, `problem` says why and the task waits on the board.\n409 when the project has no routine or the same words were sent a moment ago; 502 when\nGitHub did not take the issue. `detail` is one plain sentence.",
+        "operationId": "ask_api_ask_post",
+        "parameters": [
+          {
+            "name": "x-naia-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Naia-Token"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Asked"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/shots": {
       "get": {
         "tags": [
@@ -607,6 +677,42 @@
         ],
         "title": "Approved"
       },
+      "Asked": {
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/Link"
+          },
+          "launched": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Launched"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issue",
+          "launched",
+          "problem"
+        ],
+        "title": "Asked",
+        "description": "What came of a request."
+      },
       "Change": {
         "properties": {
           "sha": {
@@ -842,6 +948,11 @@
           "truncated": {
             "type": "boolean",
             "title": "Truncated"
+          },
+          "can_ask": {
+            "type": "boolean",
+            "title": "Can Ask",
+            "default": false
           },
           "tasks": {
             "items": {
@@ -1245,6 +1356,27 @@
           "installed"
         ],
         "title": "Version"
+      },
+      "Wish": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$",
+            "title": "Repo"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "text"
+        ],
+        "title": "Wish"
       }
     }
   }

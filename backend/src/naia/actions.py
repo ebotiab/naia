@@ -1,4 +1,4 @@
-"""What NaIA did for the owner: one row per approval, launch and update of itself, in a local SQLite file.
+"""What NaIA did for the owner: one row per approval, launch, request and update of itself, in a local SQLite file.
 
 GitHub remembers the rest; this is the only thing NaIA must remember itself. A row is written
 before the act (`started`) and finished after it, so an act that was cut short is visible: it
@@ -15,7 +15,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-Kind = Literal["approve", "launch", "update"]
+Kind = Literal["approve", "launch", "update", "ask"]
 Outcome = Literal["started", "done", "failed", "unknown"]
 
 _TABLE = """
@@ -37,10 +37,11 @@ class Action(BaseModel):
     id: int
     kind: Kind
     repo: str
-    #: The pull request of an approval, the issue of a launch; 0 for an update of NaIA itself.
+    #: The pull request of an approval, the issue of a launch; 0 for an update of NaIA itself and
+    #: for a request, whose issue does not exist yet when it is written down.
     number: int
-    #: The commit that was approved, the launch code sent to the session, or the commit an
-    #: update brings.
+    #: The commit that was approved, the launch code sent to the session, the commit an update
+    #: brings, or a digest of a request's words (to tell the same request sent twice).
     code: str
     outcome: Outcome
     #: What came back, in words that are safe to keep: never a token.

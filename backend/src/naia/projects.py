@@ -32,6 +32,9 @@ class Labels(BaseModel):
     in_progress: list[str] = []
     #: The pinned issue that orders the queue: not a task.
     queue: str = "queue"
+    #: What NaIA puts on an issue it made from the owner's own words (ask.py), next to `approved`.
+    #: It tells the session to turn those words into a proper task before writing code.
+    request: str = "request"
 
 
 class ClaudeRoutine(BaseModel):
