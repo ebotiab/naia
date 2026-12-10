@@ -7,17 +7,19 @@ from typing import Annotated
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from .. import __version__
 from ..actions import ActionLog, Launched
 from ..approve import ActionProblem, Approved, approve_design
+from ..ask import MOST, Asked, ask_claude
 from ..github import GitHubProblem, Runner, run_gh
-from ..launch import SecretReader, launch_claude, read_keychain
+from ..launch import SecretReader, fire_claude, launch_claude, read_keychain
 from ..observability import deployed_commit
 from ..overview import Overview, OverviewService
 from ..projects import Project, Repo
 from ..shots import ShotSet, ShotsProblem, ShotStore, Side
+from ..version import Version, VersionService
 from .guard import only_the_visor, require_owner
 
 router = APIRouter()
@@ -50,6 +52,12 @@ def get_shot_store(request: Request) -> ShotStore:
     """The screenshots NaIA holds on this Mac (shots.py)."""
     store: ShotStore = request.app.state.shots
     return store
+
+
+def get_version_service(request: Request) -> VersionService:
+    """Which NaIA runs here and what is newer (version.py); tests put their own in its place."""
+    service: VersionService = request.app.state.version
+    return service
 
 
 def get_runner() -> Runner:
@@ -87,6 +95,27 @@ class Approval(BaseModel):
     head: str = Field(pattern=r"^[0-9a-f]{40}$")
 
 
+class Wish(BaseModel):
+    repo: Repo
+    #: What the owner wants, in his own words: it becomes the issue's body as it is.
+    #: Text and nothing else: no control characters but the ones a person types (line breaks,
+    #: tabs). A NUL cannot even be handed to `gh`.
+    text: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=1,
+            max_length=MOST,
+            pattern=r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$",
+        ),
+    ]
+
+
+class UpdateTo(BaseModel):
+    #: The commit the visor showed as newer: NaIA becomes that one and no other.
+    to: str = Field(pattern=r"^[0-9a-f]{40}$")
+
+
 #: A commit, written in full: a set of screenshots belongs to one and to no other.
 Head = Annotated[str, Query(pattern=r"^[0-9a-f]{40}$")]
 
@@ -101,6 +130,33 @@ async def healthz() -> Health:
 async def session(request: Request) -> Session:
     """The token of this start of the API, for the visor and for no other page (guard.py)."""
     return Session(token=request.app.state.owner_token)
+
+
+@router.get("/version", tags=["system"])
+async def version(service: Annotated[VersionService, Depends(get_version_service)]) -> Version:
+    """Which commit this NaIA runs and what `main` has since.
+
+    `installed` is false for a working copy (`make dev`), which never updates itself. `update` is
+    the update that is running, or the last one when it did not finish.
+    """
+    return await service.version()
+
+
+@router.post("/update", tags=["actions"], dependencies=[Depends(require_owner)], status_code=202)
+async def update(
+    body: UpdateTo, service: Annotated[VersionService, Depends(get_version_service)]
+) -> Version:
+    """Bring a newer version of NaIA, at the commit the owner was shown, and start it.
+
+    It answers at once: the update takes about a minute and NaIA then starts again by itself, so
+    the visor asks `/api/version` until the commit changes. 409 with one plain sentence in
+    `detail` when this is a working copy, an update is already running, or `main` no longer has
+    that commit ahead.
+    """
+    try:
+        return await service.update(body.to)
+    except ActionProblem as problem:
+        raise HTTPException(problem.status, problem.message) from problem
 
 
 @router.get("/overview", tags=["overview"])
@@ -172,6 +228,45 @@ async def launch(
         )
     except ActionProblem as problem:
         raise HTTPException(problem.status, problem.message) from problem
+
+
+@router.post("/ask", tags=["actions"], dependencies=[Depends(require_owner)])
+async def ask(
+    body: Wish,
+    service: Annotated[OverviewService, Depends(get_overview_service)],
+    log: Annotated[ActionLog, Depends(get_action_log)],
+    run: Annotated[Runner, Depends(get_runner)],
+    read_secret: Annotated[SecretReader, Depends(get_secret_reader)],
+    client: Annotated[httpx.AsyncClient, Depends(get_fire_client)],
+) -> Asked:
+    """Make a task of the owner's own words and start a Claude cloud session on it.
+
+    The words become an issue of the project, approved and marked as a request. `launched` is
+    the session; when it did not start, `problem` says why and the task waits on the board.
+    409 when the project has no routine or the same words were sent a moment ago; 502 when
+    GitHub did not take the issue. `detail` is one plain sentence.
+    """
+    project = _project(service, body.repo)
+
+    async def fire(issue: int) -> Launched:
+        return await fire_claude(
+            project,
+            issue,
+            secrets=read_secret,
+            http=client,
+            log=log,
+            clock=service.clock,
+            new_code=lambda: secrets.token_hex(4),
+        )
+
+    try:
+        return await ask_claude(
+            project, body.text, run=run, fire=fire, log=log, clock=service.clock
+        )
+    except ActionProblem as problem:
+        raise HTTPException(problem.status, problem.message) from problem
+    finally:
+        service.forget(body.repo)
 
 
 @router.get("/shots", tags=["shots"], dependencies=[Depends(only_the_visor)])

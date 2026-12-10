@@ -26,18 +26,33 @@ GitHub knows is stored. What is the owner's alone lives outside the repository, 
 `projects.toml` (his projects), `naia.db` (what NaIA did for him), `shots/` (screenshots it
 brought). Tests never touch those (`backend/tests/conftest.py`).
 
+**Two ways it runs.** A working copy runs with `make dev` (ports 8000 and 5173), and is what you
+work on. The copy the owner uses is another one: `make install` puts a checkout of `main` in
+`~/.naia/app`, builds it, and has launchd keep it running at http://localhost:6242, with the API
+serving the built visor. That copy is his, with his logins: never test against it, never edit it,
+never use its port.
+
 **Where the code is** (the template's list below still says "messages": that example is gone).
 
 - `backend/src/naia/`: `projects.py` (the owner's list), `github.py` (reading through `gh`),
   `board.py` (a task's state, from issues, pull requests and checks: pure functions),
   `overview.py` (what the visor shows, kept 30 s), `actions.py` (the record of approvals and
-  launches), `approve.py`, `launch.py`, `shots.py` (a change's screenshots), `api/guard.py` (who
-  may change things), `api/routes.py`.
+  launches), `approve.py`, `launch.py`, `ask.py` (the owner's own words made a task, and a
+  session started on it), `shots.py` (a change's screenshots), `version.py` (which
+  commit the installed copy runs, what `main` has since, and the update), `api/guard.py` (who
+  may change things), `api/visor.py` (the built visor, served by the installed copy),
+  `api/routes.py`.
 - `frontend/src/`: `overview/` (the inbox "Needs you" and the board), `shots/` (thumbnails on a
-  card and the before-and-after viewer), `text/` (`en.ts` and `es.ts`, same keys; the visor speaks
-  both), `lib/` (plain logic with its tests).
+  card and the before-and-after viewer), `ask/` (the box where the owner asks for a change),
+  `version/` (the notice that a newer NaIA is ready),
+  `text/` (`en.ts` and `es.ts`, same keys; the visor speaks both), `lib/` (plain logic with its
+  tests).
+- `scripts/naia-service.sh`: `make install` and `make uninstall`.
 - `docs/design-gate/`: what a project needs so that the owner approves its visible changes, and
   the agreement on the screenshots artifact. Change `shots.py` and that README together.
+- `docs/launch/`: what a project needs so that NaIA can start sessions on it, with the routine's
+  saved prompt. Change `launch.py`, `ask.py` and that README together.
+- `.agents/skills/take-a-request/`: how a session turns the owner's words into tasks.
 
 **Rules of this project.**
 
@@ -52,6 +67,22 @@ brought). Tests never touch those (`backend/tests/conftest.py`).
 - What the owner reads is one short, plain sentence, in both languages. The technical detail goes
   under "Details".
 - The look is the owner's to approve: a change to it is shown to him, not decided for him.
+- An issue labelled `request` holds the owner's own words, sent from NaIA ("Ask for a change").
+  The session that takes it starts with the `take-a-request` skill, before any code. The label
+  `approved` on it is his: he asked for it himself. That skill is the one place where a session
+  writes the "Done when" of what it then implements, and labels `approved` the parts it splits
+  his request into, and only parts that do nothing his words did not ask for.
+- An issue with a `naia:claim` comment is taken, whatever its labels say: never take it from the
+  queue, and never start a second session on it.
+- NaIA never updates itself. A newer `main` starts running only when the owner presses "Update
+  NaIA" (`POST /api/update`, at the commit he was shown) or runs `make install`. Nothing else may
+  change `~/.naia/app`: no timer, no hook, no merge.
+- NaIA has its own design gate (`docs/design-gate/`): `main` requires the status `Design`, so a
+  pull request that changes a screen, or a control path, waits for the owner's approval in NaIA
+  and is not merged on green. A complete pull request with green checks ends the task there. A
+  new screen or state gets its picture in `frontend/e2e/screens.spec.ts`, where the clock is held
+  still. `.github/workflows/shots.yml`, `design-gate.yml` and `frontend/e2e/shots.ts` are copies
+  of the files in `docs/design-gate/`: change both together.
 
 **Lessons that cost time.**
 

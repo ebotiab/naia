@@ -75,6 +75,10 @@ class GitHubProblem(Exception):
     """GitHub could not be read. Its message is one plain sentence for the owner."""
 
 
+class GitHubTimeout(GitHubProblem):
+    """GitHub did not answer in time. Whatever was asked of it may have been done all the same."""
+
+
 #: Runs `gh` with these arguments and returns what it printed.
 Runner = Callable[[list[str]], Awaitable[str]]
 #: Runs `gh` with these arguments and keeps what it printed in a file.
@@ -152,7 +156,7 @@ async def _gh(args: list[str], stdout: int | IO[bytes], seconds: float) -> bytes
     except TimeoutError as error:
         process.kill()
         await process.wait()
-        raise GitHubProblem(f"GitHub did not answer in {seconds:g} seconds.") from error
+        raise GitHubTimeout(f"GitHub did not answer in {seconds:g} seconds.") from error
     if process.returncode != 0:
         raise GitHubProblem(_explain(complaint.decode(errors="replace")))
     return output or b""

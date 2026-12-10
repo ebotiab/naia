@@ -19,6 +19,39 @@ export const en = {
   readWhen: (when: string) => `Read from GitHub ${when}`,
   justNow: 'just now',
 
+  // The notice that a newer NaIA is ready (the copy that stays running on this Mac).
+  updateReady: 'A new version of NaIA is ready.',
+  updateWhat: 'What changed',
+  update: 'Update NaIA',
+  updating: 'Updating NaIA. It comes back by itself in about a minute.',
+  updateFailed: 'The update did not finish.',
+  updateRetry: 'Try again',
+  updateEnded: {
+    cut_short: 'NaIA stopped in the middle.',
+    went_back: 'NaIA went back to the version it had.',
+    stuck:
+      'NaIA could not go back to the version it had. If trying again fails, ask an agent to run make install.',
+  },
+
+  // Asking for a change in his own words.
+  ask: 'Ask for a change',
+  askHeading: 'What do you want built or changed?',
+  askProject: 'Project',
+  askWords: 'In your own words',
+  askPlaceholder:
+    'For example: show the week on the first screen, so I see what is planned without opening the board.',
+  askNote:
+    'Claude turns it into tasks and does them. What changes on screen waits for your approval.',
+  askSend: 'Send to Claude',
+  askSending: 'Sending…',
+  askSent: (issue: number) => `Sent. It is task #${issue} on the board.`,
+  askNotStarted: (issue: number) =>
+    `It is on the board as task #${issue}, but NaIA could not confirm that a session started.`,
+  askLaunchLater: 'Its card on the board says what can be done.',
+  askAnother: 'Ask for something else',
+  askNoProject:
+    'None of your projects can start Claude sessions yet. The README says how to give a project its routine.',
+
   // Needs you.
   needsYouHeading: (count: number) =>
     count === 1 ? '1 thing needs you.' : `${count} things need you.`,

@@ -15,7 +15,9 @@ from ..observability import configure_logfire, instrument_api
 from ..overview import OverviewService
 from ..settings import get_settings
 from ..shots import ShotStore
+from ..version import VersionService
 from . import routes
+from .visor import BUILT, Visor
 
 
 @asynccontextmanager
@@ -50,16 +52,24 @@ def create_app() -> FastAPI:
         version=__version__,
         description="A cockpit to direct AI coding agents across your projects.",
         lifespan=lifespan,
+        # No pages of the API's own: FastAPI's load their scripts from a CDN, on an address where
+        # a script can read the owner's token (api/guard.py). The contract is backend/openapi.json.
+        docs_url=None,
+        redoc_url=None,
     )
     instrument_api(app)
     app.state.actions = ActionLog(settings.data_file)
     app.state.overview = OverviewService(settings.projects_file, log=app.state.actions)
     app.state.shots = ShotStore(settings.shots_folder)
+    app.state.version = VersionService(settings.install_folder, log=app.state.actions)
     # New at every start: what the visor must show to change anything (api/guard.py).
     app.state.owner_token = secrets.token_urlsafe(32)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
     app.add_middleware(BaseHTTPMiddleware, dispatch=no_store_by_default)
     app.include_router(routes.router, prefix="/api")
+    if settings.install_folder is not None:
+        # After the API's routes: the visor answers only what is not one of them.
+        app.mount("/", Visor(settings.install_folder.expanduser() / BUILT), name="visor")
     return app
 
 

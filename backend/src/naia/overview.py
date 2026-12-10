@@ -30,6 +30,8 @@ class ProjectView(BaseModel):
     problem: str | None
     #: The repository has more open issues or pull requests than NaIA reads: tasks are the latest.
     truncated: bool
+    #: The project has a routine: the owner can ask for a change in his own words (ask.py).
+    can_ask: bool = False
     tasks: list[Task]
 
 
@@ -112,6 +114,7 @@ class OverviewService:
                     url=url,
                     problem=str(error),
                     truncated=False,
+                    can_ask=project.claude is not None,
                     tasks=[],
                 )
             except Exception:
@@ -124,6 +127,7 @@ class OverviewService:
                     url=url,
                     problem="NaIA hit an unexpected error reading this project. Its log has the detail.",
                     truncated=False,
+                    can_ask=project.claude is not None,
                     tasks=[],
                 )
             self._kept[project.repo] = (now, snapshot)
@@ -133,6 +137,7 @@ class OverviewService:
             url=url,
             problem=None,
             truncated=snapshot.truncated,
+            can_ask=project.claude is not None,
             tasks=in_order(
                 [
                     self._with_record(project, task, now)

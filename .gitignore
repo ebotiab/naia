@@ -31,3 +31,6 @@ spike/phase-0/results/
 
 # The plan executor's scratch folder (ledger and briefs)
 .superpowers/
+
+# Screenshots taken by the browser tests (SHOTS=1): drawn and compared in CI, never committed.
+frontend/shots*/

@@ -14,6 +14,39 @@ export const es: Text = {
   readWhen: (when: string) => `Leído de GitHub ${when}`,
   justNow: 'ahora mismo',
 
+  // The notice that a newer NaIA is ready (the copy that stays running on this Mac).
+  updateReady: 'Hay una versión nueva de NaIA.',
+  updateWhat: 'Qué cambia',
+  update: 'Actualizar NaIA',
+  updating: 'Actualizando NaIA. Vuelve solo en un minuto.',
+  updateFailed: 'La actualización no terminó.',
+  updateRetry: 'Volver a intentar',
+  updateEnded: {
+    cut_short: 'NaIA se paró a la mitad.',
+    went_back: 'NaIA volvió a la versión que tenía.',
+    stuck:
+      'NaIA no pudo volver a la versión que tenía. Si al reintentar falla, pide a un agente que ejecute make install.',
+  },
+
+  // Asking for a change in his own words.
+  ask: 'Pedir un cambio',
+  askHeading: '¿Qué quieres que se haga o se cambie?',
+  askProject: 'Proyecto',
+  askWords: 'Con tus palabras',
+  askPlaceholder:
+    'Por ejemplo: enseña la semana en la primera pantalla, para ver lo planeado sin abrir el tablero.',
+  askNote:
+    'Claude lo convierte en tareas y las hace. Lo que cambie en pantalla espera tu aprobación.',
+  askSend: 'Enviar a Claude',
+  askSending: 'Enviando…',
+  askSent: (issue: number) => `Enviado. Es la tarea #${issue} del tablero.`,
+  askNotStarted: (issue: number) =>
+    `Está en el tablero como tarea #${issue}, pero NaIA no pudo confirmar que arrancara una sesión.`,
+  askLaunchLater: 'Su tarjeta en el tablero dice qué se puede hacer.',
+  askAnother: 'Pedir otra cosa',
+  askNoProject:
+    'Ninguno de tus proyectos puede arrancar sesiones de Claude todavía. El README explica cómo darle su rutina a un proyecto.',
+
   needsYouHeading: (count: number) =>
     count === 1 ? '1 cosa te necesita.' : `${count} cosas te necesitan.`,
   nothingNeedsYou: 'Ahora mismo nada te necesita.',

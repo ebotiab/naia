@@ -42,6 +42,7 @@ export function project(
     url: `https://github.com/${repo}`,
     problem: null,
     truncated: false,
+    can_ask: false,
     tasks,
     ...fields,
   }

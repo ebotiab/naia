@@ -25,15 +25,39 @@ NaIA shows the repositories listed in `~/.naia/projects.toml`
 ([projects.example.toml](projects.example.toml) has the format). It reads GitHub through the
 `gh` CLI with your own login (`gh auth login`), and keeps no token.
 
+### Keep it running
+
+```sh
+make install   # once: NaIA stays at http://localhost:6242, from login on
+```
+
+That address is the one to keep. It is a copy of `main` of its own (`~/.naia/app`), apart from
+any folder you or an agent work in. When `main` has something newer, NaIA says so above every
+screen, with what changed; it becomes that version when you press "Update NaIA", and never by
+itself. `make uninstall` stops it. `make dev` is for working on NaIA, and runs beside it.
+
+### Ask for a change
+
+"Ask for a change", on every screen, opens a box: pick the project and say what you want in your
+own words. NaIA writes it as a task of that project and starts a Claude cloud session on it. The
+session turns your words into one task or several, does them one at a time, and stops to ask you
+only when what you want is in doubt or is expensive to get wrong; that shows under "Needs you",
+with a link to the session, where you answer.
+What changes on screen still waits for your approval.
+
+It works for the projects that have a routine: [docs/launch/](docs/launch/README.md) has the
+ten minutes of set-up, the same that "Launch in Claude" needs.
+
 ### Approve and launch
 
 - **Approve.** A visible change that waits for you has an "Approve and merge" button. NaIA
   approves the exact commit the card shows and asks GitHub to merge it. The repository must
   require a commit status named `Design` on `main` (the project's `gate`).
 - **Launch.** A task that is approved and that nobody took has a "Launch in Claude" button when
-  its project has a routine. Create the routine at claude.ai/code/routines with an API trigger,
-  then store its two values in your Keychain under a name of your choice and give that name to the
-  project (`[project.claude] keychain = "<name>"`):
+  its project has a routine. Create the routine at claude.ai/code/routines with an API trigger
+  ([docs/launch/](docs/launch/README.md) has its instructions), then store its two values in your
+  Keychain under a name of your choice and give that name to the project
+  (`[project.claude] keychain = "<name>"`):
 
   ```sh
   security add-generic-password -s <name> -a routine-fire-url -w '<the routine's address>'

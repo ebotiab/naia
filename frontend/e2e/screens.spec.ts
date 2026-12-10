@@ -1,0 +1,148 @@
+import type { components } from '../src/api/schema.d.ts'
+import { en } from '../src/text/en.ts'
+import { expect, mockApi, test } from './api.ts'
+import { overview, project, task } from './overview.ts'
+import { png, serveShots, type ShotSet } from './png.ts'
+import { shot } from './shots.ts'
+
+// A picture of every screen of the visor, for the design gate (docs/design-gate/README.md): the
+// Screenshots job takes them on main and on a pull request, and the owner sees what differs.
+// Each test brings a screen to a settled state with the data that shows most of it, and takes
+// its picture; what the screen does is tested in its own spec.
+
+const HEAD = 'a'.repeat(40)
+const PULL = 'https://github.com/ebotiab/naia-sandbox/pull/14'
+const waiting = task({
+  state: 'needs_you',
+  reason: 'design',
+  engine: 'claude',
+  pull: { number: 14, url: PULL },
+  head: HEAD,
+  checks: [
+    { name: 'Frontend', state: 'success' },
+    { name: 'Design', state: 'pending' },
+  ],
+})
+const changes: ShotSet = {
+  state: 'ready',
+  screens: [
+    { id: 0, name: 'home', view: 'desktop', status: 'changed' },
+    { id: 1, name: 'settings', view: 'mobile', status: 'added' },
+  ],
+  same: 3,
+}
+const pictures = {
+  '0-before': png(200, 120),
+  '0-after': png(200, 120, [[40, 30, 20, 10]]),
+  '1-after': png(100, 200),
+}
+const projects = [
+  project('naia-sandbox', [
+    waiting,
+    task({ id: 's1', state: 'ready', title: 'Add an endpoint' }),
+    task({ id: 's2', state: 'in_progress', title: 'Count the stops', engine: 'claude' }),
+  ]),
+  project(
+    'enver',
+    [
+      task({
+        id: 'e1',
+        repo: 'ebotiab/enver',
+        state: 'checking',
+        title: 'Faster meals screen',
+        engine: 'codex',
+      }),
+      task({ id: 'e2', repo: 'ebotiab/enver', state: 'idea', title: 'Share a workout' }),
+      task({ id: 'e3', repo: 'ebotiab/enver', state: 'done', title: 'Weekly summary' }),
+    ],
+    { can_ask: true },
+  ),
+]
+
+test('needs you, with a visible change that waits', { tag: '@shot' }, async ({ page }) => {
+  await mockApi(page, {
+    'GET /api/overview': { json: overview(projects) },
+    'GET /api/shots': { json: changes },
+  })
+  await serveShots(page, pictures)
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText(en.shotsChanged(2))
+  await expect(
+    card.getByRole('button', { name: en.seeScreen('home', 'desktop') }).locator('img'),
+  ).toHaveJSProperty('naturalWidth', 200)
+  await shot(page, 'needs-you')
+})
+
+test('needs you, with nothing waiting', { tag: '@shot' }, async ({ page }) => {
+  const moving = [task({ id: 'a', state: 'checking' }), task({ id: 'b', state: 'in_progress' })]
+  await mockApi(page, {
+    'GET /api/overview': { json: overview([project('naia-sandbox', moving)]) },
+  })
+  await page.goto('/')
+  await expect(page.getByText(en.movingAlone(2))).toBeVisible()
+  await shot(page, 'nothing-needs-you')
+})
+
+test('the board', { tag: '@shot' }, async ({ page }) => {
+  await mockApi(page, { 'GET /api/overview': { json: overview(projects) } })
+  await page.goto('/board')
+  await expect(page.getByRole('region', { name: en.states.idea })).toContainText('Share a workout')
+  await shot(page, 'board')
+})
+
+test('the box to ask for a change', { tag: '@shot' }, async ({ page }) => {
+  await mockApi(page, { 'GET /api/overview': { json: overview(projects) } })
+  await page.goto('/')
+  await page.getByRole('button', { name: en.ask }).click()
+  const dialog = page.getByRole('dialog', { name: en.askHeading })
+  await dialog
+    .getByRole('textbox', { name: en.askWords })
+    .fill('Show the week on the first screen.')
+  await shot(page, 'ask')
+})
+
+test('the viewer of a change, before and after', { tag: '@shot' }, async ({ page }) => {
+  await mockApi(page, {
+    'GET /api/overview': { json: overview([project('naia-sandbox', [waiting])]) },
+    'GET /api/shots': { json: changes },
+  })
+  await serveShots(page, pictures)
+  await page.goto('/')
+  await page
+    .getByRole('article')
+    .getByRole('button', { name: en.seeScreen('home', 'desktop') })
+    .click()
+  const viewer = page.getByRole('dialog')
+  await expect(viewer.getByRole('img', { name: en.afterOf('home', 'desktop') })).toHaveJSProperty(
+    'naturalWidth',
+    200,
+  )
+  await shot(page, 'viewer')
+})
+
+test('the notice of a new version', { tag: '@shot' }, async ({ page }) => {
+  const version: components['schemas']['Version'] = {
+    installed: true,
+    commit: 'b'.repeat(40),
+    start: 'first',
+    newer: [{ sha: 'c'.repeat(40), title: '✨ Show the week', at: '2026-12-09T14:00:00Z' }],
+    update: null,
+  }
+  await mockApi(page, {
+    'GET /api/overview': { json: overview([]) },
+    'GET /api/version': { json: version },
+  })
+  await page.goto('/')
+  const notice = page.getByRole('region', { name: en.updateReady })
+  await notice.getByText(en.updateWhat).click()
+  await expect(notice.getByText('✨ Show the week')).toBeVisible()
+  await shot(page, 'update-ready')
+})
+
+test('an address that is no screen', { tag: '@shot' }, async ({ page }) => {
+  await mockApi(page, { 'GET /api/overview': { json: overview([]) } })
+  await page.goto('/nowhere')
+  await expect(page.getByRole('heading', { name: en.notFound })).toBeVisible()
+  await shot(page, 'not-found')
+})
