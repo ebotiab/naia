@@ -119,6 +119,28 @@ Optional local settings: `backend/.env.example` and `frontend/.env.example`.
 | `make github-setup` | Creates the labels and the queue issue that agents work from (once; needs `gh`). |
 | `make help` | Lists every target. |
 
+## Python in VS Code
+
+After `make setup`, open the repository root as a trusted workspace in VS Code. Install the
+recommended extensions and select the Python interpreter in `backend/.venv`. The Astral ty
+extension finds the locked executable there and provides Go to Definition, completions and
+diagnostics. Ruff formats Python and sorts imports on save.
+
+To reproduce the editor's diagnostics in a terminal:
+
+```bash
+cd backend
+uv run --locked ty --version
+uv run --locked ty check
+```
+
+This project requires Pyright in `make check` and the Backend CI check. From `backend/`, run
+`uv run --locked pyright` to reproduce it. The separate `ty (informational)` CI job annotates the
+pull request with the editor's findings.
+
+When updating from Pylance, run `uv sync` in `backend/`, commit the updated `backend/uv.lock`
+and reload the VS Code window. Copier keeps the project's saved `type_checker` answer.
+
 ## Deploy
 
 There is none: NaIA runs only on your Mac. `make dev` starts it, and the API answers only to
