@@ -18,6 +18,7 @@ from ..observability import deployed_commit
 from ..overview import Overview, OverviewService
 from ..projects import Project, Repo
 from ..shots import ShotSet, ShotsProblem, ShotStore, Side
+from ..version import Version, VersionService
 from .guard import only_the_visor, require_owner
 
 router = APIRouter()
@@ -50,6 +51,12 @@ def get_shot_store(request: Request) -> ShotStore:
     """The screenshots NaIA holds on this Mac (shots.py)."""
     store: ShotStore = request.app.state.shots
     return store
+
+
+def get_version_service(request: Request) -> VersionService:
+    """Which NaIA runs here and what is newer (version.py); tests put their own in its place."""
+    service: VersionService = request.app.state.version
+    return service
 
 
 def get_runner() -> Runner:
@@ -87,6 +94,11 @@ class Approval(BaseModel):
     head: str = Field(pattern=r"^[0-9a-f]{40}$")
 
 
+class UpdateTo(BaseModel):
+    #: The commit the visor showed as newer: NaIA becomes that one and no other.
+    to: str = Field(pattern=r"^[0-9a-f]{40}$")
+
+
 #: A commit, written in full: a set of screenshots belongs to one and to no other.
 Head = Annotated[str, Query(pattern=r"^[0-9a-f]{40}$")]
 
@@ -101,6 +113,33 @@ async def healthz() -> Health:
 async def session(request: Request) -> Session:
     """The token of this start of the API, for the visor and for no other page (guard.py)."""
     return Session(token=request.app.state.owner_token)
+
+
+@router.get("/version", tags=["system"])
+async def version(service: Annotated[VersionService, Depends(get_version_service)]) -> Version:
+    """Which commit this NaIA runs and what `main` has since.
+
+    `installed` is false for a working copy (`make dev`), which never updates itself. `update` is
+    the update that is running, or the last one when it did not finish.
+    """
+    return await service.version()
+
+
+@router.post("/update", tags=["actions"], dependencies=[Depends(require_owner)], status_code=202)
+async def update(
+    body: UpdateTo, service: Annotated[VersionService, Depends(get_version_service)]
+) -> Version:
+    """Bring a newer version of NaIA, at the commit the owner was shown, and start it.
+
+    It answers at once: the update takes about a minute and NaIA then starts again by itself, so
+    the visor asks `/api/version` until the commit changes. 409 with one plain sentence in
+    `detail` when this is a working copy, an update is already running, or `main` no longer has
+    that commit ahead.
+    """
+    try:
+        return await service.update(body.to)
+    except ActionProblem as problem:
+        raise HTTPException(problem.status, problem.message) from problem
 
 
 @router.get("/overview", tags=["overview"])

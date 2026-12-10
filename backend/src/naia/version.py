@@ -1,0 +1,306 @@
+"""Which NaIA runs on this Mac, what `main` has since, and bringing it on the owner's click.
+
+Only the copy that `make install` keeps running has a version to speak of (`install_folder` in
+settings.py): a git checkout of `main`, apart from every working copy. NaIA looks at its `origin`
+now and then and tells the visor which commits are newer. It never brings them by itself: NaIA
+runs code that agents wrote, with the owner's logins, so a newer version starts only when he
+presses Update, at the commit he was shown.
+
+An update is written in the record before it starts and after it ends (actions.py), like an
+approval. It changes the checkout, installs that commit's packages and builds its visor, and only
+then asks to be started again. A step that fails puts the copy back as it was.
+"""
+
+import asyncio
+import os
+import signal
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel
+
+from .actions import ActionLog
+from .approve import ActionProblem
+
+#: A command, and the folder it runs in. It returns what the command printed.
+Run = Callable[[list[str], Path], Awaitable[str]]
+
+#: Seconds one step of an update gets: installing packages on a slow connection takes minutes.
+STEP_TIMEOUT = 600.0
+#: How often NaIA asks its origin whether `main` moved.
+CHECK_EVERY = timedelta(minutes=10)
+#: The most commits the visor is told about; the newest come first.
+MOST = 20
+#: What an update is written under in the record: it belongs to no project.
+RECORD = ("update", "naia", 0)
+#: How much of a failed step's output is kept for "Details".
+KEPT_OUTPUT = 2000
+
+_SEPARATOR = "\x1f"
+
+
+class CommandProblem(Exception):
+    """A command of an update did not work. `output` is what it printed."""
+
+    def __init__(self, command: str, output: str) -> None:
+        super().__init__(f"{command} failed")
+        self.command = command
+        self.output = output
+
+
+class Change(BaseModel):
+    """One commit of `main` that the running copy does not have."""
+
+    sha: str
+    #: The commit's first line. An agent wrote it: text to show, nothing else.
+    title: str
+    at: datetime
+
+
+class Update(BaseModel):
+    """The update that is running, or the last one if it did not finish."""
+
+    state: Literal["running", "failed"]
+    #: The commit it was bringing.
+    to: str
+    #: One plain sentence for the owner; empty while it runs.
+    detail: str
+    #: What the failed step printed, for "Details".
+    output: str
+    at: datetime
+
+
+class Version(BaseModel):
+    #: False for a working copy (`make dev`): nothing else is filled, and it never updates.
+    installed: bool
+    #: The commit this start of NaIA runs.
+    commit: str | None = None
+    #: What `main` has since, newest first.
+    newer: list[Change] = []
+    update: Update | None = None
+
+
+async def run_command(args: list[str], cwd: Path) -> str:
+    """Run a command of an update in `cwd`; a CommandProblem carries what it printed."""
+    try:
+        process = await asyncio.create_subprocess_exec(
+            *args,
+            cwd=cwd,
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
+        )
+    except OSError as error:
+        raise CommandProblem(args[0], f"{args[0]}: {error.strerror or error}") from error
+    try:
+        async with asyncio.timeout(STEP_TIMEOUT):
+            output, _ = await process.communicate()
+    except TimeoutError as error:
+        process.kill()
+        await process.wait()
+        raise CommandProblem(args[0], f"No answer in {STEP_TIMEOUT:g} seconds.") from error
+    printed = output.decode(errors="replace")
+    if process.returncode != 0:
+        raise CommandProblem(args[0], printed)
+    return printed
+
+
+def restart_self() -> None:
+    """Ask this process to stop. What keeps NaIA running (launchd) starts it again, on the new code."""
+    os.kill(os.getpid(), signal.SIGTERM)
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _steps(folder: Path, commit: str) -> list[tuple[str, list[str], Path]]:
+    """What makes the copy in `folder` be `commit`: its code, its packages, its built visor."""
+    return [
+        ("the new code", ["git", "checkout", "--quiet", "--detach", commit], folder),
+        ("the API's packages", ["uv", "sync", "--frozen", "--no-dev"], folder / "backend"),
+        ("the visor's packages", ["npm", "ci", "--no-audit", "--no-fund"], folder / "frontend"),
+        ("the visor", ["npm", "run", "build"], folder / "frontend"),
+    ]
+
+
+class VersionService:
+    """The installed copy's version. With no folder it is a working copy and answers so."""
+
+    def __init__(
+        self,
+        folder: Path | None,
+        *,
+        log: ActionLog,
+        run: Run = run_command,
+        clock: Callable[[], datetime] = _utc_now,
+        restart: Callable[[], None] = restart_self,
+    ) -> None:
+        self._folder = folder.expanduser() if folder is not None else None
+        self._log = log
+        self._run = run
+        self._clock = clock
+        self._restart = restart
+        self._commit: str | None = None
+        self._newer: list[Change] = []
+        self._looked: datetime | None = None
+        self._starting = asyncio.Lock()
+        #: The update that is running; tests wait for it.
+        self.working: asyncio.Task[None] | None = None
+
+    async def version(self) -> Version:
+        folder = self._folder
+        if folder is None:
+            return Version(installed=False)
+        commit = await self._running_commit(folder)
+        await self._look(folder, commit)
+        return Version(
+            installed=True, commit=commit, newer=self._newer, update=self._last_update(commit)
+        )
+
+    async def update(self, to: str) -> Version:
+        """Start bringing `to`, a commit the owner was shown; a 409 says why not."""
+        folder = self._folder
+        if folder is None:
+            raise ActionProblem(
+                409, "This NaIA runs from a working copy: it is updated with git, not from here."
+            )
+        async with self._starting:
+            if self._busy():
+                raise ActionProblem(409, "NaIA is already updating.")
+            commit = await self._running_commit(folder)
+            # What the owner saw may be minutes old: ask `main` again before acting on it.
+            await self._look(folder, commit, now=True)
+            if to not in {change.sha for change in self._newer} | self._unfinished(commit):
+                raise ActionProblem(
+                    409, "That version is not what main has now. Look again and update from there."
+                )
+            action = self._log.start(*RECORD, to, self._clock())
+            self.working = asyncio.create_task(self._bring(folder, action, commit, to))
+        return await self.version()
+
+    def _busy(self) -> bool:
+        return self.working is not None and not self.working.done()
+
+    def _unfinished(self, commit: str) -> set[str]:
+        """The running commit, when an update to it was cut short: it may be finished again.
+
+        NaIA stopped after the new code arrived and before its packages or its visor were ready.
+        Nothing is newer than that commit, and still the copy is not whole.
+        """
+        action = self._log.latest(*RECORD)
+        cut_short = action is not None and action.outcome == "started" and action.code == commit
+        return {commit} if cut_short else set()
+
+    async def _running_commit(self, folder: Path) -> str:
+        # Read once: after an update's checkout and until the restart, the old code still answers.
+        if self._commit is None:
+            self._commit = (await self._run(["git", "rev-parse", "HEAD"], folder)).strip()
+        return self._commit
+
+    async def _look(self, folder: Path, commit: str, *, now: bool = False) -> None:
+        """Ask the origin for `main` if it was not asked lately, and keep what it has since."""
+        at = self._clock()
+        if not now and self._looked is not None and at - self._looked < CHECK_EVERY:
+            return
+        self._looked = at
+        try:
+            await self._run(["git", "fetch", "--quiet", "origin", "main"], folder)
+            listed = await self._run(
+                [
+                    "git",
+                    "log",
+                    "--first-parent",
+                    f"--format=%H{_SEPARATOR}%s{_SEPARATOR}%cI",
+                    "-n",
+                    str(MOST),
+                    f"{commit}..origin/main",
+                ],
+                folder,
+            )
+        except CommandProblem:
+            # No network, or GitHub is down: what was known still stands.
+            return
+        self._newer = [change for line in listed.splitlines() if (change := _change(line))]
+
+    def _last_update(self, commit: str) -> Update | None:
+        action = self._log.latest(*RECORD)
+        if action is None or action.outcome == "done":
+            return None
+        if action.outcome == "started" and self._busy():
+            return Update(
+                state="running", to=action.code, detail="", output="", at=action.started_at
+            )
+        step = action.detail.get("step", "a part")
+        if action.outcome == "started":
+            # A row that nobody is working on: NaIA stopped in the middle (the Mac shut down).
+            detail = "NaIA stopped in the middle of the update. Try again."
+        elif action.code == commit:
+            # It failed, and since then the copy became that version another way (`make install`).
+            return None
+        elif action.detail.get("back") == "yes":
+            detail = f"It stopped while bringing {step}. NaIA went back to the version it had."
+        else:
+            detail = (
+                f"It stopped while bringing {step}, and NaIA could not go back to the version it"
+                " had. Try again; if it fails again, ask an agent to run `make install`."
+            )
+        return Update(
+            state="failed",
+            to=action.code,
+            detail=detail,
+            output=action.detail.get("output", ""),
+            at=action.finished_at or action.started_at,
+        )
+
+    async def _bring(self, folder: Path, action: int, commit: str, to: str) -> None:
+        """Make the copy be `to`, then ask to be started again; put it back if a step fails."""
+        try:
+            await self._make(folder, to)
+        except _StepFailed as failed:
+            back = await self._put_back(folder, commit)
+            detail = {
+                "from": commit,
+                "step": failed.step,
+                "output": failed.output[-KEPT_OUTPUT:],
+                "back": "yes" if back else "no",
+            }
+            self._log.finish(action, "failed", detail, self._clock())
+            return
+        self._log.finish(action, "done", {"from": commit}, self._clock())
+        self._restart()
+
+    async def _make(self, folder: Path, commit: str) -> None:
+        for step, args, cwd in _steps(folder, commit):
+            try:
+                await self._run(args, cwd)
+            except CommandProblem as problem:
+                raise _StepFailed(step, problem.output) from problem
+
+    async def _put_back(self, folder: Path, commit: str) -> bool:
+        try:
+            await self._make(folder, commit)
+        except _StepFailed:
+            return False
+        return True
+
+
+class _StepFailed(Exception):
+    def __init__(self, step: str, output: str) -> None:
+        super().__init__(step)
+        self.step = step
+        self.output = output
+
+
+def _change(line: str) -> Change | None:
+    """One line of `git log` as a change; None for a line that is not one."""
+    parts = line.split(_SEPARATOR)
+    if len(parts) < 3:
+        return None
+    sha, *title, at = parts
+    try:
+        return Change(sha=sha, title=_SEPARATOR.join(title), at=datetime.fromisoformat(at))
+    except ValueError:
+        return None

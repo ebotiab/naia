@@ -94,6 +94,98 @@
         }
       }
     },
+    "/api/version": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Version",
+        "description": "Which commit this NaIA runs and what `main` has since.\n\n`installed` is false for a working copy (`make dev`), which never updates itself. `update` is\nthe update that is running, or the last one when it did not finish.",
+        "operationId": "version_api_version_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Update",
+        "description": "Bring a newer version of NaIA, at the commit the owner was shown, and start it.\n\nIt answers at once: the update takes about a minute and NaIA then starts again by itself, so\nthe visor asks `/api/version` until the commit changes. 409 with one plain sentence in\n`detail` when this is a working copy, an update is already running, or `main` no longer has\nthat commit ahead.",
+        "operationId": "update_api_update_post",
+        "parameters": [
+          {
+            "name": "x-naia-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Naia-Token"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/overview": {
       "get": {
         "tags": [
@@ -514,6 +606,31 @@
           "merged"
         ],
         "title": "Approved"
+      },
+      "Change": {
+        "properties": {
+          "sha": {
+            "type": "string",
+            "title": "Sha"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sha",
+          "title",
+          "at"
+        ],
+        "title": "Change",
+        "description": "One commit of `main` that the running copy does not have."
       },
       "Check": {
         "properties": {
@@ -966,6 +1083,59 @@
         ],
         "title": "Task"
       },
+      "Update": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "to": {
+            "type": "string",
+            "title": "To"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "output": {
+            "type": "string",
+            "title": "Output"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "to",
+          "detail",
+          "output",
+          "at"
+        ],
+        "title": "Update",
+        "description": "The update that is running, or the last one if it did not finish."
+      },
+      "UpdateTo": {
+        "properties": {
+          "to": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$",
+            "title": "To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "to"
+        ],
+        "title": "UpdateTo"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1005,6 +1175,48 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Version": {
+        "properties": {
+          "installed": {
+            "type": "boolean",
+            "title": "Installed"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "newer": {
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "type": "array",
+            "title": "Newer",
+            "default": []
+          },
+          "update": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Update"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "installed"
+        ],
+        "title": "Version"
       }
     }
   }
