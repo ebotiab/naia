@@ -1129,8 +1129,8 @@ export const guide: Guide = {
             ],
             [
               '2 · Sturdier',
-              'A sentence of yours becomes a task (“Ask for a change”), the claim with a code that keeps two sessions off one task, and a review by Codex that must pass before a change merges, for a project set up for it.',
-              'An approval that no agent could forge, a sign when a session stops, sending a message to a session or stopping it from NaIA, and work handed to Codex while the Mac sleeps.',
+              'A sentence of yours becomes a task (“Ask for a change”), the claim with a code that keeps two sessions off one task, your answer to a session’s question, written on the task and sent to the session, and a review by Codex that must pass before a change merges, for a project set up for it.',
+              'An approval that no agent could forge, a sign when a session stops, sending a session any other message or stopping it from NaIA, and work handed to Codex while the Mac sleeps.',
             ],
             [
               '3 · Several projects',
@@ -1184,6 +1184,7 @@ export const guide: Guide = {
         'spike/phase-0/results.md',
         'backend/src/naia/projects.py',
         'README.md',
+        'backend/src/naia/tell.py',
         'pull/4',
         'pull/6',
       ],
