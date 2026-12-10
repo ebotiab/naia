@@ -109,6 +109,7 @@ export const es: Text = {
   // A session parked its task and asks him something; he answers here.
   asks: 'Claude se ha parado y te pregunta:',
   recommended: 'Recomendada',
+  cutNote: 'No todo lo que escribió Claude cabe aquí. Léelo entero en GitHub antes de responder.',
   questionMore: 'Más de Claude',
   replyWords: 'O respóndele con tus palabras',
   replyWordsOnly: 'Tu respuesta',

@@ -370,3 +370,29 @@ test('the plan card speaks Spanish too', async ({ page }) => {
   await expect(card.getByRole('radio', { name: es.planApprove })).toBeVisible()
   await expect(card.getByRole('radio', { name: es.planChange })).toBeVisible()
 })
+
+test('a plan that does not all fit says so before he answers', async ({ page }) => {
+  const long = task({ state: 'needs_you', reason: 'blocked', question: plan({ cut: true }) })
+  await mockApi(page, board(long))
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card.getByRole('note')).toHaveText(en.cutNote)
+  await expect(card.getByRole('link', { name: en.openOnGitHub })).toHaveAttribute('href', ISSUE)
+})
+
+test('a plan and a question that show whole carry no such note', async ({ page }) => {
+  await mockApi(
+    page,
+    board(planning, task({ id: 'q', state: 'needs_you', reason: 'blocked', question: question() })),
+  )
+  await page.goto('/')
+  await expect(page.getByRole('article')).toHaveCount(2)
+  await expect(page.getByRole('note')).toHaveCount(0)
+})
+
+test('a question that does not all fit says so too', async ({ page }) => {
+  const long = task({ state: 'needs_you', reason: 'blocked', question: question({ cut: true }) })
+  await mockApi(page, board(long))
+  await page.goto('/')
+  await expect(page.getByRole('article').getByRole('note')).toHaveText(en.cutNote)
+})

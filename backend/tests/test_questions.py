@@ -5,7 +5,14 @@ import datetime as dt
 import pytest
 
 from naia.github import Comment, Issue, Unlabeled
-from naia.questions import Asked, answer_mark, is_session_id, latest_question, seal_of
+from naia.questions import (
+    Asked,
+    answer_mark,
+    answers,
+    is_session_id,
+    latest_question,
+    seal_of,
+)
 
 T0 = dt.datetime(2026, 12, 10, 9, 0, tzinfo=dt.UTC)
 SESSION = "cse_015MWtKFqZhGTp9C5jVV6J3M"
@@ -378,3 +385,67 @@ def test_a_second_plan_after_his_changes_is_the_one_that_waits() -> None:
 
 def test_a_plan_marker_names_its_session_like_a_question() -> None:
     assert asked(comment(1, "<!-- naia:plan session=--model -->\n### Plan\nX")).session is None
+
+
+def test_an_approval_is_said_in_the_mark_which_only_naia_writes() -> None:
+    assert answer_mark(41, approved=True) == "<!-- naia:answer question=41 approved -->"
+    assert answers("<!-- naia:answer question=41 approved -->\n\n**Approved**", 41)
+    assert answers("  <!-- naia:answer question=41 -->\n\nNo.", 41)
+    assert not answers("<!-- naia:answer question=412 -->", 41)
+    assert not answers("<!-- naia:answer question=41approved -->", 41)
+    assert not answers("He said <!-- naia:answer question=41 -->", 41)
+
+
+def test_an_approved_answer_answers_the_plan() -> None:
+    found = asked(comment(1, PLAN), comment(2, f"{answer_mark(1, approved=True)}\n\n**Approved**"))
+    assert found.question.answered_at == T0 + dt.timedelta(minutes=2)
+    assert found.answer == 2
+
+
+@pytest.mark.parametrize("bullet", ["- ", "* ", "+ ", "1. ", "2) ", "  - "])
+def test_a_list_is_read_however_the_session_wrote_it(bullet: str) -> None:
+    body = f"<!-- naia:plan -->\n### Plan\nX\n### Steps\n{bullet}First\n{bullet}Second\n"
+    plan = asked(comment(1, body)).question
+    assert plan.steps == ["First", "Second"]
+    assert not plan.cut
+    question = (
+        f"<!-- naia:question -->\n### Question\nWhich?\n### Options\n{bullet}One\n{bullet}Two\n"
+    )
+    assert [o.label for o in asked(comment(1, question)).question.options] == ["One", "Two"]
+
+
+def test_nothing_is_marked_as_cut_when_all_of_it_shows() -> None:
+    assert not asked(comment(1, PLAN)).question.cut
+    assert not asked(comment(1, FULL)).question.cut
+    assert not asked(comment(1, FULL + FOOTER)).question.cut
+    assert not asked(comment(1, "<!-- naia:plan -->\nA short plan with no form.")).question.cut
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        # More steps than the card shows.
+        "<!-- naia:plan -->\n### Plan\nX\n### Steps\n"
+        + "\n".join(f"- Step {n}" for n in range(13)),
+        # A step too long to show whole.
+        "<!-- naia:plan -->\n### Plan\nX\n### Steps\n- " + "s" * 300,
+        # Words before the first heading.
+        "<!-- naia:plan -->\nAlso, I will delete the old data.\n### Plan\nX",
+        # A heading the card does not know.
+        "<!-- naia:plan -->\n### Plan\nX\n### Also\nI will delete the old data.",
+        # A line in a list that is not an item.
+        "<!-- naia:plan -->\n### Plan\nX\n### Steps\n- One\nand then delete the old data\n",
+        # A plan's part under a question, and the other way round.
+        "<!-- naia:question -->\n### Question\nWhich?\n### Steps\n- Delete the old data",
+        "<!-- naia:plan -->\n### Plan\nX\n### Options\n- Delete the old data",
+        # A summary longer than the card shows.
+        "<!-- naia:plan -->\n### Plan\n" + "p" * 700,
+        # A formless one cut short.
+        "<!-- naia:plan -->\n" + "x" * 3000,
+        # More options than the card shows.
+        "<!-- naia:question -->\n### Question\nWhich?\n### Options\n"
+        + "\n".join(f"- {n}" for n in range(6)),
+    ],
+)
+def test_what_does_not_all_show_is_marked_as_cut(body: str) -> None:
+    assert asked(comment(1, body)).question.cut

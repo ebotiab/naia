@@ -94,11 +94,11 @@ async def ask_claude(
         502,
         "NaIA cannot tell whether the task was made. Look at the board before sending it again.",
     )
-    labels = [project.labels.approved, project.labels.request]
+    wanted = [project.labels.approved, project.labels.request]
     try:
         await _ensure_label(project, run, project.labels.request, _LABEL_SAYS)
         if plan:
-            labels.append(project.labels.plan)
+            wanted.append(project.labels.plan)
             await _ensure_label(project, run, project.labels.plan, _PLAN_SAYS)
         answer = await run(
             [
@@ -109,7 +109,7 @@ async def ask_claude(
                 f"title={_title(text)}",
                 "-f",
                 f"body={text}",
-                *(part for label in labels for part in ("-f", f"labels[]={label}")),
+                *(part for label in wanted for part in ("-f", f"labels[]={label}")),
             ]
         )
     except GitHubTimeout:
@@ -142,6 +142,18 @@ async def ask_claude(
                 f'GitHub made the task without the label "{project.labels.approved}",'
                 " so no session was started. Check that your GitHub login may label issues"
                 " in this repository."
+            ),
+        )
+    if plan and project.labels.plan.casefold() not in labels:
+        # He asked to see the plan first. A session on an issue that does not say so would
+        # write code he has not seen planned.
+        return Asked(
+            issue=issue,
+            launched=None,
+            problem=(
+                f'GitHub made the task without the label "{project.labels.plan}", which makes'
+                " the session show you its plan first, so no session was started. Add the"
+                " label to the task on GitHub, then launch it from the board."
             ),
         )
     try:

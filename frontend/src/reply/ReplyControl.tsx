@@ -90,6 +90,14 @@ export function ReplyControl({
         send()
       }}
     >
+      {question.cut && (
+        <p
+          role="note"
+          className="mb-3 rounded-2xl border border-beacon px-4 py-3 text-sm font-medium"
+        >
+          {text.cutNote}
+        </p>
+      )}
       {plan ? (
         <>
           <PlanBlock plan={question} />

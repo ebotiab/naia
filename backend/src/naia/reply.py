@@ -24,10 +24,11 @@ from .actions import ActionLog, Told
 from .approve import ActionProblem
 from .github import GitHubProblem, GitHubTimeout, Runner, Snapshot
 from .projects import Project
-from .questions import OWNER, Asked, answer_mark, latest_question
+from .questions import OWNER, Asked, Kind, answer_mark, answers, latest_question
 
-#: Tells the session that asked: (question, the answer's comment, the session in the question).
-Tell = Callable[[int, int, str | None], Awaitable[Told]]
+#: Tells the session that asked: (question, the answer's comment, the session in the question,
+#: and whether it is a question or a plan).
+Tell = Callable[[int, int, str | None, Kind], Awaitable[Told]]
 
 #: An answer to the same question still being sent after this long was cut short: GitHub decides.
 SAME_FOR = timedelta(minutes=2)
@@ -44,14 +45,14 @@ class Replied(BaseModel):
     told: Told
 
 
-#: The line that approves a plan. NaIA writes it, and only as its own line right after the mark:
-#: the `propose-a-plan` skill has a session look for it there and nowhere else.
+#: An approval said again in words, for someone reading the issue on GitHub. It decides nothing:
+#: the approval is the word in the answer's mark (`answer_mark`), which only NaIA writes.
 APPROVED = "**Approved**"
 
 
 def compose(question: int, option: str | None, text: str, *, approve: bool = False) -> str:
     """His answer as a comment: which question, his approval or the option he chose, then his own words."""
-    parts = [answer_mark(question)]
+    parts = [answer_mark(question, approved=approve)]
     if approve:
         parts.append(APPROVED)
     if option:
@@ -150,7 +151,7 @@ async def reply_to_question(
     log.finish(action, "done", {"comment": str(comment)}, clock())
 
     try:
-        told = await tell(question, comment, asked.session)
+        told = await tell(question, comment, asked.session, asked.question.kind)
     except ActionProblem:
         # The session was told about this question a moment ago: what came of that is not this
         # answer's to say.
@@ -191,7 +192,7 @@ async def tell_again(
             409,
             "The answer on this task was not written by you from NaIA, so no session was told.",
         )
-    return await tell(asked.question.id, comment, asked.session)
+    return await tell(asked.question.id, comment, asked.session, asked.question.kind)
 
 
 async def is_his_answer(run: Runner, repo: str, comment: int, question: int) -> bool | None:
@@ -247,7 +248,7 @@ def _is_his(printed: str, question: int) -> bool:
         return (
             comment["author_association"] == OWNER
             and comment["performed_via_github_app"] is None
-            and str(comment["body"]).lstrip().startswith(answer_mark(question))
+            and answers(str(comment["body"]), question)
         )
     except ValueError, TypeError, KeyError:
         return False

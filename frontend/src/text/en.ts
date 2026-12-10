@@ -114,6 +114,8 @@ export const en = {
   // A session parked its task and asks him something; he answers here.
   asks: 'Claude stopped and asks:',
   recommended: 'Recommended',
+  // Not everything the session wrote shows on the card: he must not answer what he has not read.
+  cutNote: 'Not everything Claude wrote fits here. Read it whole on GitHub before you answer.',
   questionMore: 'More from Claude',
   replyWords: 'Or answer in your own words',
   replyWordsOnly: 'Your answer',

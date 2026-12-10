@@ -486,6 +486,11 @@ export interface components {
             /** Answered At */
             answered_at: string | null;
             /**
+             * Cut
+             * @default false
+             */
+            cut: boolean;
+            /**
              * Steps
              * @default []
              */

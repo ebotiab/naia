@@ -18,7 +18,7 @@ from ..launch import SecretReader, fire_claude, launch_claude, read_keychain
 from ..observability import deployed_commit
 from ..overview import Overview, OverviewService
 from ..projects import Project, Repo
-from ..questions import OPTION
+from ..questions import OPTION, Kind
 from ..reply import Replied, Tell, reply_to_question, tell_again
 from ..shots import ShotSet, ShotsProblem, ShotStore, Side
 from ..tell import Sender, send_to_session, tell_session
@@ -312,9 +312,17 @@ def _teller(
 ) -> Tell:
     """Tells the session of that issue, with everything but the question filled in."""
 
-    async def tell(question: int, comment: int, session: str | None) -> Told:
+    async def tell(question: int, comment: int, session: str | None, kind: Kind) -> Told:
         return await tell_session(
-            project, issue, question, comment, session, send=send, log=log, clock=service.clock
+            project,
+            issue,
+            question,
+            comment,
+            session,
+            kind=kind,
+            send=send,
+            log=log,
+            clock=service.clock,
         )
 
     return tell

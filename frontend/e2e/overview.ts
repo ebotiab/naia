@@ -77,6 +77,7 @@ export function question(fields: Partial<Question> = {}): Question {
     ],
     details: 'I read Week.tsx. Both are a one-line change.',
     answered_at: null,
+    cut: false,
     steps: [],
     shows: null,
     decisions: [],

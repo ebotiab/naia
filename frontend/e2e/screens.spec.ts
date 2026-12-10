@@ -157,6 +157,23 @@ test('needs you, with a plan a session proposes', { tag: '@shot' }, async ({ pag
   await shot(page, 'plan')
 })
 
+test('needs you, with a plan that does not all fit', { tag: '@shot' }, async ({ page }) => {
+  const planning = task({
+    state: 'needs_you',
+    reason: 'blocked',
+    repo: 'ebotiab/enver',
+    title: 'Share a workout with a link',
+    question: plan({ cut: true, decisions: [], risks: null, details: null }),
+  })
+  await mockApi(page, {
+    'GET /api/overview': { json: overview([project('enver', [planning])]) },
+    'GET /api/session': { json: { token: 'the-token' } },
+  })
+  await page.goto('/')
+  await expect(page.getByRole('article').getByRole('note')).toHaveText(en.cutNote)
+  await shot(page, 'plan-cut')
+})
+
 test('needs you, with nothing waiting', { tag: '@shot' }, async ({ page }) => {
   const moving = [task({ id: 'a', state: 'checking' }), task({ id: 'b', state: 'in_progress' })]
   await mockApi(page, {

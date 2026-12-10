@@ -187,3 +187,18 @@ test('he can ask to see the plan before any code', async ({ page }) => {
   await dialog.getByRole('button', { name: en.askAnother }).click()
   await expect(dialog.getByRole('checkbox', { name: en.askPlan })).not.toBeChecked()
 })
+
+test('closing the box by accident keeps that he asked for the plan first', async ({ page }) => {
+  await mockApi(page, base)
+  await page.goto('/')
+  await page.getByRole('button', { name: en.ask }).click()
+  const dialog = page.getByRole('dialog', { name: en.askHeading })
+  await dialog.getByRole('textbox', { name: en.askWords }).fill(WORDS)
+  await dialog.getByRole('checkbox', { name: en.askPlan }).check()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await page.getByRole('button', { name: en.ask }).click()
+  // His words came back with the box: so does what he asked about them.
+  await expect(dialog.getByRole('textbox', { name: en.askWords })).toHaveValue(WORDS)
+  await expect(dialog.getByRole('checkbox', { name: en.askPlan })).toBeChecked()
+})

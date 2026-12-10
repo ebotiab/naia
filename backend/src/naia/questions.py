@@ -87,6 +87,9 @@ class Question(BaseModel):
     details: str | None
     #: When the owner answered it; None while it waits for him.
     answered_at: datetime | None
+    #: Not all the session wrote shows here: something was too long, too many, or outside the
+    #: form. He should read the comment whole before he answers; the card says so.
+    cut: bool = False
     #: The four below are a plan's; a question has none. What the session will do, in order.
     steps: list[str] = []
     #: What will change on screen.
@@ -117,9 +120,19 @@ def seal_of(body: str) -> str:
     return hashlib.sha256(body.encode()).hexdigest()[:16]
 
 
-def answer_mark(question: int) -> str:
-    """The first line of the owner's answer to that question."""
-    return f"{ANSWER_MARK} question={question} -->"
+def answer_mark(question: int, *, approved: bool = False) -> str:
+    """The first line of the owner's answer to that question.
+
+    `approved` says that he approved the plan it answers. It is said here and nowhere else: this
+    line is NaIA's own, while everything under it is his words or a session's (an option he
+    chose), and neither may pass for an approval.
+    """
+    return f"{ANSWER_MARK} question={question}{' approved' if approved else ''} -->"
+
+
+def answers(body: str, question: int) -> bool:
+    """Whether a comment's text is an answer to that question, approving or not."""
+    return body.lstrip().startswith((answer_mark(question), answer_mark(question, approved=True)))
 
 
 def latest_question(issue: Issue, blocked: Collection[str]) -> Asked | None:
@@ -147,12 +160,11 @@ def latest_question(issue: Issue, blocked: Collection[str]) -> Asked | None:
     )
     if asked is None or (went_on is not None and went_on > asked.created_at):
         return None
-    mark = answer_mark(asked.id)
     answer = next(
         (
             comment
             for comment in his
-            if comment.created_at > asked.created_at and comment.body.lstrip().startswith(mark)
+            if comment.created_at > asked.created_at and answers(comment.body, asked.id)
         ),
         None,
     )
@@ -172,86 +184,119 @@ def _session(body: str) -> str | None:
     return value if found and is_session_id(value) else None
 
 
+#: What each kind's form holds, by heading. Anything under another heading does not show.
+_FORM: dict[Kind, set[str]] = {
+    "question": {"question", "why it matters", "options", "details"},
+    "plan": {"plan", "steps", "what you will see", "decisions", "risks", "details"},
+}
+#: A line of a list, whichever way the session wrote it: "- ", "* ", "+ ", "1. ", "1) ".
+_ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+(?P<text>.*)")
+
+
+class _Shown:
+    """What is kept of a comment, and whether any of it was left out."""
+
+    def __init__(self) -> None:
+        self.cut = False
+
+    def text(self, text: str, most: int) -> str:
+        if len(text) <= most:
+            return text
+        self.cut = True
+        return text[: most - 1].rstrip() + "…"
+
+    def part(self, sections: dict[str, str], name: str, most: int) -> str | None:
+        """The text under that heading; None when the comment has none."""
+        return self.text(sections[name], most) if sections.get(name) else None
+
+    def items(self, text: str, most: int, size: int) -> list[str]:
+        """The list under a heading: each item tidied to one line."""
+        found: list[str] = []
+        for line in text.splitlines():
+            item = _ITEM.fullmatch(line)
+            tidy = " ".join(item["text"].split()) if item else ""
+            if not tidy:
+                # A line that is no item is not shown: say so, unless it is empty.
+                self.cut = self.cut or bool(line.strip())
+                continue
+            found.append(self.text(tidy, size))
+        if len(found) > most:
+            self.cut = True
+        return found[:most]
+
+
 def _read(comment: Comment, answered_at: datetime | None) -> Question:
     body = comment.body.lstrip()
     marker = _MARKER.match(body)
     rest = body[marker.end() :] if marker else body.partition("\n")[2]
     rest = _SIGNATURE.sub("", rest)
-    sections = _sections(rest)
+    before, sections = _sections(rest)
     kind: Kind = "plan" if body.startswith(PLAN_MARK) else "question"
-    text = sections.get(kind, "")
-    if not text:
+    shown = _Shown()
+    if not sections.get(kind):
         # Not in the form: the owner still reads what the session wrote, and can still answer.
         return Question(
             id=comment.id,
             kind=kind,
             seal=seal_of(comment.body),
             asked_at=comment.created_at,
-            text=_cut(rest.strip(), FORMLESS),
+            text=shown.text(rest.strip(), FORMLESS),
             why=None,
             options=[],
             details=None,
             answered_at=answered_at,
+            cut=shown.cut,
         )
+    # Words before the first heading, or under a heading this kind's form does not have, do
+    # not show on the card.
+    stray = bool(before) or any(text for name, text in sections.items() if name not in _FORM[kind])
     plan = kind == "plan"
-    return Question(
+    question = Question(
         id=comment.id,
         kind=kind,
         seal=seal_of(comment.body),
         asked_at=comment.created_at,
-        text=_cut(text, TEXT),
-        why=_part(sections, "why it matters", WHY) if not plan else None,
+        text=shown.text(sections[kind], TEXT),
+        why=shown.part(sections, "why it matters", WHY) if not plan else None,
         # A plan's two answers are NaIA's own words (approve, change): a session adds none.
-        options=_options(sections.get("options", "")) if not plan else [],
-        details=_part(sections, "details", DETAILS),
+        options=_options(shown, sections.get("options", "")) if not plan else [],
+        details=shown.part(sections, "details", DETAILS),
         answered_at=answered_at,
-        steps=_lines(sections.get("steps", ""), STEPS) if plan else [],
-        shows=_part(sections, "what you will see", SHOWS) if plan else None,
-        decisions=_lines(sections.get("decisions", ""), DECISIONS) if plan else [],
-        risks=_part(sections, "risks", RISKS) if plan else None,
+        steps=shown.items(sections.get("steps", ""), STEPS, LINE) if plan else [],
+        shows=shown.part(sections, "what you will see", SHOWS) if plan else None,
+        decisions=shown.items(sections.get("decisions", ""), DECISIONS, LINE) if plan else [],
+        risks=shown.part(sections, "risks", RISKS) if plan else None,
     )
+    return question.model_copy(update={"cut": shown.cut or stray})
 
 
-def _part(sections: dict[str, str], name: str, most: int) -> str | None:
-    """The text under that heading, cut; None when the comment has none."""
-    return _cut(sections[name], most) if sections.get(name) else None
-
-
-def _lines(text: str, most: int) -> list[str]:
-    """The list under a heading: each `- ` line, tidied to one line and cut."""
-    lines = (" ".join(line[2:].split()) for line in text.splitlines() if line.startswith("- "))
-    return [_cut(line, LINE) for line in lines if line][:most]
-
-
-def _sections(text: str) -> dict[str, str]:
-    """The text under each `### ` heading, by the heading's name in lower case."""
+def _sections(text: str) -> tuple[str, dict[str, str]]:
+    """What comes before the first `### ` heading, and the text under each, by its name in lower case."""
+    before: list[str] = []
     found: dict[str, list[str]] = {}
-    current: list[str] | None = None
+    current = before
     for line in text.splitlines():
         if line.startswith("### "):
             current = found.setdefault(" ".join(line[4:].split()).casefold(), [])
-        elif current is not None:
+        else:
             current.append(line)
-    return {name: "\n".join(lines).strip() for name, lines in found.items()}
+    return "\n".join(before).strip(), {
+        name: "\n".join(lines).strip() for name, lines in found.items()
+    }
 
 
-def _options(text: str) -> list[Option]:
+def _options(shown: _Shown, text: str) -> list[Option]:
     options: list[Option] = []
     marked = False
-    for line in text.splitlines():
-        if not line.startswith("- "):
-            continue
-        label = " ".join(line[2:].split())
+    for label in shown.items(text, OPTIONS + 1, 10 * OPTION):
         recommended = _RECOMMENDED.search(label) is not None
         label = _RECOMMENDED.sub("", label)
         if not label:
             continue
-        options.append(Option(label=_cut(label, OPTION), recommended=recommended and not marked))
+        options.append(
+            Option(label=shown.text(label, OPTION), recommended=recommended and not marked)
+        )
         marked = marked or recommended
-        if len(options) == OPTIONS:
-            break
-    return options
-
-
-def _cut(text: str, most: int) -> str:
-    return text if len(text) <= most else text[: most - 1].rstrip() + "…"
+    if len(options) > OPTIONS:
+        shown.cut = True
+    return options[:OPTIONS]

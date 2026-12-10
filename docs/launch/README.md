@@ -165,7 +165,7 @@ the label when the repository lacks it). The session then follows the `propose-a
 | 1 | The session | Comments `<!-- naia:plan session=… -->` with the plan, parks the issue, writes no code |
 | 2 | The owner | Reads the plan on its card: what will exist, the steps, what he will see, what was decided for him, the risks |
 | 3 | The owner | Chooses "Approve the plan" or "Change something" (with his words), and presses "Send answer" |
-| 4 | NaIA | Writes his answer; an approval is the line `**Approved**` right under the answer mark |
+| 4 | NaIA | Writes his answer; an approval is the word `approved` in its first line, the answer mark, which only NaIA writes |
 | 5 | The session | Approved: builds it. Otherwise: writes a new plan, and he sees that one |
 
 A plan is asked and answered like any question (the section above), so what holds there holds
@@ -173,7 +173,9 @@ here: only his own comment counts, an answer is to the words he read, and a sess
 be told leaves his answer on the issue. A part split from a request whose plan he approved
 carries the address of that approval, and is not planned again.
 
-A plan is shown as text. A session cannot yet show him a diagram or a picture.
+A plan is shown as text. A session cannot yet show him a diagram or a picture. When part of
+what the session wrote does not show on the card (too long, too many steps, or outside the
+form), the card says so and asks him to read it whole on GitHub before answering.
 
 **Not verified yet**: a real session proposing a plan, being asked for changes, proposing again
 and building after the approval.

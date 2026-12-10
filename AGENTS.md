@@ -85,8 +85,9 @@ never use its port.
   app: a session writes with his login, so the skill has the session check both.
 - A session writes no code before the owner approved its plan when the issue carries
   `plan-first` or the work, or a part of it, is `demanding` (the `propose-a-plan` skill). His
-  approval is the line `**Approved**` that NaIA writes at the top of his answer, and nothing
-  else.
+  approval is the word `approved` in the first line of his answer (`<!-- naia:answer
+  question=… approved -->`), which only NaIA writes: nothing he or a session wrote under it can
+  pass for one.
 - A comment is a question or an answer only when its author is the repository's owner
   (`questions.py`): on a public repository anyone can comment.
 - An issue with a `naia:claim` comment is taken, whatever its labels say: never take it from the

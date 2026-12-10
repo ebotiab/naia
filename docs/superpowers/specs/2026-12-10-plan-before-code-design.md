@@ -115,3 +115,22 @@ a request whose purpose is in doubt.
 
 A real session proposing a plan, being corrected, proposing again and going on after approval:
 asked of the owner before it is run, as with the first piece.
+
+## Changed after the independent review (2026-12-10)
+
+- **The approval moved into the answer's mark** (`<!-- naia:answer question=N approved -->`).
+  As first designed, a line `**Approved**` under the mark approved; his own words, or an
+  option a session had named "Approved" on a question, produced the same comment. The first
+  line is NaIA's alone, so the word there cannot be forged; `**Approved**` stays under it for
+  a person reading GitHub, and decides nothing.
+- **A plan's session is told with its own message**, which names `propose-a-plan`, step 3, and
+  "build only if he approved": the question's message sent it to a skill whose last step is
+  "go on".
+- **What does not show is said.** `Question.cut` is true when anything the session wrote was
+  cut, was beyond the count, stood before the first heading, under a heading the form lacks, or
+  was a line of a list that is no item; the card then asks him to read it whole on GitHub.
+  Lists are read with `-`, `*`, `+`, `1.` or `1)`.
+- "Show me the plan first" is kept with his words when the dialog closes, and when GitHub makes
+  the issue without the `plan-first` label no session is started.
+- Not built: a seal of the plan in the approval, so that a plan edited after his approval could
+  be told from the one he read. The skill forbids editing a plan; nothing checks it.

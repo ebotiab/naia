@@ -44,6 +44,9 @@ export function Ask() {
   const ask = useAsk()
   const [open, setOpen] = useState(false)
   const [words, setWords] = useState('')
+  // Asked for each request, and kept with his words: closing the dialog by accident must not
+  // turn "show me the plan first" into code he has not seen planned.
+  const [plan, setPlan] = useState(false)
   const [chosen, setChosen] = useState<string | null>(lastProject)
   const projects = (overview.data?.projects ?? []).filter((project) => project.can_ask)
   // The project he picked, while it can still take a request; else the first that can.
@@ -80,6 +83,8 @@ export function Ask() {
           onChoose={choose}
           words={words}
           onWords={setWords}
+          plan={plan}
+          onPlan={setPlan}
           onClose={() => setOpen(false)}
         />
       )}
@@ -94,6 +99,8 @@ function AskDialog({
   onChoose,
   words,
   onWords,
+  plan,
+  onPlan,
   onClose,
 }: {
   ask: ReturnType<typeof useAsk>
@@ -102,6 +109,8 @@ function AskDialog({
   onChoose: (repo: string) => void
   words: string
   onWords: (words: string) => void
+  plan: boolean
+  onPlan: (plan: boolean) => void
   onClose: () => void
 }) {
   const { text } = useText()
@@ -109,8 +118,6 @@ function AskDialog({
   const heading = useId()
   const box = useId()
   const ready = Boolean(token && repo && words.trim()) && !ask.isPending
-  // Asked for each time: a plan first is the exception, never something left on by an earlier request.
-  const [plan, setPlan] = useState(false)
 
   function send() {
     if (!ready || !repo) return
@@ -119,7 +126,8 @@ function AskDialog({
       {
         onSuccess: () => {
           onWords('')
-          setPlan(false)
+          // A plan first is the exception: the next request starts without it.
+          onPlan(false)
         },
       },
     )
@@ -233,7 +241,7 @@ function AskDialog({
               type="checkbox"
               checked={plan}
               disabled={ask.isPending}
-              onChange={(event) => setPlan(event.target.checked)}
+              onChange={(event) => onPlan(event.target.checked)}
               className="size-4 shrink-0 accent-ink dark:accent-mist"
             />
             <span>{text.askPlan}</span>

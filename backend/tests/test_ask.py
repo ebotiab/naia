@@ -552,3 +552,26 @@ async def test_the_route_passes_on_that_he_wants_the_plan_first(tmp_path: Path) 
         )
     assert response.status_code == 200
     assert github.issues_made()[0]["labels[]"] == "approved,request,plan-first"
+
+
+async def test_without_the_plan_label_no_session_starts_and_he_is_told(log: ActionLog) -> None:
+    # He asked to see the plan first. A session started on an issue that does not say so would
+    # write code unseen: better no session, and the task waiting on the board.
+    github, claude = GitHub(), Claude()
+    real = github.run
+
+    async def run(args: list[str]) -> str:
+        answer = await real(args)
+        if args[1] == "repos/o/r/issues":
+            made = json.loads(answer)
+            made["labels"] = [label for label in made["labels"] if label["name"] != "plan-first"]
+            return json.dumps(made)
+        return answer
+
+    asked = await ask_claude(
+        PROJECT, WORDS, plan=True, run=run, fire=claude.fire, log=log, clock=Clock()
+    )
+    assert claude.fired == []
+    assert asked.launched is None
+    assert asked.problem is not None
+    assert "plan-first" in asked.problem
