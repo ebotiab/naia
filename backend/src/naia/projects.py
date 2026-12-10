@@ -35,6 +35,9 @@ class Labels(BaseModel):
     #: What NaIA puts on an issue it made from the owner's own words (ask.py), next to `approved`.
     #: It tells the session to turn those words into a proper task before writing code.
     request: str = "request"
+    #: What NaIA adds to such an issue when the owner asked to see the plan first. Its session
+    #: then writes what it intends to build and waits for his approval before any code.
+    plan: str = "plan-first"
 
 
 class ClaudeRoutine(BaseModel):

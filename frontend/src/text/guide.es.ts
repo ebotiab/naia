@@ -171,7 +171,7 @@ export const guide: Guide = {
             {
               actor: 'you',
               title: 'Lo pides',
-              text: 'Pulsa «Pedir un cambio», elige el proyecto y escribe lo que quieres, en una frase o en un párrafo. Después, «Enviar a Claude».',
+              text: 'Pulsa «Pedir un cambio», elige el proyecto y escribe lo que quieres, en una frase o en un párrafo. Marca «Enséñame el plan antes de programar» para ver antes qué piensa construir. Después, «Enviar a Claude».',
             },
             {
               actor: 'naia',
@@ -191,7 +191,7 @@ export const guide: Guide = {
             {
               actor: 'claude',
               title: 'Convierte tus palabras en trabajo',
-              text: 'Lee tus palabras y el código que tocan, y decide: una tarea que hace ya, varias partes que se hacen de una en una, o una pregunta para ti cuando lo que quieres no está claro o sale caro equivocarse.',
+              text: 'Lee tus palabras y el código que tocan, y decide: una tarea que hace ya, varias partes que se hacen de una en una, o una pregunta para ti cuando lo que quieres no está claro. Cuando equivocarse sale caro, o tú lo pediste, antes te enseña su plan y espera tu aprobación.',
             },
             {
               actor: 'claude',
@@ -265,7 +265,7 @@ export const guide: Guide = {
         },
         {
           kind: 'details',
-          summary: 'Las tres cosas que una sesión puede hacer con tus palabras',
+          summary: 'Lo que una sesión puede hacer con tus palabras',
           blocks: [
             {
               kind: 'table',
@@ -283,8 +283,13 @@ export const guide: Guide = {
                 ],
                 [
                   'Una pregunta para ti',
-                  'Equivocarse en una parte sale caro, o necesita algo de la lista corta de cosas que los agentes preguntan antes (capítulo 6), o tus palabras dejan abierto qué quieres.',
+                  'Necesita algo de la lista corta de cosas que los agentes preguntan antes (capítulo 6), o tus palabras dejan abierto qué quieres.',
                   'No se escribe código. La sesión te pregunta en la issue, con palabras llanas, con las opciones y la que elegiría. NaIA lo enseña en «Te necesita», como una tarjeta con las opciones. Respondes ahí, con una pulsación o una frase, y la sesión sigue.',
+                ],
+                [
+                  'Un plan antes',
+                  'Equivocarse en el trabajo, o en una de sus partes, sale caro, o marcaste «Enséñame el plan antes de programar».',
+                  'No se escribe código. La sesión escribe qué piensa construir: los pasos, lo que verás, lo que decidió por ti y los riesgos. En su tarjeta de «Te necesita» eliges «Aprobar el plan» o «Cambiar algo». Tras tus cambios, escribe el plan otra vez.',
                 ],
               ],
             },
@@ -321,6 +326,7 @@ export const guide: Guide = {
         'docs/launch/README.md',
         '.agents/skills/take-a-request/SKILL.md',
         '.agents/skills/ask-the-owner/SKILL.md',
+        '.agents/skills/propose-a-plan/SKILL.md',
         'docs/design-gate/README.md',
         'spike/phase-0/results.md',
         'docs/plan.md',
@@ -371,7 +377,7 @@ export const guide: Guide = {
             [
               'El agente se ha parado y necesita una respuesta tuya.',
               'Una sesión puso a la issue la etiqueta `parked`: tiene una pregunta para ti, o lo intentó y no pudo terminar.',
-              'Si te pregunta algo, la tarjeta enseña la pregunta y sus opciones: elige una o escribe, y después «Enviar respuesta». NaIA escribe tu respuesta en la tarea y avisa a la sesión. Si no, lee lo que escribió en la issue.',
+              'Si te pregunta algo, la tarjeta enseña la pregunta y sus opciones: elige una o escribe, y después «Enviar respuesta». NaIA escribe tu respuesta en la tarea y avisa a la sesión. Si te propone un plan, la tarjeta lo enseña: «Aprobar el plan» o «Cambiar algo». Si no, lee lo que escribió en la issue.',
             ],
             [
               'Respondiste, pero la sesión no ha seguido.',

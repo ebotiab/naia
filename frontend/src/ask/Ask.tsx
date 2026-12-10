@@ -44,6 +44,9 @@ export function Ask() {
   const ask = useAsk()
   const [open, setOpen] = useState(false)
   const [words, setWords] = useState('')
+  // Asked for each request, and kept with his words: closing the dialog by accident must not
+  // turn "show me the plan first" into code he has not seen planned.
+  const [plan, setPlan] = useState(false)
   const [chosen, setChosen] = useState<string | null>(lastProject)
   const projects = (overview.data?.projects ?? []).filter((project) => project.can_ask)
   // The project he picked, while it can still take a request; else the first that can.
@@ -80,6 +83,8 @@ export function Ask() {
           onChoose={choose}
           words={words}
           onWords={setWords}
+          plan={plan}
+          onPlan={setPlan}
           onClose={() => setOpen(false)}
         />
       )}
@@ -94,6 +99,8 @@ function AskDialog({
   onChoose,
   words,
   onWords,
+  plan,
+  onPlan,
   onClose,
 }: {
   ask: ReturnType<typeof useAsk>
@@ -102,6 +109,8 @@ function AskDialog({
   onChoose: (repo: string) => void
   words: string
   onWords: (words: string) => void
+  plan: boolean
+  onPlan: (plan: boolean) => void
   onClose: () => void
 }) {
   const { text } = useText()
@@ -113,8 +122,14 @@ function AskDialog({
   function send() {
     if (!ready || !repo) return
     ask.mutate(
-      { body: { repo, text: words }, params: { header: { 'x-naia-token': token } } },
-      { onSuccess: () => onWords('') },
+      { body: { repo, text: words, plan }, params: { header: { 'x-naia-token': token } } },
+      {
+        onSuccess: () => {
+          onWords('')
+          // A plan first is the exception: the next request starts without it.
+          onPlan(false)
+        },
+      },
     )
   }
 
@@ -220,6 +235,17 @@ function AskDialog({
             />
             <p className="text-sm text-tide dark:text-haze">{text.askNote}</p>
           </div>
+
+          <label className="flex cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              checked={plan}
+              disabled={ask.isPending}
+              onChange={(event) => onPlan(event.target.checked)}
+              className="size-4 shrink-0 accent-ink dark:accent-mist"
+            />
+            <span>{text.askPlan}</span>
+          </label>
 
           {ask.isError && (
             <p role="alert" className="text-sm text-coral">

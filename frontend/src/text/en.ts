@@ -48,6 +48,7 @@ export const en = {
     'For example: show the week on the first screen, so I see what is planned without opening the board.',
   askNote:
     'Claude turns it into tasks and does them. What changes on screen waits for your approval.',
+  askPlan: 'Show me the plan before any code',
   askSend: 'Send to Claude',
   askSending: 'Sending…',
   askSent: (issue: number) => `Sent. It is task #${issue} on the board.`,
@@ -119,11 +120,25 @@ export const en = {
   // A session parked its task and asks him something; he answers here.
   asks: 'Claude stopped and asks:',
   recommended: 'Recommended',
+  // Not everything the session wrote shows on the card: he must not answer what he has not read.
+  cutNote: 'Not everything Claude wrote fits here. Read it whole on GitHub before you answer.',
   questionMore: 'More from Claude',
   replyWords: 'Or answer in your own words',
   replyWordsOnly: 'Your answer',
   replySend: 'Send answer',
   replyNote: 'Your answer is written on the task, and Claude is told to read it.',
+  // A plan: what a session intends to build, for him to approve or change before any code.
+  proposes: 'Claude proposes a plan:',
+  planSteps: 'Steps',
+  planShows: 'What you will see',
+  planDecisions: 'Decided for you',
+  planRisks: 'Risks',
+  planAnswer: 'Your decision',
+  planApprove: 'Approve the plan',
+  planChange: 'Change something',
+  planApproveWords: 'Add something, if you like',
+  planChangeWords: 'What should change?',
+  planNote: 'No code is written until you approve.',
   answeredGoesOn: 'You answered. Claude goes on with it.',
   answeredWhen: (when: string) => `You answered ${when}.`,
   tell: 'Tell the session',

@@ -41,6 +41,7 @@ SAME_FOR = timedelta(minutes=2)
 
 _LABEL_COLOR = "5319e7"
 _LABEL_SAYS = "The owner's own words, sent from NaIA: to be turned into a task first"
+_PLAN_SAYS = "The owner wants to see the plan and approve it before any code"
 
 
 class Asked(BaseModel):
@@ -59,12 +60,17 @@ async def ask_claude(
     project: Project,
     text: str,
     *,
+    plan: bool = False,
     run: Runner,
     fire: Fire,
     log: ActionLog,
     clock: Callable[[], datetime],
 ) -> Asked:
-    """Make a task of the owner's words and start a session on it."""
+    """Make a task of the owner's words and start a session on it.
+
+    With `plan`, the task also says that he wants to see the plan first: its session writes what
+    it intends to build and waits for his approval (the project's `propose-a-plan` skill).
+    """
     if project.claude is None:
         raise ActionProblem(409, "This project is not set up to start Claude sessions yet.")
 
@@ -88,8 +94,12 @@ async def ask_claude(
         502,
         "NaIA cannot tell whether the task was made. Look at the board before sending it again.",
     )
+    wanted = [project.labels.approved, project.labels.request]
     try:
-        await _ensure_label(project, run)
+        await _ensure_label(project, run, project.labels.request, _LABEL_SAYS)
+        if plan:
+            wanted.append(project.labels.plan)
+            await _ensure_label(project, run, project.labels.plan, _PLAN_SAYS)
         answer = await run(
             [
                 "api",
@@ -99,10 +109,7 @@ async def ask_claude(
                 f"title={_title(text)}",
                 "-f",
                 f"body={text}",
-                "-f",
-                f"labels[]={project.labels.approved}",
-                "-f",
-                f"labels[]={project.labels.request}",
+                *(part for label in wanted for part in ("-f", f"labels[]={label}")),
             ]
         )
     except GitHubTimeout:
@@ -137,6 +144,18 @@ async def ask_claude(
                 " in this repository."
             ),
         )
+    if plan and project.labels.plan.casefold() not in labels:
+        # He asked to see the plan first. A session on an issue that does not say so would
+        # write code he has not seen planned.
+        return Asked(
+            issue=issue,
+            launched=None,
+            problem=(
+                f'GitHub made the task without the label "{project.labels.plan}", which makes'
+                " the session show you its plan first, so no session was started. Add the"
+                " label to the task on GitHub, then launch it from the board."
+            ),
+        )
     try:
         launched = await fire(number)
     except ActionProblem as problem:
@@ -144,9 +163,8 @@ async def ask_claude(
     return Asked(issue=issue, launched=launched, problem=None)
 
 
-async def _ensure_label(project: Project, run: Runner) -> None:
-    """Make the `request` label when the repository lacks it. Best effort: the issue decides."""
-    name = project.labels.request
+async def _ensure_label(project: Project, run: Runner, name: str, says: str) -> None:
+    """Make that label when the repository lacks it. Best effort: the issue decides."""
     try:
         await run(["api", f"repos/{project.repo}/labels/{quote(name, safe='')}"])
     except GitHubProblem:
@@ -160,7 +178,7 @@ async def _ensure_label(project: Project, run: Runner) -> None:
                     "-f",
                     f"color={_LABEL_COLOR}",
                     "-f",
-                    f"description={_LABEL_SAYS}",
+                    f"description={says}",
                 ]
             )
         except GitHubProblem:

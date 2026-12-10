@@ -66,6 +66,7 @@ export function overview(projects: ProjectView[], fields: Partial<Overview> = {}
 export function question(fields: Partial<Question> = {}): Question {
   return {
     id: 41,
+    kind: 'question',
     seal: 'a1b2c3d4e5f60718',
     asked_at: '2026-12-09T14:30:00Z',
     text: 'The week can start on Monday or on today. Which do you prefer?',
@@ -76,6 +77,31 @@ export function question(fields: Partial<Question> = {}): Question {
     ],
     details: 'I read Week.tsx. Both are a one-line change.',
     answered_at: null,
+    cut: false,
+    steps: [],
+    shows: null,
+    decisions: [],
+    risks: null,
     ...fields,
   }
+}
+
+/** What a session intends to build, in the agreed form, for the owner to approve or change. */
+export function plan(fields: Partial<Question> = {}): Question {
+  return question({
+    kind: 'plan',
+    text: 'Each workout gets a "Share" button that makes a link anyone can open without an account.',
+    why: null,
+    options: [],
+    steps: [
+      'Keep which workouts are shared',
+      'Make the public page, read only',
+      'Add the button, and a way to stop sharing',
+    ],
+    shows: 'A new button on each workout and a public page.',
+    decisions: ['The link never expires; the other way was to expire it after 30 days.'],
+    risks: 'Whoever has the link sees the workout until you stop sharing it.',
+    details: 'Parts: API (standard), screen (standard), public page (demanding).',
+    ...fields,
+  })
 }

@@ -18,7 +18,7 @@ from ..launch import SecretReader, fire_claude, launch_claude, read_keychain
 from ..observability import deployed_commit
 from ..overview import Overview, OverviewService
 from ..projects import Project, Repo
-from ..questions import OPTION
+from ..questions import OPTION, Kind
 from ..reply import Replied, Tell, reply_to_question, tell_again
 from ..sessions import SessionView, list_sessions
 from ..shots import ShotSet, ShotsProblem, ShotStore, Side
@@ -116,6 +116,8 @@ class Wish(BaseModel):
         str,
         StringConstraints(strip_whitespace=True, min_length=1, max_length=MOST, pattern=_TYPED),
     ]
+    #: He wants to see the plan and approve it before any code.
+    plan: bool = False
 
 
 class Answer(BaseModel):
@@ -133,11 +135,13 @@ class Answer(BaseModel):
     text: Annotated[
         str, StringConstraints(strip_whitespace=True, max_length=MOST, pattern=_TYPED)
     ] = ""
+    #: He approves the plan the card shows. Only a plan can be approved.
+    approve: bool = False
 
     @model_validator(mode="after")
     def says_something(self) -> Self:
-        if self.option is None and not self.text:
-            raise ValueError("An answer chooses an option, says something, or both.")
+        if self.option is None and not self.text and not self.approve:
+            raise ValueError("An answer chooses an option, approves a plan, or says something.")
         return self
 
 
@@ -309,7 +313,7 @@ async def ask(
 
     try:
         return await ask_claude(
-            project, body.text, run=run, fire=fire, log=log, clock=service.clock
+            project, body.text, plan=body.plan, run=run, fire=fire, log=log, clock=service.clock
         )
     except ActionProblem as problem:
         raise HTTPException(problem.status, problem.message) from problem
@@ -322,9 +326,17 @@ def _teller(
 ) -> Tell:
     """Tells the session of that issue, with everything but the question filled in."""
 
-    async def tell(question: int, comment: int, session: str | None) -> Told:
+    async def tell(question: int, comment: int, session: str | None, kind: Kind) -> Told:
         return await tell_session(
-            project, issue, question, comment, session, send=send, log=log, clock=service.clock
+            project,
+            issue,
+            question,
+            comment,
+            session,
+            kind=kind,
+            send=send,
+            log=log,
+            clock=service.clock,
         )
 
     return tell
@@ -354,6 +366,7 @@ async def reply(
             body.seal,
             body.option,
             body.text,
+            approve=body.approve,
             fetch=service.fresh,
             run=run,
             tell=_teller(project, body.issue, send, log, service),
