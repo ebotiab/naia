@@ -13,6 +13,7 @@ project's side. It takes about ten minutes, once per project.
 | The labels | The repository | `approved`, `parked`, the levels: `make github-setup`. NaIA makes `request` itself |
 | `take-a-request` | `.agents/skills/` of the project | How a session turns the owner's words into tasks |
 | `ask-the-owner` | `.agents/skills/` of the project | How a session asks him something, so that NaIA shows it as a card he answers |
+| `propose-a-plan` | `.agents/skills/` of the project | How a session shows him its plan before any code, so that he approves or changes it in NaIA |
 | Claude Code, signed in | The owner's Mac | How NaIA tells a session that he answered (`claude auth login`) |
 
 ## 1. The routine
@@ -82,11 +83,13 @@ ready tasks get "Launch in Claude".
 
 - `make github-setup` creates the labels and the pinned queue issue (a project generated from the
   blueprint has the target).
-- Copy `.agents/skills/take-a-request/` and `.agents/skills/ask-the-owner/` from NaIA's
-  repository, and add to the project's `AGENTS.md` the three rules NaIA's own has: an issue
-  labelled `request` holds the owner's own words, and the session that takes it starts with that
-  skill; an issue with a `naia:claim` comment is taken; and a session that must ask the owner
-  something writes it with `ask-the-owner`. A project without that skill keeps working: its
+- Copy `.agents/skills/take-a-request/`, `.agents/skills/ask-the-owner/` and
+  `.agents/skills/propose-a-plan/` from NaIA's repository, and add to the project's `AGENTS.md`
+  the four rules NaIA's own has: an issue labelled `request` holds the owner's own words, and
+  the session that takes it starts with that skill; an issue with a `naia:claim` comment is
+  taken; a session that must ask the owner something writes it with `ask-the-owner`; and no
+  code is written before he approved the plan when the issue carries `plan-first` or the work
+  is `demanding`. A project without that skill keeps working: its
   parked tasks show in "Needs you" with a link to GitHub, as before, and he answers on
   claude.ai.
 - **A project with its own label names** (`[project.labels]` in `projects.toml`): the saved
@@ -149,3 +152,28 @@ That session did not have the `ask-the-owner` skill in its repository: the skill
 in the request. Still untried: a session idle for 12 or 48 hours, and one that ended (what NaIA
 shows for it comes from Claude Code's own pages, not from a run); an expired permission was seen
 in phase 0 (`spike/phase-0/results.md`, check 5) but not since NaIA reads it.
+
+## When the owner sees the plan first
+
+Work that is expensive to get wrong is planned before it is built, and so is anything he asks to
+see the plan of: the box "Show me the plan before any code" in "Ask for a change" makes NaIA add
+the label `plan-first` to the issue (`[project.labels] plan = "…"` names it otherwise; NaIA makes
+the label when the repository lacks it). The session then follows the `propose-a-plan` skill:
+
+| Step | Who | What happens |
+| --- | --- | --- |
+| 1 | The session | Comments `<!-- naia:plan session=… -->` with the plan, parks the issue, writes no code |
+| 2 | The owner | Reads the plan on its card: what will exist, the steps, what he will see, what was decided for him, the risks |
+| 3 | The owner | Chooses "Approve the plan" or "Change something" (with his words), and presses "Send answer" |
+| 4 | NaIA | Writes his answer; an approval is the line `**Approved**` right under the answer mark |
+| 5 | The session | Approved: builds it. Otherwise: writes a new plan, and he sees that one |
+
+A plan is asked and answered like any question (the section above), so what holds there holds
+here: only his own comment counts, an answer is to the words he read, and a session that cannot
+be told leaves his answer on the issue. A part split from a request whose plan he approved
+carries the address of that approval, and is not planned again.
+
+A plan is shown as text. A session cannot yet show him a diagram or a picture.
+
+**Not verified yet**: a real session proposing a plan, being asked for changes, proposing again
+and building after the approval.
