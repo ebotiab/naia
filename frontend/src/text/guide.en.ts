@@ -629,6 +629,22 @@ export const guide: Guide = {
           kind: 'text',
           text: 'To change the model, edit the routine at claude.ai/code/routines. Nothing changes in NaIA.',
         },
+        { kind: 'heading', text: 'Where Codex reviews, on 10 December 2026' },
+        {
+          kind: 'table',
+          head: ['Project', 'The review'],
+          rows: [
+            [
+              'NaIA',
+              'Installed that day. It holds a change from the moment its `main` requires the status `Review`. That is a setting on GitHub that only you switch on: until you do, a change here can merge without the review.',
+            ],
+            [
+              'naia-sandbox',
+              'On, since that day: its `main` requires `Review` as well as `Backend`, `Frontend` and `Design`. It is where the review was tried.',
+            ],
+            ['enver and Oniel', 'Not installed. A change there merges without a review.'],
+          ],
+        },
         { kind: 'heading', text: 'Levels: how much model a task needs' },
         {
           kind: 'text',
@@ -734,6 +750,7 @@ export const guide: Guide = {
         'spike/phase-0/results.md',
         'docs/launch/README.md',
         'docs/review-gate/README.md',
+        '.github/workflows/review-gate.yml',
         '.agents/skills/get-it-reviewed/SKILL.md',
         'backend/src/naia/launch.py',
         'backend/src/naia/board.py',
