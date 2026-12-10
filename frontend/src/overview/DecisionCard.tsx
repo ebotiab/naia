@@ -1,4 +1,6 @@
 import { formatWhen } from '../lib/format'
+import { ReplyControl } from '../reply/ReplyControl'
+import { ToldControl } from '../reply/ToldControl'
 import { ShotStrip } from '../shots/ShotStrip'
 import { useText } from '../text/useText.ts'
 import { ApproveControl } from './ApproveControl'
@@ -10,6 +12,9 @@ const dot = { success: 'bg-kelp', pending: 'bg-beacon', failure: 'bg-coral' }
  * One thing that waits for the owner, always in the same shape: which task, what happens in one
  * sentence, why it matters in another, what it looks like if it can be seen, and one way forward. The technical detail (who works on it,
  * the checks) stays folded under "Details".
+ *
+ * When the task's session stopped to ask him something, the question takes the place of the two
+ * sentences and the way forward is his answer (reply/).
  */
 export function DecisionCard({ task }: { task: Task }) {
   const { text, language } = useText()
@@ -23,6 +28,12 @@ export function DecisionCard({ task }: { task: Task }) {
       ? { pull: task.pull.number, head: task.head }
       : null
   const approveLabel = task.reason === 'unmerged' ? text.mergeAgain : text.approve
+  // A question is answered on its issue: without one there is nowhere to write.
+  const asked = task.question && task.issue ? { question: task.question, issue: task.issue } : null
+  const asking = task.reason === 'blocked' ? asked : null
+  const unheard = task.reason === 'unheard' ? asked : null
+  // The filled button is the card's one way forward: an answer, an approval, or GitHub.
+  const acts = Boolean(approvable || asking || unheard)
 
   return (
     <article className="rounded-3xl border border-shoal bg-white p-6 sm:p-8 dark:border-trench dark:bg-reef">
@@ -32,8 +43,20 @@ export function DecisionCard({ task }: { task: Task }) {
         <span>{text.lastChange(formatWhen(task.updated_at, language))}</span>
       </p>
       <h2 className="mt-3 text-2xl font-semibold tracking-tight text-balance">{task.title}</h2>
-      <p className="mt-3 text-lg">{reason.what}</p>
-      <p className="mt-1 text-tide dark:text-haze">{reason.why}</p>
+      {asking ? (
+        <>
+          <p className="mt-3 text-tide dark:text-haze">{text.asks}</p>
+          <ReplyControl task={task} issue={asking.issue.number} question={asking.question} />
+        </>
+      ) : (
+        <>
+          <p className="mt-3 text-lg">{reason.what}</p>
+          <p className="mt-1 text-tide dark:text-haze">{reason.why}</p>
+        </>
+      )}
+      {unheard && (
+        <ToldControl task={task} issue={unheard.issue.number} question={unheard.question} />
+      )}
       {approvable && <ShotStrip task={task} {...approvable} approveLabel={approveLabel} />}
 
       <div className="mt-6 flex flex-wrap items-start gap-x-6 gap-y-4">
@@ -44,7 +67,7 @@ export function DecisionCard({ task }: { task: Task }) {
             target="_blank"
             rel="noreferrer"
             className={
-              approvable
+              acts
                 ? 'rounded-full border border-shoal px-5 py-2.5 font-semibold hover:border-tide dark:border-trench dark:hover:border-haze'
                 : 'rounded-full bg-ink px-5 py-2.5 font-semibold text-foam hover:bg-ink/85 dark:bg-mist dark:text-deep dark:hover:bg-mist/85'
             }

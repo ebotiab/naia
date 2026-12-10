@@ -84,6 +84,10 @@ export const es: Text = {
       what: 'Un cambio visible está listo y espera tu aprobación.',
       why: 'No se fusiona nada hasta que lo hayas visto.',
     },
+    unheard: {
+      what: 'Respondiste, pero la sesión no ha seguido.',
+      why: 'Tu respuesta está en la tarea. Puede que la sesión aún no lo sepa.',
+    },
     blocked: {
       what: 'El agente se ha parado y necesita una respuesta tuya.',
       why: 'La tarea no avanzará hasta que contestes.',
@@ -101,6 +105,31 @@ export const es: Text = {
       why: 'Sigue aprobado. Prueba a fusionarlo otra vez, o ábrelo para ver qué lo impide.',
     },
   },
+  // A session parked its task and asks him something; he answers here.
+  asks: 'Claude se ha parado y te pregunta:',
+  recommended: 'Recomendada',
+  questionMore: 'Más de Claude',
+  replyWords: 'O respóndele con tus palabras',
+  replyWordsOnly: 'Tu respuesta',
+  replySend: 'Enviar respuesta',
+  replyNote: 'Tu respuesta queda escrita en la tarea, y NaIA avisa a Claude para que la lea.',
+  answeredGoesOn: 'Respondiste. Claude sigue con ella.',
+  answeredWhen: (when: string) => `Respondiste ${when}.`,
+  tell: 'Avisar a la sesión',
+  tellAgain: 'Avisar a la sesión otra vez',
+  telling: 'Avisando a la sesión…',
+  notTold: 'Todavía no se ha avisado a la sesión.',
+  told: {
+    delivered: 'La sesión recibió el aviso, pero la tarea sigue parada.',
+    login:
+      'Tu permiso para hablar con las sesiones de Claude ha caducado. Abre la Terminal, ejecuta claude auth login y avisa a la sesión otra vez.',
+    gone: 'La sesión ya terminó, así que no puede seguir con la tarea.',
+    refused: 'Claude no entregó el aviso. Abre la sesión para ver por qué.',
+    unknown: 'NaIA no sabe si el aviso llegó a la sesión.',
+    no_cli: 'NaIA no encontró Claude Code en este Mac, así que no pudo avisar a la sesión.',
+    no_session: 'NaIA no sabe qué sesión hizo la pregunta. Abre la tarea en GitHub.',
+  },
+
   checkStates: { success: 'superada', pending: 'esperando', failure: 'fallida' },
   engines: { claude: 'Claude', codex: 'Codex' },
 

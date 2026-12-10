@@ -5,6 +5,7 @@ import type { components } from '../src/api/schema.d.ts'
 export type Overview = components['schemas']['Overview']
 export type ProjectView = components['schemas']['ProjectView']
 export type Task = components['schemas']['Task']
+export type Question = components['schemas']['Question']
 
 /** The moment every test's data is read at; waits are counted back from it. */
 export const READ_AT = '2026-12-09T15:00:00Z'
@@ -24,8 +25,11 @@ export function task(fields: Partial<Task> & Pick<Task, 'state'>): Task {
     updated_at: '2026-12-09T12:00:00Z',
     head: null,
     automatic: false,
+    question: null,
     can_launch: false,
     launched: null,
+    told: null,
+    session_url: null,
     ...fields,
   }
 }
@@ -54,6 +58,23 @@ export function overview(projects: ProjectView[], fields: Partial<Overview> = {}
     problem: null,
     projects_file: '/Users/owner/.naia/projects.toml',
     read_at: READ_AT,
+    ...fields,
+  }
+}
+
+/** What a session asks, in the agreed form: two options, the first recommended. */
+export function question(fields: Partial<Question> = {}): Question {
+  return {
+    id: 41,
+    asked_at: '2026-12-09T14:30:00Z',
+    text: 'The week can start on Monday or on today. Which do you prefer?',
+    why: 'It changes which days you see when you open the app.',
+    options: [
+      { label: 'It starts on Monday', recommended: true },
+      { label: 'It starts on today', recommended: false },
+    ],
+    details: 'I read Week.tsx. Both are a one-line change.',
+    answered_at: null,
     ...fields,
   }
 }

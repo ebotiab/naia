@@ -1,0 +1,241 @@
+import { en } from '../src/text/en.ts'
+import { es } from '../src/text/es.ts'
+import { expect, mockApi, test } from './api.ts'
+import { overview, project, question, task } from './overview.ts'
+
+// A session parked its task and asks the owner something: he reads it in "Needs you", answers
+// with an option or his own words, and NaIA writes the answer on the task and tells the session.
+
+const ISSUE = 'https://github.com/ebotiab/naia-sandbox/issues/7'
+const SESSION = 'https://claude.ai/code/session_01'
+const asking = task({ state: 'needs_you', reason: 'blocked', question: question() })
+const told = { at: '2026-12-09T14:58:00Z', outcome: 'delivered' } as const
+
+function board(...tasks: ReturnType<typeof task>[]) {
+  return {
+    'GET /api/overview': { json: overview([project('naia-sandbox', tasks)]) },
+    'GET /api/session': { json: { token: 'the-token' } },
+  }
+}
+
+test('a question shows what is asked, why, and the options, and sends the one he chose', async ({
+  page,
+}) => {
+  const api = await mockApi(page, {
+    ...board(asking),
+    'POST /api/reply': { json: { comment: `${ISSUE}#issuecomment-42`, told } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText(en.asks)
+  await expect(card).not.toContainText(en.reasons.blocked.what)
+  const options = card.getByRole('group', { name: question().text })
+  await expect(options).toBeVisible()
+  await expect(card).toContainText('It changes which days you see when you open the app.')
+  await expect(options.getByRole('radio')).toHaveCount(2)
+  await expect(options.getByText(en.recommended)).toHaveCount(1)
+  await expect(options.getByRole('radio', { name: /It starts on Monday/ })).not.toBeChecked()
+  const send = card.getByRole('button', { name: en.replySend })
+  await expect(send).toBeDisabled()
+
+  await options.getByRole('radio', { name: /It starts on Monday/ }).check()
+  await expect(send).toBeEnabled()
+  // Choosing is not sending.
+  expect(api.sent('POST /api/reply')).toEqual([])
+  await send.click()
+
+  await expect(card.getByRole('status')).toHaveText(en.answeredGoesOn)
+  expect(api.sent('POST /api/reply')).toEqual([
+    {
+      repo: 'ebotiab/naia-sandbox',
+      issue: 7,
+      question: 41,
+      option: 'It starts on Monday',
+      text: '',
+    },
+  ])
+  const request = api.requests.find((r) => r.key === 'POST /api/reply')
+  expect(request?.headers['x-naia-token']).toBe('the-token')
+})
+
+test('he can add his own words to an option, or answer with words alone', async ({ page }) => {
+  const api = await mockApi(page, {
+    ...board(asking),
+    'POST /api/reply': { json: { comment: `${ISSUE}#issuecomment-42`, told } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('textbox', { name: en.replyWords }).fill('  Neither: start on Sunday. ')
+  await card.getByRole('button', { name: en.replySend }).click()
+  await expect(card.getByRole('status')).toBeVisible()
+  expect(api.sent('POST /api/reply')).toEqual([
+    {
+      repo: 'ebotiab/naia-sandbox',
+      issue: 7,
+      question: 41,
+      option: null,
+      text: 'Neither: start on Sunday.',
+    },
+  ])
+})
+
+test('an open question takes only his words', async ({ page }) => {
+  const open = task({
+    state: 'needs_you',
+    reason: 'blocked',
+    question: question({ text: 'What should the button say?', options: [], why: null }),
+  })
+  await mockApi(page, board(open))
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText('What should the button say?')
+  await expect(card.getByRole('radio')).toHaveCount(0)
+  const send = card.getByRole('button', { name: en.replySend })
+  await expect(send).toBeDisabled()
+  await card.getByRole('textbox', { name: en.replyWordsOnly }).fill('   ')
+  await expect(send).toBeDisabled()
+  await card.getByRole('textbox', { name: en.replyWordsOnly }).fill('Save')
+  await expect(send).toBeEnabled()
+})
+
+test('what a session wrote is shown as text, never as a page', async ({ page }) => {
+  const markup = '<b>bold</b> <img src=x onerror=alert(1)> [a link](https://example.com)'
+  const odd = task({
+    state: 'needs_you',
+    reason: 'blocked',
+    question: question({
+      text: markup,
+      why: markup,
+      details: markup,
+      options: [{ label: markup, recommended: false }],
+    }),
+  })
+  await mockApi(page, board(odd))
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card.getByText(markup, { exact: true }).first()).toBeVisible()
+  await expect(card.locator('b, img')).toHaveCount(0)
+  await expect(card.locator('a[href*="example.com"]')).toHaveCount(0)
+})
+
+test('what the session added stays folded', async ({ page }) => {
+  await mockApi(page, board(asking))
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card.getByText('I read Week.tsx.', { exact: false })).toBeHidden()
+  await card.getByText(en.questionMore).click()
+  await expect(card.getByText('I read Week.tsx.', { exact: false })).toBeVisible()
+})
+
+test('a refusal is said next to the button', async ({ page }) => {
+  await mockApi(page, {
+    ...board(asking),
+    'POST /api/reply': {
+      status: 409,
+      json: { detail: 'The session asked something else since. Look at its new question.' },
+    },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('radio', { name: /It starts on today/ }).check()
+  await card.getByRole('button', { name: en.replySend }).click()
+  await expect(card.getByRole('alert')).toHaveText(
+    'The session asked something else since. Look at its new question.',
+  )
+})
+
+test('an answer the session could not be told of says why at once', async ({ page }) => {
+  await mockApi(page, {
+    ...board(asking),
+    'POST /api/reply': {
+      json: {
+        comment: `${ISSUE}#issuecomment-42`,
+        told: { at: '2026-12-09T15:00:00Z', outcome: 'login' },
+      },
+    },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('radio', { name: /It starts on Monday/ }).check()
+  await card.getByRole('button', { name: en.replySend }).click()
+  await expect(card.getByRole('status')).toContainText(en.told.login)
+})
+
+test('an answer the session has not heard of says why and can be told again', async ({ page }) => {
+  const unheard = task({
+    state: 'needs_you',
+    reason: 'unheard',
+    question: question({ answered_at: '2026-12-09T14:40:00Z' }),
+    told: { at: '2026-12-09T14:41:00Z', outcome: 'login' },
+    session_url: SESSION,
+  })
+  const api = await mockApi(page, {
+    ...board(unheard),
+    'POST /api/tell': { json: told },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText(en.reasons.unheard.what)
+  await expect(card).toContainText(en.told.login)
+  await expect(card).toContainText('claude auth login')
+  // The question is answered: nothing to choose any more.
+  await expect(card.getByRole('radio')).toHaveCount(0)
+  await expect(card.getByRole('button', { name: en.replySend })).toHaveCount(0)
+  await expect(card.getByRole('link', { name: en.openSession })).toHaveAttribute('href', SESSION)
+
+  await card.getByRole('button', { name: en.tellAgain }).click()
+  await expect(card.getByRole('status')).toHaveText(en.answeredGoesOn)
+  expect(api.sent('POST /api/tell')).toEqual([{ repo: 'ebotiab/naia-sandbox', issue: 7 }])
+  const request = api.requests.find((r) => r.key === 'POST /api/tell')
+  expect(request?.headers['x-naia-token']).toBe('the-token')
+})
+
+test('an answer nobody told the session of yet offers to tell it', async ({ page }) => {
+  const unheard = task({
+    state: 'needs_you',
+    reason: 'unheard',
+    question: question({ answered_at: '2026-12-09T14:40:00Z' }),
+  })
+  await mockApi(page, {
+    ...board(unheard),
+    'POST /api/tell': { status: 409, json: { detail: 'The session was told a moment ago.' } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText(en.notTold)
+  await expect(card.getByRole('link', { name: en.openSession })).toHaveCount(0)
+  await card.getByRole('button', { name: en.tell }).click()
+  await expect(card.getByRole('alert')).toHaveText('The session was told a moment ago.')
+})
+
+test('on the board, a task he answered says that Claude goes on', async ({ page }) => {
+  const going = task({
+    state: 'in_progress',
+    question: question({ answered_at: '2026-12-09T14:40:00Z' }),
+    told,
+  })
+  await mockApi(page, board(going, task({ id: 'other', state: 'in_progress', title: 'Another' })))
+  await page.goto('/board')
+  const column = page.getByRole('region', { name: en.states.in_progress })
+  await expect(column.getByText(en.answeredGoesOn)).toHaveCount(1)
+})
+
+test('a parked task whose session asked nothing is the card it was', async ({ page }) => {
+  await mockApi(page, board(task({ state: 'needs_you', reason: 'blocked' })))
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText(en.reasons.blocked.what)
+  await expect(card).toContainText(en.reasons.blocked.why)
+  await expect(card.getByRole('button', { name: en.replySend })).toHaveCount(0)
+  await expect(card.getByRole('link', { name: en.openOnGitHub })).toHaveAttribute('href', ISSUE)
+})
+
+test('the card speaks Spanish too', async ({ page }) => {
+  await mockApi(page, board(asking))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'ES', exact: true }).click()
+  const card = page.getByRole('article')
+  await expect(card).toContainText(es.asks)
+  await expect(card.getByRole('button', { name: es.replySend })).toBeVisible()
+  await expect(card.getByText(es.recommended)).toBeVisible()
+})

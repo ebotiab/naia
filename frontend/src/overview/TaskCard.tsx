@@ -34,6 +34,12 @@ export function TaskCard({ task }: { task: Task }) {
         )}
         <span className="ml-auto">{formatWhen(task.updated_at, language)}</span>
       </p>
+      {
+        // He answered its session's question a moment ago and the session was told.
+        task.state === 'in_progress' && task.told?.outcome === 'delivered' && (
+          <p className="mt-3 text-xs">{text.answeredGoesOn}</p>
+        )
+      }
       {task.issue && <LaunchControl task={task} issue={task.issue.number} />}
     </li>
   )
