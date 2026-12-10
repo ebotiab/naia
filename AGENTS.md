@@ -57,13 +57,21 @@ never use its port.
 - `scripts/naia-service.sh`: `make install` and `make uninstall`.
 - `docs/design-gate/`: what a project needs so that the owner approves its visible changes, and
   the agreement on the screenshots artifact. Change `shots.py` and that README together.
+- `docs/review-gate/`: what a project needs so that every change is read by an agent that did
+  not write it before it merges, with the workflow that sets the status `Review`. Its rules are
+  a `jq` program inside the workflow, run by `backend/tests/test_review_gate.py`. Change the
+  workflow, `reply.py` (the owner's pass) and that README together. NaIA's own repository does
+  not have the gate yet (no `.github/workflows/review-gate.yml`): it takes it after the trial
+  on the sandbox.
 - `docs/launch/`: what a project needs so that NaIA can start sessions on it, with the routine's
   saved prompt. Change `launch.py`, `ask.py`, `reply.py`, `tell.py` and that README together.
 - `.agents/skills/take-a-request/`: how a session turns the owner's words into tasks.
 - `.agents/skills/ask-the-owner/`: how a session asks him something, in the form NaIA shows as
   a card he answers. `.agents/skills/propose-a-plan/`: how it shows him what it intends to
-  build, which he approves or changes before any code. Change `questions.py` and those two
-  skills together: they agree on the forms, and `reply.py` on the line that approves.
+  build, which he approves or changes before any code. `.agents/skills/get-it-reviewed/`: how
+  it gets its pull request reviewed, and asks him when the review does not settle. Change
+  `questions.py` and those three skills together: they agree on the forms, and `reply.py` on
+  the line that approves.
 
 **Rules of this project.**
 
@@ -96,6 +104,12 @@ never use its port.
   approval is the word `approved` in the first line of his answer (`<!-- naia:answer
   question=… approved -->`), which only NaIA writes: nothing he or a session wrote under it can
   pass for one.
+- In a project whose `main` requires the status `Review` (`docs/review-gate/`), every pull
+  request waits for it: right after opening one, and after every push to it, a session follows
+  the `get-it-reviewed` skill, and the task is not done while `Review` is pending or failing. A session never sets `Review` or `Design`,
+  never edits, deletes or resolves the reviewer's comments, never writes `@codex` followed by
+  anything but `review`, and never writes a `naia:pass`: only NaIA does, for the owner, when he
+  presses "Merge it as it is".
 - A comment is a question or an answer only when its author is the repository's owner
   (`questions.py`): on a public repository anyone can comment.
 - An issue with a `naia:claim` comment is taken, whatever its labels say: never take it from the
@@ -126,6 +140,18 @@ never use its port.
 - GitHub's GraphQL does not say whether a comment came through an app; the REST API does
   (`performed_via_github_app`). That is why the board reads comments by their author's
   association, and `reply.py` reads one comment through REST before it says "the owner answered".
+- Codex does not review by itself here, whatever its "Automatic review" switch says: someone
+  must write `@codex review`. Its verdict is a comment, not a status, and its form is its own
+  (`docs/review-gate/README.md` has what was seen). REST calls it `chatgpt-codex-connector[bot]`
+  and GraphQL `chatgpt-codex-connector`.
+- GitHub does not start a `pull_request_target` workflow on a public repository unless its
+  Actions policy allows it: the run ends at once as a "startup failure", and only the run's
+  page says why. The review gate starts with the project's checks instead (`workflow_run`),
+  as the design gate does.
+- A commit status belongs to a commit, not to a pull request: the same commit in a pull request
+  into another branch carries it too. Both gates refuse a pull request that does not go into
+  `main` for that reason, and the review gate ignores a verdict written before a pull request
+  was moved to `main`: it was about another difference.
 - Playwright's `getByRole(…, { name })` matches part of a name: `Chapters` also finds the
   navigation called `Other chapters`, and `naia` the sentence "NaIA starts no sessions". Pass
   `exact: true`, or filter by an exact text inside.

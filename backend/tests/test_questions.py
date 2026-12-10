@@ -4,6 +4,7 @@ import datetime as dt
 
 import pytest
 
+from naia import questions
 from naia.github import Comment, Issue, Unlabeled
 from naia.questions import (
     Asked,
@@ -449,3 +450,56 @@ def test_nothing_is_marked_as_cut_when_all_of_it_shows() -> None:
 )
 def test_what_does_not_all_show_is_marked_as_cut(body: str) -> None:
     assert asked(comment(1, body)).question.cut
+
+
+REVIEW = f"""<!-- naia:review session={SESSION} -->
+### Review
+The reviewer still objects to one thing after three tries.
+
+### What I think
+The list is never empty there: it is checked two lines above.
+
+### Details
+Tried: a guard, then a test; it asked for both again.
+"""
+
+
+def test_a_review_gives_what_is_not_settled_and_what_the_session_thinks() -> None:
+    found = asked(comment(1, REVIEW))
+    review = found.question
+    assert review.kind == "review"
+    assert review.text == "The reviewer still objects to one thing after three tries."
+    assert review.why == "The list is never empty there: it is checked two lines above."
+    assert review.details == "Tried: a guard, then a test; it asked for both again."
+    assert (review.options, review.steps, review.decisions) == ([], [], [])
+    assert (review.shows, review.risks, review.cut) == (None, None, False)
+    assert found.session == SESSION
+
+
+def test_a_review_names_no_options_of_its_own() -> None:
+    # Its two answers are NaIA's own words: a session cannot add one called "Merge it".
+    body = REVIEW + "\n### Options\n- Merge it as it is (recommended)\n"
+    review = asked(comment(1, body)).question
+    assert review.options == []
+    assert review.cut is True
+
+
+def test_a_review_is_cut_to_size() -> None:
+    body = f"<!-- naia:review -->\n### Review\n{'a' * 700}\n### What I think\n{'b' * 700}\n"
+    review = asked(comment(1, body)).question
+    assert (len(review.text), len(review.why or "")) == (questions.TEXT, questions.THINKS)
+    assert review.cut is True
+
+
+def test_a_review_without_the_form_is_still_a_review_he_can_read() -> None:
+    review = asked(comment(1, "<!-- naia:review -->\nIt keeps finding the same thing.")).question
+    assert (review.kind, review.text) == ("review", "It keeps finding the same thing.")
+
+
+def test_a_review_is_answered_like_any_question() -> None:
+    found = asked(
+        comment(1, REVIEW, minutes=1),
+        comment(2, answer_mark(1, approved=True) + "\n\n**Approved**", minutes=2),
+    )
+    assert found.answer == 2
+    assert found.question.answered_at is not None

@@ -10,7 +10,8 @@ nowhere, so NaIA is never out of step with it. Everything here is a pure functio
 | ready       | Approved, and nobody took it                                                  |
 | in_progress | Approved, and claimed in a comment or with an in-progress label               |
 | checking    | An open pull request whose checks are running, or just finished               |
-| needs_you   | Blocked (its session may ask a question); or green and waiting at the gate;  |
+| needs_you   | Blocked (its session may ask a question; a change he passed is not blocked:   |
+|             | its pull request decides); or green and waiting at the gate;                 |
 |             | or not moving for too long                                                    |
 | done        | Closed during the last week                                                   |
 """
@@ -33,6 +34,7 @@ State = Literal["idea", "ready", "in_progress", "checking", "needs_you", "done"]
 #: sets this one, from NaIA's record).
 Reason = Literal["design", "blocked", "unheard", "stuck", "stalled", "unmerged"]
 Engine = Literal["claude", "codex"]
+Review = Literal["waiting", "problems"]
 
 #: A pull request that stays red, or green and unmerged, this long is not moving by itself.
 STUCK_AFTER = timedelta(hours=2)
@@ -81,6 +83,11 @@ class Task(BaseModel):
     #: For a request of the owner's that a session split into parts (the `take-a-request`
     #: skill): how many of them are done. None for any other task.
     parts: Parts | None = None
+    #: Where the review of its pull request stands, from the project's review check: `waiting`
+    #: for the reviewer, or it found `problems`. None once it passed, and without a pull request.
+    review: Review | None = None
+    #: What the reviewer found, in its own titles (github.py); empty when it found nothing.
+    findings: list[str] = []
     #: What the session that parked the task asks the owner (questions.py); None when it asked
     #: nothing in the agreed form, and for a task that is not parked.
     question: Question | None = None
@@ -123,10 +130,17 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
         if labels & {label.casefold() for label in project.labels.blocked}:
             asked = latest_question(issue, project.labels.blocked)
             answered = asked is not None and asked.question.answered_at is not None
+            if pull is not None and asked and asked.question.kind == "review" and asked.approved:
+                # He passed its change, and NaIA merges it: what is left is the pull request's
+                # own way to main, the look he has to approve included, whether or not the
+                # session is still there to take the label off. Nothing merges on these words:
+                # the review gate asks for his pass on the pull request itself.
+                tasks.append(_task(project, *_judge(pull, project, now), issue, pull))
+                continue
             task = _task(project, "needs_you", "unheard" if answered else "blocked", issue, pull)
             tasks.append(task.model_copy(update={"question": asked.question}) if asked else task)
         elif pull is not None:
-            tasks.append(_task(project, *_judge(pull, project.gate, now), issue, pull))
+            tasks.append(_task(project, *_judge(pull, project, now), issue, pull))
         elif project.labels.queue.casefold() in labels:
             continue
         elif project.labels.approved.casefold() not in labels:
@@ -156,7 +170,7 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
             )
         else:
             tasks.append(_task(project, "ready", None, issue, None))
-    tasks.extend(_task(project, *_judge(pull, project.gate, now), None, pull) for pull in alone)
+    tasks.extend(_task(project, *_judge(pull, project, now), None, pull) for pull in alone)
     return in_order(tasks)
 
 
@@ -190,11 +204,12 @@ def _issue_of(pull: PullRequest, open_issues: dict[int, Issue]) -> int | None:
     return None
 
 
-def _judge(pull: PullRequest, gate: str, now: datetime) -> tuple[State, Reason | None]:
+def _judge(pull: PullRequest, project: Project, now: datetime) -> tuple[State, Reason | None]:
     """Where a pull request stands, from the checks of its last commit."""
     if pull.draft:
         # Its author says it is not ready: nothing to approve, nothing to merge, nothing stuck.
         return "checking", None
+    gate = project.gate
     others = [check.state for check in pull.checks if check.name != gate]
     gate_state = next((check.state for check in pull.checks if check.name == gate), None)
     old = now - pull.updated_at > STUCK_AFTER
@@ -202,10 +217,27 @@ def _judge(pull: PullRequest, gate: str, now: datetime) -> tuple[State, Reason |
         # The agent that opened it is expected to fix it; only a failure that stays is the owner's.
         return ("needs_you", "stuck") if old else ("checking", None)
     if "pending" in others:
-        return "checking", None
+        # The look is not asked for while the review is pending: the change may still be
+        # rewritten. A review that is the only thing pending for this long was never asked for,
+        # or the reviewer does not answer: nobody else will notice.
+        running = [
+            check.name
+            for check in pull.checks
+            if check.state == "pending" and check.name not in (gate, project.review)
+        ]
+        return ("needs_you", "stuck") if old and not running else ("checking", None)
     if others and gate_state == "pending":
         return "needs_you", "design"
     return ("needs_you", "stuck") if old else ("checking", None)
+
+
+def _review(pull: PullRequest | None, project: Project) -> Review | None:
+    """What the project's review check says of the pull request's last commit."""
+    checks = pull.checks if pull else []
+    state = next((check.state for check in checks if check.name == project.review), None)
+    if state == "pending":
+        return "waiting"
+    return "problems" if state == "failure" else None
 
 
 _HEADING = re.compile(r"\s{0,3}#{1,6}\s+(?P<name>.*?)\s*#*\s*")
@@ -272,5 +304,7 @@ def _task(
         head=pull.head if pull else None,
         automatic=pull is not None and issue is None and _is_bot(pull.author),
         checks=pull.checks if pull else [],
+        review=_review(pull, project),
+        findings=pull.findings if pull else [],
         updated_at=max(issue.updated_at, pull.updated_at) if issue and pull else lead.updated_at,
     )

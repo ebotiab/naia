@@ -18,6 +18,7 @@ function task(id: string, fields: Partial<Task> = {}): Task {
     updated_at: '2026-12-09T12:00:00Z',
     head: null,
     automatic: false,
+    findings: [],
     can_launch: false,
     launched: null,
     ...fields,

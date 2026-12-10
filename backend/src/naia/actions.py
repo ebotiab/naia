@@ -15,7 +15,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
-Kind = Literal["approve", "launch", "update", "ask", "reply", "tell"]
+Kind = Literal["approve", "launch", "update", "ask", "reply", "tell", "pass"]
 Outcome = Literal["started", "done", "failed", "unknown"]
 
 _TABLE = """
@@ -37,11 +37,11 @@ class Action(BaseModel):
     id: int
     kind: Kind
     repo: str
-    #: The pull request of an approval; the issue of a launch, of a reply and of telling its
+    #: The pull request of an approval and of a pass; the issue of a launch, of a reply and of telling its
     #: session; 0 for an update of NaIA itself and for a request, whose issue does not exist yet
     #: when it is written down.
     number: int
-    #: The commit that was approved, the launch code sent to the session, the commit an update
+    #: The commit that was approved or passed, the launch code sent to the session, the commit an update
     #: brings, a digest of a request's words (to tell the same request sent twice), or the
     #: question a reply answers and a session is told about (the question comment's number).
     code: str

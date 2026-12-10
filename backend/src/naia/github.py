@@ -7,6 +7,7 @@ the board needs (`QUERY`). This module only reads.
 
 import asyncio
 import json
+import re
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 from pathlib import Path
@@ -47,6 +48,9 @@ class PullRequest(BaseModel):
     #: The issues GitHub will close when it merges ("Closes #7").
     closes: list[int]
     checks: list[Check]
+    #: What the reviewer wrote on it and still applies: the title of each of its findings, cut
+    #: to size. An agent's words: data, shown as text.
+    findings: list[str] = []
 
 
 class Comment(BaseModel):
@@ -143,6 +147,10 @@ query($owner: String!, $name: String!) {{
           ... on CheckRun {{ name status conclusion }}
           ... on StatusContext {{ context state }}
         }} }} }} }} }} }}
+        reviewThreads(last: 30) {{ nodes {{
+          isOutdated
+          comments(first: 1) {{ nodes {{ author {{ login __typename }} body }} }}
+        }} }}
       }}
     }}
   }}
@@ -292,7 +300,41 @@ def _pull(node: dict[str, Any]) -> PullRequest:
         updated_at=node["updatedAt"],
         closes=[issue["number"] for issue in node["closingIssuesReferences"]["nodes"]],
         checks=_checks(rollup["contexts"]["nodes"]) if rollup else [],
+        findings=_findings((node.get("reviewThreads") or {"nodes": []})["nodes"]),
     )
+
+
+#: The agent that reviews pull requests, as GraphQL names it: Codex's GitHub app.
+REVIEWER = "chatgpt-codex-connector"
+#: The most findings a pull request shows, and the most of each, in characters.
+FINDINGS, FINDING = 8, 200
+#: What comes before a finding's title: the badge of its priority, an image inside two tags.
+_BADGE = re.compile(r"<sub>.*?</sub>|</?sub>|!\[[^\]]*\]\([^)]*\)")
+
+
+def _findings(threads: list[dict[str, Any]]) -> list[str]:
+    """The titles of the reviewer's findings that still apply to the pull request's code.
+
+    A finding is a review thread the reviewer opened; its title is the first line of what it
+    wrote there, in bold after a badge. A thread GitHub marks outdated is about lines that
+    changed since: it is left out. Whether a thread was marked resolved is not asked: anyone
+    can resolve one.
+    """
+    found: list[str] = []
+    for thread in threads:
+        opening = next(iter(thread["comments"]["nodes"]), None)
+        author = (opening or {}).get("author") or {}
+        if (
+            opening is None
+            or thread["isOutdated"]
+            or (author.get("login"), author.get("__typename")) != (REVIEWER, "Bot")
+        ):
+            continue
+        first = opening["body"].strip().splitlines()[0] if opening["body"].strip() else ""
+        title = " ".join(_BADGE.sub("", first).replace("**", "").split())
+        if title:
+            found.append(title if len(title) <= FINDING else title[: FINDING - 1].rstrip() + "…")
+    return found[:FINDINGS]
 
 
 #: When a check ran more than once for a commit, the result that counts: the worst one.

@@ -14,6 +14,7 @@ repo = "ebotiab/naia-sandbox"
 repo = "ebotiab/enver"
 name = "Enver"
 gate = "Diseño"
+review = "Revisión"
 
 [project.labels]
 approved = "listo"
@@ -41,6 +42,7 @@ def test_loads_the_projects_with_their_labels(tmp_path: Path) -> None:
     assert sandbox.labels.in_progress == []
     assert sandbox.labels.queue == "queue"
     assert (enver.name, enver.gate) == ("Enver", "Diseño")
+    assert (sandbox.review, enver.review) == ("Review", "Revisión")
     assert enver.labels.approved == "listo"
     assert enver.labels.blocked == ["bloqueada", "aparcada"]
     assert enver.labels.in_progress == ["en curso"]

@@ -44,7 +44,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'planned',
-          text: 'Codex está planeado como segundo agente, para escribir código y para revisar el de Claude. Hoy no participa: todas las sesiones que arranca NaIA son de Claude. El capítulo 5 lo explica.',
+          text: 'Codex está planeado como segundo agente que escriba código. Hoy solo revisa: en un proyecto preparado para ello, lee cada cambio antes de que se fusione. Todas las sesiones que arranca NaIA son de Claude. El capítulo 5 lo explica.',
         },
         { kind: 'heading', text: 'Lo que ves' },
         {
@@ -377,7 +377,7 @@ export const guide: Guide = {
             [
               'El agente se ha parado y necesita una respuesta tuya.',
               'Una sesión puso a la issue la etiqueta `parked`: tiene una pregunta para ti, o lo intentó y no pudo terminar.',
-              'Si te pregunta algo, la tarjeta enseña la pregunta y sus opciones: elige una o escribe, y después «Enviar respuesta». NaIA escribe tu respuesta en la tarea y avisa a la sesión. Si te propone un plan, la tarjeta lo enseña: «Aprobar el plan» o «Cambiar algo». Si no, lee lo que escribió en la issue.',
+              'Si te pregunta algo, la tarjeta enseña la pregunta y sus opciones: elige una o escribe, y después «Enviar respuesta». NaIA escribe tu respuesta en la tarea y avisa a la sesión. Si te propone un plan, la tarjeta lo enseña: «Aprobar el plan» o «Cambiar algo». Si la revisión de su cambio no se resolvió, la tarjeta enseña lo que escribió el revisor y lo que opina la sesión: «Fusiónalo así» o «Dile qué hacer». Si no, lee lo que escribió en la issue.',
             ],
             [
               'Respondiste, pero la sesión no ha seguido.',
@@ -567,7 +567,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'planned',
-          text: 'Hay dos cosas planeadas: un segundo agente que revise cada pull request (fase 1 del plan, sin construir; la fase 2 lo convierte en una comprobación que tiene que pasar), y una aprobación que solo pueda dar una GitHub App tuya (fase 2), para que deje de apoyarse en una barrera que Anthropic puede cambiar.',
+          text: 'Un segundo agente revisa ya cada pull request en un proyecto preparado para ello, como una comprobación que tiene que pasar (capítulo 5). Sigue planeada una aprobación que solo pueda dar una GitHub App tuya (fase 2), para que deje de apoyarse en una barrera que Anthropic puede cambiar.',
         },
       ],
       sources: [
@@ -589,7 +589,7 @@ export const guide: Guide = {
     {
       id: 'models',
       title: 'Agentes y modelos',
-      lead: 'Hoy trabaja un solo agente, Claude. Un proyecto puede tener una rutina para cada nivel, para que cada tarea la haga el modelo que su nivel pide. Codex está planeado.',
+      lead: 'Hoy escribe un solo agente, Claude. En un proyecto preparado para ello otro, Codex, lee cada cambio antes de que se fusione. Un proyecto puede tener una rutina para cada nivel, para que cada tarea la haga el modelo que su nivel pide.',
       blocks: [
         { kind: 'heading', text: 'Cómo es hoy' },
         {
@@ -597,7 +597,12 @@ export const guide: Guide = {
           cards: [
             {
               title: 'Un agente: Claude',
-              text: 'Todas las sesiones que arranca NaIA son sesiones de Claude Code en la nube. Codex no se ofrece en ningún sitio de NaIA.',
+              text: 'Todas las sesiones que arranca NaIA son sesiones de Claude Code en la nube. Codex no escribe código: NaIA no lo ofrece en ningún sitio.',
+              status: 'today',
+            },
+            {
+              title: 'Cada cambio lo lee Codex',
+              text: 'En un proyecto preparado para ello, nada se fusiona hasta que Codex ha leído el último commit y no ha encontrado nada. La sesión pide la revisión, corrige lo que encuentre y la pide otra vez, tres veces como mucho. Si no se resuelve, decides tú en una tarjeta: «Fusiónalo así» o «Dile qué hacer». Solo tú puedes pasar por encima del revisor.',
               status: 'today',
             },
             {
@@ -665,7 +670,7 @@ export const guide: Guide = {
         { kind: 'heading', text: 'Cómo evitan pisarse las sesiones' },
         {
           kind: 'text',
-          text: 'Entre Claude y Codex no hay nada que coordinar, porque solo trabaja Claude. Lo que coordina a una sesión con otra es GitHub.',
+          text: 'Claude escribe y Codex, donde un proyecto lo tiene, solo lee, así que entre ellos no hay nada que coordinar. Lo que coordina a una sesión con otra es GitHub.',
         },
         {
           kind: 'list',
@@ -687,8 +692,8 @@ export const guide: Guide = {
               status: 'planned',
             },
             {
-              title: 'Cada cambio lo revisa el otro agente',
-              text: 'Codex revisaría los pull requests de Claude y Claude los de Codex, como una comprobación que tiene que pasar.',
+              title: 'Claude revisa lo que escriba Codex',
+              text: 'En un proyecto preparado para ello, Codex ya revisa los pull requests de Claude. Cuando Codex también escriba código, Claude revisaría los suyos de la misma forma.',
               status: 'planned',
             },
             {
@@ -700,7 +705,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: 'Nada de esto se puede construir antes de hacer cuatro pruebas con tus cuentas. Son de la fase 0 del plan y no se han ejecutado.',
+          text: 'Nada de esto se puede construir antes de hacer tres pruebas con tus cuentas que no se han ejecutado. Son de la fase 0 del plan.',
         },
         {
           kind: 'table',
@@ -714,7 +719,7 @@ export const guide: Guide = {
             [
               '10',
               'Cuánto tarda Codex en revisar, y si su revisión se puede distinguir.',
-              'Sin ejecutar',
+              'Ejecutada el 10 de diciembre de 2026: responde en uno o dos minutos cuando se le pide, nunca por su cuenta, y un programa puede leer su veredicto.',
             ],
             [
               '11',
@@ -736,6 +741,8 @@ export const guide: Guide = {
         'docs/plan.md',
         'spike/phase-0/results.md',
         'docs/launch/README.md',
+        'docs/review-gate/README.md',
+        '.agents/skills/get-it-reviewed/SKILL.md',
         'backend/src/naia/launch.py',
         'backend/src/naia/board.py',
         '.agents/skills/take-the-next-issue/SKILL.md',
@@ -806,7 +813,7 @@ export const guide: Guide = {
             },
             {
               title: 'Un segundo par de ojos',
-              text: 'Un cambio arriesgado lo revisa un agente que no lo escribió y que solo recibe la tarea y el cambio. Lo que encuentra se corrige, o se responde en el pull request.',
+              text: 'En un proyecto preparado para ello, cada cambio lo lee un agente que no lo escribió antes de fusionarse. Lo que encuentra se corrige, o llega a ti. Un cambio arriesgado lo revisa además un agente que solo recibe la tarea y el cambio.',
               status: null,
             },
             {
@@ -871,7 +878,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'planned',
-          text: 'Dos prácticas del plan no están puestas: un revisor para cada pull request, a ser posible el otro agente, y llevar las reglas que deben cumplirse siempre de las instrucciones escritas a hooks que las hagan cumplir.',
+          text: 'Una práctica del plan no está puesta: llevar las reglas que deben cumplirse siempre de las instrucciones escritas a hooks que las hagan cumplir.',
         },
       ],
       sources: [
@@ -1120,18 +1127,18 @@ export const guide: Guide = {
           rows: [
             [
               '0 · Pruebas con tus cuentas',
-              'Ocho de doce se ejecutaron el 9 de diciembre de 2026: qué puede hacer una sesión en GitHub, lanzar con su reclamo, la puerta, las capturas, un mensaje a una sesión, las señales de una sesión, la cola avanzando sola, una sesión que corrige lo que pide un comentario.',
-              'Las pruebas 9 a 12: tres sobre Codex, y elegir el modelo en cada lanzamiento. La del mensaje a una sesión tras una espera larga está a medias.',
+              'Nueve de doce se ejecutaron el 9 y el 10 de diciembre de 2026: qué puede hacer una sesión en GitHub, lanzar con su reclamo, la puerta, las capturas, un mensaje a una sesión, las señales de una sesión, la cola avanzando sola, una sesión que corrige lo que pide un comentario, cómo revisa Codex.',
+              'Las pruebas 9, 11 y 12: dos sobre Codex escribiendo código, y elegir el modelo en cada lanzamiento. La del mensaje a una sesión tras una espera larga está a medias.',
             ],
             [
               '1 · La cabina',
               '«Te necesita» con el antes y el después, el tablero, «Lanzar en Claude», la puerta de diseño en NaIA, inglés y español.',
-              'La puerta de diseño en enver, lanzar en Codex, proponer agente y modelo según el nivel, y la revisión automática por el otro agente.',
+              'La puerta de diseño en enver, lanzar en Codex, y proponer agente y modelo según el nivel.',
             ],
             [
               '2 · Más robusta',
-              'Una frase tuya se convierte en tarea («Pedir un cambio»), el reclamo con un código que impide que dos sesiones cojan la misma tarea, y tu respuesta a la pregunta de una sesión, escrita en la tarea y enviada a la sesión.',
-              'Una aprobación que ningún agente pueda falsificar, una revisión que tenga que pasar, un aviso cuando una sesión se para, enviar a una sesión cualquier otro mensaje o pararla desde NaIA, y trabajo entregado a Codex mientras el Mac duerme.',
+              'Una frase tuya se convierte en tarea («Pedir un cambio»), el reclamo con un código que impide que dos sesiones cojan la misma tarea, tu respuesta a la pregunta de una sesión, escrita en la tarea y enviada a la sesión, y una revisión de Codex que tiene que pasar antes de que un cambio se fusione, en un proyecto preparado para ello.',
+              'Una aprobación que ningún agente pueda falsificar, un aviso cuando una sesión se para, enviar a una sesión cualquier otro mensaje o pararla desde NaIA, y trabajo entregado a Codex mientras el Mac duerme.',
             ],
             [
               '3 · Varios proyectos',

@@ -58,6 +58,12 @@ export function TaskCard({ task }: { task: Task }) {
           </span>
         </p>
       )}
+      {task.review && (
+        // Its change waits for an agent that did not write it, or that agent found something.
+        <p className="mt-3 text-xs">
+          {task.review === 'waiting' ? text.reviewWaiting : text.reviewProblems}
+        </p>
+      )}
       {
         // He answered its session's question a moment ago and the session was told.
         task.state === 'in_progress' && task.told?.outcome === 'delivered' && (
