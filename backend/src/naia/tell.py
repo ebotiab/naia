@@ -26,7 +26,7 @@ from pathlib import Path
 from .actions import ActionLog, Outcome, Told, ToldOutcome
 from .approve import ActionProblem
 from .projects import Project
-from .questions import is_session_id
+from .questions import Kind, is_session_id
 from .settings import get_settings
 
 #: Sends a message to a session and returns what the command printed: (session id, message).
@@ -63,8 +63,18 @@ class CliSilent(Exception):
     """The command did not answer in time, or could not be run: sent or not, NaIA cannot tell."""
 
 
-def message(issue: int, comment: int) -> str:
-    """What a session is told: where the owner's answer is. Two numbers and nobody's words."""
+def message(issue: int, comment: int, kind: Kind = "question") -> str:
+    """What a session is told: where the owner's answer is. Two numbers and nobody's words.
+
+    It names the skill that says what the answer means. To a plan an answer may be "change
+    this": a session sent to the wrong skill, or one that forgot its own, would build unapproved.
+    """
+    if kind == "plan":
+        return (
+            f"The owner answered your plan on issue #{issue}, in comment {comment}. "
+            "Follow the propose-a-plan skill, step 3: check that the comment is his, "
+            "and build only if he approved."
+        )
     return (
         f"The owner answered your question on issue #{issue}, in comment {comment}. "
         "Follow the ask-the-owner skill: check that the comment is his, then go on."
@@ -147,6 +157,7 @@ async def tell_session(
     comment: int,
     session: str | None,
     *,
+    kind: Kind = "question",
     send: Sender,
     log: ActionLog,
     clock: Callable[[], datetime],
@@ -174,7 +185,7 @@ async def tell_session(
         outcome = "no_session"
     else:
         try:
-            outcome, error = judge(await send(target, message(issue, comment)))
+            outcome, error = judge(await send(target, message(issue, comment, kind)))
         except CliMissing:
             outcome = "no_cli"
         except Exception:

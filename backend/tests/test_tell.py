@@ -68,6 +68,23 @@ def test_the_message_names_the_issue_and_the_comment_and_carries_nobodys_words()
     )
 
 
+def test_a_plans_session_is_sent_to_the_skill_that_says_what_an_answer_to_a_plan_means() -> None:
+    assert message(7, 42, "plan") == (
+        "The owner answered your plan on issue #7, in comment 42. "
+        "Follow the propose-a-plan skill, step 3: check that the comment is his, "
+        "and build only if he approved."
+    )
+    assert message(7, 42, "question") == message(7, 42)
+
+
+async def test_a_plans_session_gets_the_plan_message(log: ActionLog) -> None:
+    cli = Cli()
+    await tell_session(
+        PROJECT, 7, 41, 42, SESSION, kind="plan", send=cli.send, log=log, clock=Clock()
+    )
+    assert cli.sent == [(SESSION, message(7, 42, "plan"))]
+
+
 @pytest.mark.parametrize(
     ("printed", "outcome"),
     [

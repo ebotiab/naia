@@ -60,7 +60,9 @@ never use its port.
   saved prompt. Change `launch.py`, `ask.py`, `reply.py`, `tell.py` and that README together.
 - `.agents/skills/take-a-request/`: how a session turns the owner's words into tasks.
 - `.agents/skills/ask-the-owner/`: how a session asks him something, in the form NaIA shows as
-  a card he answers. Change `questions.py` and that skill together: they agree on the form.
+  a card he answers. `.agents/skills/propose-a-plan/`: how it shows him what it intends to
+  build, which he approves or changes before any code. Change `questions.py` and those two
+  skills together: they agree on the forms, and `reply.py` on the line that approves.
 
 **Rules of this project.**
 
@@ -88,6 +90,11 @@ never use its port.
   skill and parks the issue; he answers in NaIA. His answer is the comment NaIA wrote for him on
   the issue (`naia:answer`), never the text of a message, and never a comment made through an
   app: a session writes with his login, so the skill has the session check both.
+- A session writes no code before the owner approved its plan when the issue carries
+  `plan-first` or the work, or a part of it, is `demanding` (the `propose-a-plan` skill). His
+  approval is the word `approved` in the first line of his answer (`<!-- naia:answer
+  question=… approved -->`), which only NaIA writes: nothing he or a session wrote under it can
+  pass for one.
 - A comment is a question or an answer only when its author is the repository's owner
   (`questions.py`): on a public repository anyone can comment.
 - An issue with a `naia:claim` comment is taken, whatever its labels say: never take it from the
