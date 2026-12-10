@@ -10,7 +10,8 @@ nowhere, so NaIA is never out of step with it. Everything here is a pure functio
 | ready       | Approved, and nobody took it                                                  |
 | in_progress | Approved, and claimed in a comment or with an in-progress label               |
 | checking    | An open pull request whose checks are running, or just finished               |
-| needs_you   | Blocked; or green and waiting at the gate; or not moving for too long         |
+| needs_you   | Blocked (its session may ask a question); or green and waiting at the gate;  |
+|             | or not moving for too long                                                    |
 | done        | Closed during the last week                                                   |
 """
 
@@ -20,15 +21,17 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from .actions import Launched
+from .actions import Launched, Told
 from .github import Check, Issue, PullRequest, Snapshot
 from .projects import Project
+from .questions import Question, latest_question
 
 State = Literal["idea", "ready", "in_progress", "checking", "needs_you", "done"]
 #: Why a task needs the owner: a visible change waits at the gate; the agent stopped and asks;
-#: a pull request is not moving; work started and went quiet; the owner approved a change and
-#: GitHub did not merge it (the overview sets this one, from NaIA's record).
-Reason = Literal["design", "blocked", "stuck", "stalled", "unmerged"]
+#: he answered its question and the task is still parked; a pull request is not moving; work
+#: started and went quiet; the owner approved a change and GitHub did not merge it (the overview
+#: sets this one, from NaIA's record).
+Reason = Literal["design", "blocked", "unheard", "stuck", "stalled", "unmerged"]
 Engine = Literal["claude", "codex"]
 
 #: A pull request that stays red, or green and unmerged, this long is not moving by itself.
@@ -65,11 +68,18 @@ class Task(BaseModel):
     #: The checks of the pull request's last commit; empty without one.
     checks: list[Check]
     updated_at: datetime
-    #: The two below are not GitHub's: the overview adds them from the project and NaIA's record.
+    #: What the session that parked the task asks the owner (questions.py); None when it asked
+    #: nothing in the agreed form, and for a task that is not parked.
+    question: Question | None = None
+    #: The ones below are not GitHub's: the overview adds them from the project and NaIA's record.
     #: Ready, in a project with a routine, and not launched a moment ago.
     can_launch: bool = False
     #: The latest launch of this issue, while it is recent.
     launched: Launched | None = None
+    #: The latest time the session was told that the owner answered this question.
+    told: Told | None = None
+    #: The page of the session NaIA launched on this issue, for a task with a question.
+    session_url: str | None = None
 
 
 def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Task]:
@@ -98,7 +108,12 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
         labels = {label.casefold() for label in issue.labels}
         pull = pull_of.get(issue.number)
         if labels & {label.casefold() for label in project.labels.blocked}:
-            tasks.append(_task(project, "needs_you", "blocked", issue, pull))
+            asked = latest_question(issue, project.labels.blocked)
+            answered = asked is not None and asked.question.answered_at is not None
+            task = _task(project, "needs_you", "unheard" if answered else "blocked", issue, pull)
+            tasks.append(
+                task.model_copy(update={"question": asked.question}) if asked else task
+            )
         elif pull is not None:
             tasks.append(_task(project, *_judge(pull, project.gate, now), issue, pull))
         elif project.labels.queue.casefold() in labels:

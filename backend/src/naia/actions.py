@@ -1,4 +1,4 @@
-"""What NaIA did for the owner: one row per approval, launch, request and update of itself, in a local SQLite file.
+"""What NaIA did for the owner: one row per approval, launch, request, answer to a session and update of itself, in a local SQLite file.
 
 GitHub remembers the rest; this is the only thing NaIA must remember itself. A row is written
 before the act (`started`) and finished after it, so an act that was cut short is visible: it
@@ -15,7 +15,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-Kind = Literal["approve", "launch", "update", "ask"]
+Kind = Literal["approve", "launch", "update", "ask", "reply", "tell"]
 Outcome = Literal["started", "done", "failed", "unknown"]
 
 _TABLE = """
@@ -37,11 +37,13 @@ class Action(BaseModel):
     id: int
     kind: Kind
     repo: str
-    #: The pull request of an approval, the issue of a launch; 0 for an update of NaIA itself and
-    #: for a request, whose issue does not exist yet when it is written down.
+    #: The pull request of an approval; the issue of a launch, of a reply and of telling its
+    #: session; 0 for an update of NaIA itself and for a request, whose issue does not exist yet
+    #: when it is written down.
     number: int
     #: The commit that was approved, the launch code sent to the session, the commit an update
-    #: brings, or a digest of a request's words (to tell the same request sent twice).
+    #: brings, a digest of a request's words (to tell the same request sent twice), or the
+    #: question a reply answers and a session is told about (the question comment's number).
     code: str
     outcome: Outcome
     #: What came back, in words that are safe to keep: never a token.
@@ -57,6 +59,21 @@ class Launched(BaseModel):
     #: The session's page on claude.ai, when the launch answered with one.
     session_url: str | None
     outcome: Outcome
+
+
+#: What came of telling a session that the owner answered (tell.py).
+ToldOutcome = Literal["delivered", "login", "gone", "refused", "unknown", "no_cli", "no_session"]
+
+
+class Told(BaseModel):
+    """The latest time NaIA told a session that the owner answered its question."""
+
+    at: datetime
+    #: `delivered`: Claude took the message. `login`: the owner's permission to write to his
+    #: cloud sessions ran out. `gone`: the session ended. `refused`: Claude said no for another
+    #: reason. `unknown`: no answer NaIA can read. `no_cli`: Claude Code was not found on this
+    #: Mac. `no_session`: NaIA does not know which session asked.
+    outcome: ToldOutcome
 
 
 class ActionLog:
