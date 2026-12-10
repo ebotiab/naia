@@ -112,7 +112,8 @@ never use its port.
 - A comment is a question or an answer only when its author is the repository's owner
   (`questions.py`): on a public repository anyone can comment.
 - An issue with a `naia:claim` comment is taken, whatever its labels say: never take it from the
-  queue, and never start a second session on it.
+  queue, and never start a second session on it. An issue someone is assigned to is taken too
+  (a session the queue started assigns itself): the board shows it "In progress".
 - NaIA never updates itself. A newer `main` starts running only when the owner presses "Update
   NaIA" (`POST /api/update`, at the commit he was shown) or runs `make install`. Nothing else may
   change `~/.naia/app`: no timer, no hook, no merge.

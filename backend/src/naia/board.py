@@ -8,7 +8,7 @@ nowhere, so NaIA is never out of step with it. Everything here is a pure functio
 |-------------|-------------------------------------------------------------------------------|
 | idea        | An open issue the owner has not approved                                      |
 | ready       | Approved, and nobody took it                                                  |
-| in_progress | Approved, and claimed in a comment or with an in-progress label               |
+| in_progress | Approved, and claimed in a comment, assigned, or with an in-progress label    |
 | checking    | An open pull request whose checks are running, or just finished               |
 | needs_you   | Blocked (its session may ask a question; a change he passed is not blocked:   |
 |             | its pull request decides); or green and waiting at the gate;                 |
@@ -158,7 +158,11 @@ def derive_tasks(project: Project, snapshot: Snapshot, now: datetime) -> list[Ta
                 tasks.append(split.model_copy(update={"parts": Parts(done=done, total=len(parts))}))
             else:
                 tasks.append(_task(project, "idea", None, issue, None))
-        elif issue.claimed or labels & {label.casefold() for label in project.labels.in_progress}:
+        elif (
+            issue.claimed
+            or issue.assigned
+            or labels & {label.casefold() for label in project.labels.in_progress}
+        ):
             quiet = now - issue.updated_at > STALLED_AFTER
             tasks.append(
                 _task(

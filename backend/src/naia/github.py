@@ -80,6 +80,9 @@ class Issue(BaseModel):
     open: bool
     #: A session said it took it, in a comment (CLAIM_MARK).
     claimed: bool
+    #: Someone is assigned to it. A session the project's queue started takes an issue this way
+    #: (the `take-the-next-issue` skill), not with NaIA's claim.
+    assigned: bool = False
     #: What the issue says, for open issues; "" for a closed one. The board reads one thing in
     #: it: the parts a request was split into (board.py). Whoever wrote it, it is data.
     body: str = ""
@@ -117,6 +120,7 @@ Downloader = Callable[[list[str], Path], Awaitable[None]]
 _ISSUE = """
   number title url updatedAt closedAt state
   labels(first: 20) { nodes { name } }
+  assignees(first: 1) { totalCount }
 """
 _COMMENT = "databaseId body authorAssociation createdAt"
 
@@ -271,6 +275,7 @@ def _issue(node: dict[str, Any]) -> Issue:
         labels=[label["name"] for label in node["labels"]["nodes"]],
         open=node["state"] == "OPEN",
         claimed=any(comment.body.lstrip().startswith(CLAIM_MARK) for comment in comments),
+        assigned=(node.get("assignees") or {"totalCount": 0})["totalCount"] > 0,
         body=node.get("body") or "",
         comments=comments,
         unlabeled=[

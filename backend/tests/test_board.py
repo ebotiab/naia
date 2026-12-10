@@ -571,3 +571,15 @@ def test_a_passed_review_without_a_pull_request_stays_parked() -> None:
         }
     )
     assert only(tasks([parked])).reason == "unheard"
+
+
+def test_an_issue_someone_is_assigned_to_is_taken() -> None:
+    # A session the queue started says so with an assignee, not with NaIA's claim comment.
+    taken = issue(3, "approved").model_copy(update={"assigned": True})
+    assert only(tasks([taken])).state == "in_progress"
+    quiet = NOW - STALLED_AFTER - dt.timedelta(minutes=1)
+    stalled = issue(3, "approved", updated=quiet).model_copy(update={"assigned": True})
+    assert (only(tasks([stalled])).state, only(tasks([stalled])).reason) == ("needs_you", "stalled")
+    # An idea nobody approved is still an idea, whoever is assigned to it.
+    idea = issue(3).model_copy(update={"assigned": True})
+    assert only(tasks([idea])).state == "idea"
