@@ -147,7 +147,7 @@ async def fire_claude(
     try:
         token = await secrets(service, TOKEN_ENTRY)
     except ActionProblem as problem:
-        log.finish(action, "failed", {"problem": problem.message}, clock())
+        log.finish(action, "failed", {"problem": problem.message, "routine": service}, clock())
         raise
     try:
         answer = await http.post(
@@ -158,7 +158,9 @@ async def fire_claude(
         )
     except Exception as error:
         # Sent or not, answered or not: NaIA cannot tell. `from None`: the cause may quote the request.
-        log.finish(action, "unknown", {"problem": type(error).__name__}, clock())
+        log.finish(
+            action, "unknown", {"problem": type(error).__name__, "routine": service}, clock()
+        )
         raise doubt from None
     if answer.status_code != httpx.codes.OK:
         # Only the number is kept: the body is Anthropic's to word, and is not needed. A 4xx is a
@@ -166,7 +168,10 @@ async def fire_claude(
         # 504 above all, may have reached the routine: a doubtful result is never sent again.
         refused = httpx.codes.is_client_error(answer.status_code)
         log.finish(
-            action, "failed" if refused else "unknown", {"status": str(answer.status_code)}, clock()
+            action,
+            "failed" if refused else "unknown",
+            {"status": str(answer.status_code), "routine": service},
+            clock(),
         )
         if refused:
             raise ActionProblem(

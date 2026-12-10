@@ -123,13 +123,39 @@ def test_a_project_with_one_routine_uses_it_for_everything() -> None:
 
 
 @pytest.mark.parametrize(
-    "levels",
-    ['easy = "naia-daily"', 'light = "not a name!"', "light = 3", 'light = ""'],
+    ("levels", "says"),
+    [
+        ('easy = "naia-daily"', "claude.levels"),
+        ('light = "not a name!"', "the name of a Keychain entry"),
+        ('light = "-w"', "the name of a Keychain entry"),
+        ('light = ""', "the name of a Keychain entry"),
+        ("light = 3", "claude.levels.light"),
+    ],
 )
 def test_a_level_that_is_not_one_or_a_routine_that_is_no_name_is_refused(
-    tmp_path: Path, levels: str
+    tmp_path: Path, levels: str, says: str
 ) -> None:
     path = tmp_path / "projects.toml"
     path.write_text(LEVELS.replace('light = "naia-daily"', levels), encoding="utf-8")
-    with pytest.raises(ProjectsProblem, match="project number 1"):
+    with pytest.raises(ProjectsProblem, match="project number 1") as problem:
+        load_projects(path)
+    assert says in str(problem.value)
+    # The sentence about a repository's name is for a repository's name.
+    assert "owner/name" not in str(problem.value)
+
+
+def test_a_main_routine_that_is_no_name_says_what_a_name_is(tmp_path: Path) -> None:
+    path = tmp_path / "projects.toml"
+    path.write_text(
+        LEVELS.replace('keychain = "naia"', 'keychain = "my routine"'), encoding="utf-8"
+    )
+    with pytest.raises(ProjectsProblem, match="the name of a Keychain entry") as problem:
+        load_projects(path)
+    assert "owner/name" not in str(problem.value)
+
+
+def test_a_repository_that_is_no_name_still_says_how_to_write_one(tmp_path: Path) -> None:
+    path = tmp_path / "projects.toml"
+    path.write_text('[[project]]\nrepo = "enver"\n', encoding="utf-8")
+    with pytest.raises(ProjectsProblem, match="owner/name"):
         load_projects(path)

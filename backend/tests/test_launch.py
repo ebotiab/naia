@@ -196,7 +196,10 @@ async def test_a_refusal_is_recorded_as_failed_and_can_be_tried_again(log: Actio
     assert len(world.sent) == 1
     action = log.latest("launch", "o/r", 7)
     assert action is not None
-    assert (action.outcome, action.detail) == ("failed", {"status": "401"})
+    assert (action.outcome, action.detail) == (
+        "failed",
+        {"status": "401", "routine": "naia-test"},
+    )
     assert CREDENTIAL not in rows(log) + str(problem.value)
     with pytest.raises(ActionProblem, match="HTTP 401"):
         await launch(world, log)
@@ -238,7 +241,10 @@ async def test_an_answer_that_is_neither_yes_nor_a_clear_no_is_unknown(
     assert problem.value.status == 502
     action = log.latest("launch", "o/r", 7)
     assert action is not None
-    assert (action.outcome, action.detail) == ("unknown", {"status": str(status)})
+    assert (action.outcome, action.detail) == (
+        "unknown",
+        {"status": str(status), "routine": "naia-test"},
+    )
     with pytest.raises(ActionProblem, match="launched a moment ago"):
         await launch(world, log)
     assert len(world.sent) == 1
@@ -506,3 +512,51 @@ async def test_a_level_routine_missing_from_the_keychain_is_named_and_nothing_is
         )
     assert problem.value.status == 409
     assert world.sent == []
+
+
+async def test_a_level_routine_whose_address_is_not_anthropics_is_refused_before_its_token_is_read(
+    log: ActionLog,
+) -> None:
+    world = World(snapshot("approved", "level:light"))
+    read: list[tuple[str, str]] = []
+
+    async def secret(service: str, account: str) -> str:
+        read.append((service, account))
+        if (service, account) == ("naia-daily", "routine-fire-url"):
+            return "https://evil.example/v1/claude_code/routines/trig_01/fire"
+        return await world.secret(service, account)
+
+    with pytest.raises(ActionProblem, match="not an address of Anthropic") as problem:
+        await launch_claude(
+            TWO,
+            7,
+            fetch=world.fetch,
+            secrets=secret,
+            http=world.http,
+            log=log,
+            clock=world.clock,
+            new_code=lambda: "9f2c11aa",
+        )
+    assert problem.value.status == 409
+    # Only the level's own address was read: not its token, and nothing of the main routine.
+    assert read == [("naia-daily", "routine-fire-url")]
+    assert world.sent == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "outcome"),
+    [
+        (httpx.Response(401), "failed"),
+        (httpx.Response(504), "unknown"),
+        (httpx.ConnectTimeout("no answer"), "unknown"),
+    ],
+)
+async def test_a_launch_that_did_not_work_still_says_which_routine_was_fired(
+    log: ActionLog, answer: httpx.Response | Exception, outcome: str
+) -> None:
+    world = World(snapshot("approved", "level:light"), answer)
+    with pytest.raises(ActionProblem):
+        await launch(world, log, project=TWO)
+    action = log.latest("launch", "o/r", 7)
+    assert action is not None
+    assert (action.outcome, action.detail["routine"]) == (outcome, "naia-daily")

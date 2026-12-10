@@ -598,7 +598,7 @@ export const guide: Guide = {
             },
             {
               title: 'One model per routine',
-              text: 'A routine is a saved set of instructions on claude.ai. Its model and its effort are chosen once, there, and used on every run.',
+              text: 'A routine is a saved set of instructions on claude.ai. Its model and its effort are chosen once, there, and used on every run. A task’s card on the board says its level: “Simple” is `light`, “Standard” is `standard`, “Delicate” is `demanding`.',
               status: 'today',
             },
             {
@@ -673,7 +673,7 @@ export const guide: Guide = {
             'A session names its branch `claude/…`. That is how NaIA knows which agent a change comes from.',
           ],
         },
-        { kind: 'heading', text: 'Planned: Codex, and choosing per task' },
+        { kind: 'heading', text: 'Planned: Codex, and choosing for one launch' },
         {
           kind: 'cards',
           cards: [
@@ -719,7 +719,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'limit',
-          text: 'One thing is known about trial 12 before running it: a routine’s model is fixed, so choosing by level through routines would mean one routine per level.',
+          text: 'One thing was known about trial 12 before running it: a routine’s model is fixed. That is why choosing by level is done with a routine for each level, which is built. Changing the model for a single launch is what the trial would settle.',
         },
       ],
       sources: [

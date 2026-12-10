@@ -121,10 +121,16 @@ def load_projects(path: Path) -> list[Project]:
             project = Project.model_validate(entry)
         except ValidationError as error:
             first = error.errors()[0]
-            where = ".".join(str(part) for part in first["loc"]) or "project"
-            # Pydantic's own words for these two would show the owner a regular expression.
+            # "[key]" is Pydantic's mark for a table's own key: not part of where it is.
+            where = ".".join(str(part) for part in first["loc"] if part != "[key]") or "project"
+            # Pydantic's own words for these would show the owner a regular expression.
             said = {
-                "string_pattern_mismatch": "it must be written as owner/name, for example ebotiab/enver",
+                "string_pattern_mismatch": (
+                    "it must be written as owner/name, for example ebotiab/enver"
+                    if where == "repo"
+                    else "it must be the name of a Keychain entry: letters, digits, dots,"
+                    " dashes and underscores, starting with a letter or a digit"
+                ),
                 "missing": "it is missing",
             }.get(first["type"], first["msg"])
             raise ProjectsProblem(

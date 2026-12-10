@@ -602,7 +602,7 @@ export const guide: Guide = {
             },
             {
               title: 'Un modelo por rutina',
-              text: 'Una rutina son unas instrucciones guardadas en claude.ai. Su modelo y su esfuerzo se eligen una vez, allí, y se usan en cada ejecución.',
+              text: 'Una rutina son unas instrucciones guardadas en claude.ai. Su modelo y su esfuerzo se eligen una vez, allí, y se usan en cada ejecución. La tarjeta de una tarea en el tablero dice su nivel: «Sencilla» es `light`, «Normal» es `standard`, «Delicada» es `demanding`.',
               status: 'today',
             },
             {
@@ -677,7 +677,7 @@ export const guide: Guide = {
             'Una sesión llama a su rama `claude/…`. Así sabe NaIA de qué agente viene un cambio.',
           ],
         },
-        { kind: 'heading', text: 'Planeado: Codex, y elegir por tarea' },
+        { kind: 'heading', text: 'Planeado: Codex, y elegir en un lanzamiento' },
         {
           kind: 'cards',
           cards: [
@@ -727,7 +727,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'limit',
-          text: 'De la prueba 12 ya se sabe una cosa sin ejecutarla: el modelo de una rutina es fijo, así que elegir por nivel mediante rutinas supondría una rutina por nivel.',
+          text: 'De la prueba 12 ya se sabía una cosa sin ejecutarla: el modelo de una rutina es fijo. Por eso elegir por nivel se hace con una rutina para cada nivel, que ya está construido. Cambiar el modelo en un solo lanzamiento es lo que esa prueba resolvería.',
         },
       ],
       sources: [

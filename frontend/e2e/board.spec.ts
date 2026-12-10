@@ -191,10 +191,8 @@ test('a card says how much model its task needs, when its issue says so', async 
   await expect(
     cards.filter({ hasText: 'Share a workout' }).getByLabel(en.levelOf(en.levels.demanding)),
   ).toHaveText(en.levels.demanding)
-  await expect(cards.filter({ hasText: 'No level given' }).getByText(en.levels.light)).toHaveCount(
-    0,
-  )
+  // No level: no mark of any level on the card.
   await expect(
-    cards.filter({ hasText: 'No level given' }).getByText(en.levels.standard),
+    cards.filter({ hasText: 'No level given' }).getByLabel(en.levelOf(''), { exact: false }),
   ).toHaveCount(0)
 })

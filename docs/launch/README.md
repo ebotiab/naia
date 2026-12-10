@@ -56,19 +56,23 @@ GitHub trigger "pull request closed" filtered to "is merged" and the instruction
 merged (`spike/phase-0/results.md`, check 7). Without it, the parts of a wide request wait on the
 board as "Ready", each with its "Launch in Claude".
 
-**Optional: a second routine, so that each task gets the model its level asks for.** A
+**Optional: a routine with a lighter model, so that each task gets the model its level asks for.** A
 routine's model and effort are chosen once, here, and a launch cannot change them: what NaIA
-sends is one line. So the model a task gets is the routine it starts on. Create a second routine
+sends is one line. So the model a task gets is the routine it starts on. Create another routine
 exactly like the first (same repository, no connectors, API trigger, the same instructions) with
 a lighter model, and give it its own Keychain entry (section 2) and its levels (section 3).
 
 | Routine | Model | Takes |
 | --- | --- | --- |
 | The main one | The most capable | Every request ("Ask for a change": its level is not known until a session has read it), the `demanding` tasks, and any task with no level |
-| The second | A lighter one | The `light` and `standard` tasks launched from the board |
+| The lighter one | A lighter one | The `light` and `standard` tasks launched from the board |
 
-A project with one routine uses it for everything. A third routine, for `light` alone, is the
-same again: another entry, another line in `levels`.
+A project with one routine uses it for everything. A routine for `light` alone is the same
+again: another entry, another line in `levels`.
+
+The optional queue routine above is not one of these: it is started by GitHub, not by NaIA, so
+`levels` does not apply to it. It has the one model you gave it, takes whatever approved task
+comes next, and never a `demanding` one. Give it the lighter model.
 
 ## 2. The Keychain
 
@@ -93,7 +97,7 @@ keychain = "<name>"
 NaIA reads the file on every refresh. The project then appears in "Ask for a change", and its
 ready tasks get "Launch in Claude".
 
-With a second routine, name its Keychain entry for the levels it takes:
+With a lighter routine, name its Keychain entry for the levels it takes:
 
 ```toml
 [project.claude]
@@ -105,7 +109,8 @@ standard = "<name>-daily"
 ```
 
 A task's level is its issue's label (`level:light`, `level:standard`, `level:demanding`); its
-card on the board shows it. NaIA keeps, with each launch, the name of the entry it used.
+card on the board shows it ("Simple", "Standard", "Delicate"). NaIA keeps, with each launch,
+the name of the entry it used, whatever came of the launch.
 
 ## 4. The repository
 
