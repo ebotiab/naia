@@ -1204,3 +1204,77 @@ async def test_the_route_passes_the_commit_the_visor_showed(tmp_path: Path) -> N
     assert "updated after you looked" in moved.json()["detail"]
     assert passed.status_code == 200
     assert passes(world.github) == [PASS]
+
+
+async def test_an_answer_github_refuses_after_the_merge_is_written_on_the_next_press(
+    log: ActionLog,
+) -> None:
+    github, session = reviewed(), Session()
+    github.refuses = True
+    with pytest.raises(ActionProblem, match="did not take your answer"):
+        await answer_review(github, session, log)
+    assert (len(passes(github)), len(merges(github)), session.told) == (1, 1, [])
+    # The change is passed and its merge asked for: only his answer is missing.
+    github.refuses = False
+    await answer_review(github, session, log)
+    # Two tries at his answer (the first refused), and still one pass and one merge.
+    assert (len(passes(github)), len(merges(github)), len(github.posted())) == (1, 1, 2)
+    assert len(session.told) == 1
+
+
+async def test_a_merge_refused_for_a_change_the_reviewer_passed_claims_no_pass(
+    log: ActionLog,
+) -> None:
+    github, session = reviewed("success"), Session()
+    github.merges = "never"
+    with pytest.raises(ActionProblem, match="did not merge") as problem:
+        await answer_review(github, session, log)
+    assert "Your pass is written" not in problem.value.message
+    assert passes(github) == []
+
+
+@pytest.mark.parametrize("printed", ["{}", "not json", json.dumps({"id": "42"})])
+async def test_a_pass_github_does_not_name_is_a_doubt(log: ActionLog, printed: str) -> None:
+    github, session = reviewed(), Session()
+    real = github.run
+
+    async def run(args: list[str]) -> str:
+        if args[1] == "repos/o/r/issues/14/comments":
+            github.calls.append(args)
+            return printed
+        return await real(args)
+
+    with pytest.raises(ActionProblem, match="cannot tell whether your pass") as problem:
+        await reply_to_question(
+            PROJECT, 7, 41, seal_of(REVIEW), None, "", approve=True, head=HEAD,
+            fetch=github.fetch, run=run, tell=session.tell, log=log, clock=Clock(),
+        )  # fmt: skip
+    assert problem.value.status == 502
+    assert (merges(github), github.posted()) == ([], [])
+    doubt = log.latest("pass", "o/r", 14)
+    assert doubt is not None
+    assert doubt.outcome == "unknown"
+
+
+@pytest.mark.parametrize(("breaks_at", "outcome"), [("pass", "unknown"), ("merge", "failed")])
+async def test_something_nobody_foresaw_while_passing_leaves_no_line_open(
+    log: ActionLog, breaks_at: str, outcome: str
+) -> None:
+    github, session = reviewed(), Session()
+    real = github.run
+
+    async def run(args: list[str]) -> str:
+        passing = args[1] == "repos/o/r/issues/14/comments"
+        if (breaks_at == "pass" and passing) or (breaks_at == "merge" and args[0] == "pr"):
+            raise RuntimeError("boom")
+        return await real(args)
+
+    with pytest.raises((ActionProblem, RuntimeError)):
+        await reply_to_question(
+            PROJECT, 7, 41, seal_of(REVIEW), None, "", approve=True, head=HEAD,
+            fetch=github.fetch, run=run, tell=session.tell, log=log, clock=Clock(),
+        )  # fmt: skip
+    left = log.latest("pass", "o/r", 14)
+    assert left is not None
+    assert left.outcome == outcome
+    assert (github.posted(), session.told) == ([], [])

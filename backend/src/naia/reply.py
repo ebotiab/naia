@@ -346,8 +346,9 @@ async def _pass(
             detail["merged"] = "now"
     except GitHubProblem as problem:
         log.finish(action, "failed", detail | {"problem": str(problem)}, clock())
+        written = "Your pass is written, and " if detail.get("comment") else ""
         raise ActionProblem(
-            502, f"Your pass is written, and GitHub did not merge the change. {problem}"
+            502, f"{written}GitHub did not merge the change. {problem}"
         ) from problem
     except Exception as error:
         log.finish(action, "failed", detail | {"problem": type(error).__name__}, clock())
