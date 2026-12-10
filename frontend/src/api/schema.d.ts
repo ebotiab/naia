@@ -115,6 +115,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sessions
+         * @description The Claude sessions NaIA launched, newest first, with whether each is still working.
+         *
+         *     The status is read off each session's task on the board, from GitHub. Links to the owner's
+         *     sessions: only the visor's own page may read them.
+         */
+        get: operations["sessions_api_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/approve": {
         parameters: {
             query?: never;
@@ -391,6 +414,28 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** SessionView */
+        SessionView: {
+            /** Project */
+            project: string;
+            /** Repo */
+            repo: string;
+            issue: components["schemas"]["Link"];
+            /** Title */
+            title: string | null;
+            /**
+             * Launched At
+             * Format: date-time
+             */
+            launched_at: string;
+            /** Session Url */
+            session_url: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "working" | "finished" | "needs_you" | "unknown";
+        };
         /**
          * ShotSet
          * @description What changed on screen in one commit of a pull request.
@@ -653,6 +698,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sessions_api_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                origin?: string | null;
+                "sec-fetch-site"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"][];
                 };
             };
             /** @description Validation Error */
