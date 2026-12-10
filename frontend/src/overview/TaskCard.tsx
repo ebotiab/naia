@@ -32,6 +32,16 @@ export function TaskCard({ task }: { task: Task }) {
             {text.engines[task.engine]}
           </span>
         )}
+        {task.level && (
+          // How much model the task needs: in a project with a routine per level, it decides
+          // which one "Launch in Claude" starts.
+          <span
+            aria-label={text.levelOf(text.levels[task.level])}
+            className="rounded-full border border-shoal px-1.5 py-0.5 font-medium dark:border-trench"
+          >
+            {text.levels[task.level]}
+          </span>
+        )}
         <span className="ml-auto">{formatWhen(task.updated_at, language)}</span>
       </p>
       {

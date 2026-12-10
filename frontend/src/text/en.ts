@@ -158,6 +158,9 @@ export const en = {
 
   checkStates: { success: 'passed', pending: 'waiting', failure: 'failed' },
   engines: { claude: 'Claude', codex: 'Codex' },
+  // How much model a task needs: the level its issue carries. It decides which routine starts it.
+  levels: { light: 'Simple', standard: 'Standard', demanding: 'Delicate' },
+  levelOf: (level: string) => `Level: ${level}`,
 
   // A change's screenshots, before and after.
   shotsChanged: (count: number) =>

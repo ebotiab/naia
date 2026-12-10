@@ -585,7 +585,7 @@ export const guide: Guide = {
     {
       id: 'models',
       title: 'Agents and models',
-      lead: 'Today one agent works, Claude, with the model you gave each routine. Choosing per task, and Codex, are planned.',
+      lead: 'Today one agent works, Claude. A project can have a routine for each level, so that a task gets the model its level asks for. Codex is planned.',
       blocks: [
         { kind: 'heading', text: 'How it is today' },
         {
@@ -602,8 +602,8 @@ export const guide: Guide = {
               status: 'today',
             },
             {
-              title: 'NaIA does not choose',
-              text: 'What NaIA sends to start a session is one line: the task’s number and a code. It cannot pick the model, and it cannot see which one a routine has.',
+              title: 'NaIA chooses the routine, not the model',
+              text: 'What NaIA sends to start a session is one line: the task’s number and a code. It cannot set a model in it, and it cannot see which one a routine has. What it chooses is which of the project’s routines to start.',
               status: 'limit',
             },
           ],
@@ -655,8 +655,8 @@ export const guide: Guide = {
         },
         {
           kind: 'note',
-          status: 'limit',
-          text: 'NaIA does not use the level to pick a model yet. Today the level tells a session whether a task is for it: a session takes a task only when its model covers the level, never takes a `demanding` one from the queue, and turns a request with a `demanding` part into a question to you.',
+          status: 'today',
+          text: 'In a project with a routine for each level, NaIA starts a task on the routine its level names. A task with no level, and every request of yours, starts on the project’s main routine, the one with the most capable model: a request’s level is not known until a session has read it. A project with one routine uses it for everything. Either way a session never takes a `demanding` task from the queue, and for one you read its plan before any code.',
         },
         { kind: 'heading', text: 'How sessions keep out of each other’s way' },
         {
@@ -723,6 +723,7 @@ export const guide: Guide = {
         },
       ],
       sources: [
+        'backend/src/naia/projects.py',
         'AGENTS.md',
         'docs/plan.md',
         'spike/phase-0/results.md',
@@ -1028,7 +1029,7 @@ export const guide: Guide = {
             },
             {
               title: 'To take requests and launches',
-              text: 'A routine on claude.ai for that repository alone, with no connectors; its address and its key in your Keychain; the labels; and the `take-a-request` skill in the project.',
+              text: 'A routine on claude.ai for that repository alone, with no connectors; its address and its key in your Keychain; the labels; and the `take-a-request` skill in the project. A second routine with a lighter model, for the `light` and `standard` tasks, is optional.',
               status: null,
             },
             {

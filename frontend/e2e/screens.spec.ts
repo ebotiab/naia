@@ -41,7 +41,7 @@ const pictures = {
 const projects = [
   project('naia-sandbox', [
     waiting,
-    task({ id: 's1', state: 'ready', title: 'Add an endpoint' }),
+    task({ id: 's1', state: 'ready', title: 'Add an endpoint', level: 'light' }),
     task({ id: 's2', state: 'in_progress', title: 'Count the stops', engine: 'claude' }),
   ]),
   project(
@@ -54,7 +54,13 @@ const projects = [
         title: 'Faster meals screen',
         engine: 'codex',
       }),
-      task({ id: 'e2', repo: 'ebotiab/enver', state: 'idea', title: 'Share a workout' }),
+      task({
+        id: 'e2',
+        repo: 'ebotiab/enver',
+        state: 'idea',
+        title: 'Share a workout',
+        level: 'demanding',
+      }),
       task({ id: 'e3', repo: 'ebotiab/enver', state: 'done', title: 'Weekly summary' }),
     ],
     { can_ask: true },

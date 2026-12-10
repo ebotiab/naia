@@ -19,6 +19,7 @@ export function task(fields: Partial<Task> & Pick<Task, 'state'>): Task {
     title: 'Make the main heading green',
     reason: null,
     engine: null,
+    level: null,
     issue: { number: 7, url: `https://github.com/${repo}/issues/7` },
     pull: null,
     checks: [],

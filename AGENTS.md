@@ -37,7 +37,8 @@ never use its port.
 - `backend/src/naia/`: `projects.py` (the owner's list), `github.py` (reading through `gh`),
   `board.py` (a task's state, from issues, pull requests and checks: pure functions),
   `overview.py` (what the visor shows, kept 30 s), `actions.py` (the record of approvals and
-  launches), `approve.py`, `launch.py`, `ask.py` (the owner's own words made a task, and a
+  launches), `approve.py`, `launch.py` (a task is started on the routine its level names:
+  `projects.py`, `ClaudeRoutine`), `ask.py` (the owner's own words made a task, and a
   session started on it), `questions.py` (the question a session asks him, read from its
   issue's comments), `reply.py` (his answer, written on the issue), `tell.py` (the session told
   of it, through the `claude` command), `shots.py` (a change's screenshots), `version.py` (which

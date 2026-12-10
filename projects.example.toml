@@ -11,6 +11,15 @@ repo = "ebotiab/naia-sandbox"
 [project.claude]
 keychain = "naia-spike"
 
+# Optional: a second routine, with a lighter model, for the tasks that need less. A routine's
+# model is chosen on claude.ai and a launch cannot change it, so the model a task gets is the
+# routine it starts on. NaIA reads the task's level from its `level:` label; a task with no
+# level, a level not named here, and every request you send start on the routine above, which
+# should be the one with the most capable model.
+# [project.claude.levels]
+# light = "naia-spike-daily"
+# standard = "naia-spike-daily"
+
 # A project with its own label names says which is which. Everything here is optional:
 # `name` is what NaIA calls the project, `gate` the commit status that holds a visible change
 # until you approve it (default "Design").
