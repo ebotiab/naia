@@ -28,6 +28,25 @@ export const es: Text = {
       'NaIA no pudo volver a la versión que tenía. Si al reintentar falla, pide a un agente que ejecute make install.',
   },
 
+  // Asking for a change in his own words.
+  ask: 'Pedir un cambio',
+  askHeading: '¿Qué quieres que se haga o se cambie?',
+  askProject: 'Proyecto',
+  askWords: 'Con tus palabras',
+  askPlaceholder:
+    'Por ejemplo: enseña la semana en la primera pantalla, para ver lo planeado sin abrir el tablero.',
+  askNote:
+    'Claude lo convierte en tareas y las hace. Lo que cambie en pantalla espera tu aprobación.',
+  askSend: 'Enviar a Claude',
+  askSending: 'Enviando…',
+  askSent: (issue: number) => `Enviado. Es la tarea #${issue} del tablero.`,
+  askNotStarted: (issue: number) =>
+    `Está en el tablero como tarea #${issue}, pero la sesión no arrancó.`,
+  askLaunchLater: 'Pulsa «Lanzar en Claude» en su tarjeta para reintentarlo.',
+  askAnother: 'Pedir otra cosa',
+  askNoProject:
+    'Ninguno de tus proyectos puede arrancar sesiones de Claude todavía. El README explica cómo darle su rutina a un proyecto.',
+
   needsYouHeading: (count: number) =>
     count === 1 ? '1 cosa te necesita.' : `${count} cosas te necesitan.`,
   nothingNeedsYou: 'Ahora mismo nada te necesita.',
