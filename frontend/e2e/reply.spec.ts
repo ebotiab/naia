@@ -1,7 +1,7 @@
 import { en } from '../src/text/en.ts'
 import { es } from '../src/text/es.ts'
 import { expect, mockApi, test } from './api.ts'
-import { overview, plan, project, question, task } from './overview.ts'
+import { overview, plan, project, question, review, task } from './overview.ts'
 
 // A session parked its task and asks the owner something: he reads it in "Needs you", answers
 // with an option or his own words, and NaIA writes the answer on the task and tells the session.
@@ -395,4 +395,106 @@ test('a question that does not all fit says so too', async ({ page }) => {
   await mockApi(page, board(long))
   await page.goto('/')
   await expect(page.getByRole('article').getByRole('note')).toHaveText(en.cutNote)
+})
+
+// A review that was not settled: the reviewer still objects, or never answered, and the session
+// asks him. He passes the change as it is, or says what to do.
+
+const HEAD = 'a'.repeat(40)
+const FINDINGS = ['Return zero for an empty message list', 'Sort by descending length']
+const unsettled = task({
+  state: 'needs_you',
+  reason: 'blocked',
+  title: 'Add figures about messages',
+  pull: { number: 14, url: 'https://github.com/ebotiab/naia-sandbox/pull/14' },
+  head: HEAD,
+  review: 'problems',
+  findings: FINDINGS,
+  question: review(),
+})
+
+test('a review shows what is not settled, what the reviewer wrote and what Claude thinks', async ({
+  page,
+}) => {
+  await mockApi(page, board(unsettled))
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText(en.unsettled)
+  await expect(card).toContainText('The reviewer still objects to one thing after three tries.')
+  await expect(
+    card.getByRole('list', { name: en.reviewFound }).getByRole('listitem'),
+  ).toContainText(FINDINGS)
+  await expect(card).toContainText(en.reviewThinks)
+  await expect(card).toContainText('The list is never empty there')
+  await expect(card.getByText('Tried a guard', { exact: false })).toBeHidden()
+  // The two answers are NaIA's own words; nothing is chosen for him.
+  await expect(card.getByRole('radio')).toHaveCount(2)
+  await expect(card.getByRole('radio', { name: en.reviewPass })).not.toBeChecked()
+  await expect(card.getByRole('button', { name: en.replySend })).toBeDisabled()
+  await expect(card).toContainText(en.reviewNote)
+})
+
+test('merging it as it is sends his pass for the commit he was shown', async ({ page }) => {
+  const api = await mockApi(page, {
+    ...board(unsettled),
+    'POST /api/reply': { json: { comment: `${ISSUE}#issuecomment-42`, told } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('radio', { name: en.reviewPass }).check()
+  await card.getByRole('button', { name: en.replySend }).click()
+  await expect(card.getByRole('status')).toHaveText(en.reviewPassed)
+  expect(api.sent('POST /api/reply')).toEqual([
+    { ...answer, option: null, text: '', approve: true, head: HEAD },
+  ])
+})
+
+test('saying what to do instead needs his words, and passes nothing', async ({ page }) => {
+  const api = await mockApi(page, {
+    ...board(unsettled),
+    'POST /api/reply': { json: { comment: `${ISSUE}#issuecomment-42`, told } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('radio', { name: en.reviewChange }).check()
+  await expect(card.getByRole('button', { name: en.replySend })).toBeDisabled()
+  await card.getByRole('textbox', { name: en.reviewChangeWords }).fill('Fix it as it says.')
+  await card.getByRole('button', { name: en.replySend }).click()
+  await expect(card.getByRole('status')).toHaveText(en.answeredGoesOn)
+  expect(api.sent('POST /api/reply')).toEqual([
+    { ...answer, option: null, text: 'Fix it as it says.', approve: false, head: null },
+  ])
+})
+
+test('a change nobody reviewed says so next to the button', async ({ page }) => {
+  const unread = { ...unsettled, review: 'waiting' as const, findings: [] }
+  await mockApi(page, board(unread))
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await expect(card).toContainText(en.reviewSilent)
+  await expect(card.getByRole('list', { name: en.reviewFound })).toHaveCount(0)
+  await expect(card).toContainText(en.reviewNoteUnread)
+  await expect(card).not.toContainText(en.reviewNote)
+})
+
+test('findings NaIA could not read are looked for on GitHub', async ({ page }) => {
+  await mockApi(page, board({ ...unsettled, findings: [] }))
+  await page.goto('/')
+  await expect(page.getByRole('article')).toContainText(en.reviewElsewhere)
+})
+
+test('a review whose change is gone cannot be passed', async ({ page }) => {
+  await mockApi(page, board({ ...unsettled, pull: null, head: null }))
+  await page.goto('/')
+  await expect(page.getByRole('article').getByRole('radio', { name: en.reviewPass })).toBeDisabled()
+})
+
+test('the review card speaks Spanish too', async ({ page }) => {
+  await mockApi(page, board(unsettled))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'ES', exact: true }).click()
+  const card = page.getByRole('article')
+  await expect(card).toContainText(es.unsettled)
+  await expect(card.getByRole('radio', { name: es.reviewPass })).toBeVisible()
+  await expect(card.getByRole('radio', { name: es.reviewChange })).toBeVisible()
 })

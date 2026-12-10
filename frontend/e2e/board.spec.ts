@@ -222,3 +222,24 @@ test('a request split into parts stands in progress and says how far it is', asy
     en.partsDone(0, 0).split(':')[0] ?? '',
   )
 })
+
+test('a task says where the review of its change stands', async ({ page }) => {
+  const pull = { number: 14, url: 'https://github.com/ebotiab/naia-sandbox/pull/14' }
+  await mockApi(page, {
+    'GET /api/overview': {
+      json: overview([
+        project('naia-sandbox', [
+          task({ id: 'w', state: 'checking', title: 'Waits for it', pull, review: 'waiting' }),
+          task({ id: 'p', state: 'checking', title: 'Has problems', pull, review: 'problems' }),
+          task({ id: 'n', state: 'checking', title: 'Passed it', pull }),
+        ]),
+      ]),
+    },
+  })
+  await page.goto('/board')
+  const cards = page.getByRole('region', { name: en.states.checking }).getByRole('listitem')
+  await expect(cards.filter({ hasText: 'Waits for it' })).toContainText(en.reviewWaiting)
+  await expect(cards.filter({ hasText: 'Has problems' })).toContainText(en.reviewProblems)
+  await expect(cards.filter({ hasText: 'Passed it' })).not.toContainText(en.reviewWaiting)
+  await expect(cards.filter({ hasText: 'Passed it' })).not.toContainText(en.reviewProblems)
+})

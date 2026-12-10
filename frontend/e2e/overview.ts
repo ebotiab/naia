@@ -27,6 +27,8 @@ export function task(fields: Partial<Task> & Pick<Task, 'state'>): Task {
     head: null,
     automatic: false,
     parts: null,
+    review: null,
+    findings: [],
     question: null,
     can_launch: false,
     launched: null,
@@ -104,6 +106,18 @@ export function plan(fields: Partial<Question> = {}): Question {
     decisions: ['The link never expires; the other way was to expire it after 30 days.'],
     risks: 'Whoever has the link sees the workout until you stop sharing it.',
     details: 'Parts: API (standard), screen (standard), public page (demanding).',
+    ...fields,
+  })
+}
+
+/** What a session says when it and the reviewer did not settle a change, in the agreed form. */
+export function review(fields: Partial<Question> = {}): Question {
+  return question({
+    kind: 'review',
+    text: 'The reviewer still objects to one thing after three tries.',
+    why: 'The list is never empty there: it is checked two lines above.',
+    options: [],
+    details: 'Tried a guard, then a test; it asked for both again.',
     ...fields,
   })
 }

@@ -3,7 +3,7 @@ import { en } from '../src/text/en.ts'
 import { es } from '../src/text/es.ts'
 import { STORAGE_KEY } from '../src/text/locales.ts'
 import { expect, mockApi, test } from './api.ts'
-import { overview, plan, project, question, task } from './overview.ts'
+import { overview, plan, project, question, review, task } from './overview.ts'
 import { png, serveShots, type ShotSet } from './png.ts'
 import { shot } from './shots.ts'
 
@@ -43,6 +43,14 @@ const projects = [
     waiting,
     task({ id: 's1', state: 'ready', title: 'Add an endpoint', level: 'light' }),
     task({ id: 's2', state: 'in_progress', title: 'Count the stops', engine: 'claude' }),
+    task({
+      id: 's4',
+      state: 'checking',
+      title: 'Add figures about messages',
+      engine: 'claude',
+      review: 'problems',
+    }),
+    task({ id: 's5', state: 'checking', title: 'Count the words', review: 'waiting' }),
     task({
       id: 's3',
       state: 'in_progress',
@@ -186,6 +194,44 @@ test('needs you, with a plan that does not all fit', { tag: '@shot' }, async ({ 
   await page.goto('/')
   await expect(page.getByRole('article').getByRole('note')).toHaveText(en.cutNote)
   await shot(page, 'plan-cut')
+})
+
+const unsettled = task({
+  state: 'needs_you',
+  reason: 'blocked',
+  title: 'Add figures about messages',
+  pull: { number: 14, url: PULL },
+  head: HEAD,
+  review: 'problems',
+  findings: ['Return zero for an empty message list', 'Sort by descending length'],
+  question: review(),
+})
+
+test('needs you, with a review that was not settled', { tag: '@shot' }, async ({ page }) => {
+  await mockApi(page, {
+    'GET /api/overview': { json: overview([project('naia-sandbox', [unsettled])]) },
+    'GET /api/session': { json: { token: 'the-token' } },
+  })
+  await page.goto('/')
+  const card = page.getByRole('article')
+  await card.getByRole('radio', { name: en.reviewPass }).check()
+  await shot(page, 'review')
+})
+
+test('needs you, with a change nobody reviewed', { tag: '@shot' }, async ({ page }) => {
+  const unread = {
+    ...unsettled,
+    review: 'waiting' as const,
+    findings: [],
+    question: review({ text: 'The reviewer did not answer, asked twice.', why: null, details: null }),
+  }
+  await mockApi(page, {
+    'GET /api/overview': { json: overview([project('naia-sandbox', [unread])]) },
+    'GET /api/session': { json: { token: 'the-token' } },
+  })
+  await page.goto('/')
+  await expect(page.getByRole('article')).toContainText(en.reviewNoteUnread)
+  await shot(page, 'review-unanswered')
 })
 
 test('needs you, with nothing waiting', { tag: '@shot' }, async ({ page }) => {
