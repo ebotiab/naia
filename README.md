@@ -74,7 +74,8 @@ you answer there:
 In a project where every change is reviewed before it merges ([docs/review-gate/](docs/review-gate/README.md)),
 a third card can reach you, after the code: **a review that was not settled**. It shows what
 the reviewer wrote and what the session thinks: "Merge it as it is" or "Tell it what to do".
-Only you can overrule the reviewer.
+Only you can overrule the reviewer. The reviewer is never the agent that wrote the change:
+Codex reads what Claude writes, and Claude reads what a Codex task writes.
 
 NaIA writes your answer on the task and tells the session, which goes on. Telling it needs
 Claude Code signed in on your Mac (`claude auth login`); when that sign-in has run out, the card

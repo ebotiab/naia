@@ -11,7 +11,7 @@ from naia.actions import ActionLog, Kind, Outcome
 from naia.api.main import create_app
 from naia.api.routes import get_overview_service
 from naia.board import Task
-from naia.github import Comment, GitHubProblem, Issue, Runner, Snapshot
+from naia.github import Check, Comment, GitHubProblem, Issue, PullRequest, Runner, Snapshot
 from naia.overview import OverviewService
 from naia.settings import Settings
 
@@ -420,3 +420,103 @@ async def test_an_answer_that_cannot_be_checked_now_is_believed_and_checked_agai
     assert (await service.overview()).projects[0].tasks[0].reason == "unheard"
     await service.overview(refresh=True)
     assert len(comments.asked) == 2
+
+
+# What the reviewer found, on the card of a review that did not settle: Claude's words when
+# Codex wrote the change, read from the pull request and never from the writer.
+
+HEAD = "c" * 40
+
+
+class Reviewed:
+    """Stands in for GitHub's REST API about one pull request that failed its review."""
+
+    def __init__(self, opened: str = "chatgpt-codex-connector", *, fails: bool = False) -> None:
+        self.opened = opened
+        self.fails = fails
+        self.asked: list[str] = []
+
+    async def fetch(self, repo: str) -> Snapshot:
+        pull = PullRequest(
+            number=60,
+            title="Count the total",
+            url="https://github.com/o/r/pull/60",
+            branch="codex/total-9",
+            head=HEAD,
+            author="ebotiab",
+            draft=False,
+            created_at=NOW - dt.timedelta(minutes=20),
+            updated_at=NOW - dt.timedelta(minutes=5),
+            closes=[],
+            checks=[Check(name="Backend", state="success"), Check(name="Review", state="failure")],
+            findings=["What Codex wrote of its own change"],
+        )
+        return Snapshot(repo=repo, issues=[], pulls=[pull], truncated=False)
+
+    async def run(self, args: list[str]) -> str:
+        self.asked.append(args[1])
+        if args[1].endswith("/comments"):
+            if self.fails:
+                raise GitHubProblem("GitHub is limiting requests for now.")
+            verdict = {
+                "app": "claude",
+                "type": "User",
+                "association": "OWNER",
+                "created_at": "2026-12-09T14:50:00Z",
+                "updated_at": "2026-12-09T14:50:00Z",
+                "body": f"<!-- naia:verdict head={HEAD} findings -->\n### Findings\n"
+                "- **An empty list crashes the total**: the route answers 500.\n",
+            }
+            return json.dumps(verdict) + "\n"
+        return self.opened + "\n"
+
+    def service(self, tmp_path: Path, clock: Clock | None = None) -> OverviewService:
+        file = projects_file(tmp_path, '[[project]]\nrepo = "o/r"\n')
+        return OverviewService(file, self.fetch, clock=clock or Clock(), run=self.run)
+
+
+async def test_a_change_codex_wrote_shows_what_claude_found(tmp_path: Path) -> None:
+    github = Reviewed()
+    task = (await github.service(tmp_path).overview()).projects[0].tasks[0]
+    assert (task.review, task.findings) == ("problems", ["An empty list crashes the total"])
+    assert github.asked == ["repos/o/r/issues/60", "repos/o/r/issues/60/comments"]
+
+
+@pytest.mark.parametrize("opened", ["claude", ""], ids=["a Claude session", "the owner"])
+async def test_a_change_codex_did_not_write_shows_what_codex_found(
+    tmp_path: Path, opened: str
+) -> None:
+    github = Reviewed(opened)
+    task = (await github.service(tmp_path).overview()).projects[0].tasks[0]
+    assert task.findings == ["What Codex wrote of its own change"]
+    assert github.asked == ["repos/o/r/issues/60"]
+
+
+async def test_who_opened_a_change_is_asked_once_and_its_verdict_once_per_reading(
+    tmp_path: Path,
+) -> None:
+    github, clock = Reviewed(), Clock()
+    service = github.service(tmp_path, clock)
+    await service.overview()
+    await service.overview()
+    assert github.asked == ["repos/o/r/issues/60", "repos/o/r/issues/60/comments"]
+    # A later reading asks for the verdict again: a second one may have been written.
+    clock.now += dt.timedelta(minutes=1)
+    await service.overview()
+    assert github.asked[2:] == ["repos/o/r/issues/60/comments"]
+
+
+async def test_a_verdict_that_cannot_be_read_shows_nothing_of_the_writers(tmp_path: Path) -> None:
+    github = Reviewed(fails=True)
+    task = (await github.service(tmp_path).overview()).projects[0].tasks[0]
+    assert (task.review, task.findings) == ("problems", [])
+
+
+async def test_without_a_way_to_ask_github_the_board_shows_what_it_read(tmp_path: Path) -> None:
+    github = Reviewed()
+    file = projects_file(tmp_path, '[[project]]\nrepo = "o/r"\n')
+    task = (
+        (await OverviewService(file, github.fetch, clock=Clock()).overview()).projects[0].tasks[0]
+    )
+    assert task.findings == ["What Codex wrote of its own change"]
+    assert github.asked == []

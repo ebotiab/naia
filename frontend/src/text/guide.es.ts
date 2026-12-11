@@ -703,6 +703,11 @@ export const guide: Guide = {
               status: 'today',
             },
             {
+              title: 'Claude revisa lo que escriba Codex',
+              text: 'Un cambio que escribió una tarea de Codex lo lee Claude, nunca el propio Codex. La revisión mira quién abrió el cambio, algo que GitHub apunta y ningún agente puede alterar, y solo cuenta el veredicto del otro agente. Una rutina en claude.ai arranca sola al revisor de Claude cada vez que Codex abre o actualiza un cambio, también con tu Mac dormido: lee, no ejecuta nada y no cambia nada. Cada proyecto donde Codex vaya a escribir necesita antes esa rutina; NaIA todavía no lanza Codex.',
+              status: 'today',
+            },
+            {
               title: 'Un modelo por rutina',
               text: 'Una rutina son unas instrucciones guardadas en claude.ai. Su modelo y su esfuerzo se eligen una vez, allí, y se usan en cada ejecución. La tarjeta de una tarea en el tablero dice su nivel: «Sencilla» es `light`, «Normal» es `standard`, «Delicada» es `demanding`.',
               status: 'today',
@@ -805,11 +810,6 @@ export const guide: Guide = {
               status: 'planned',
             },
             {
-              title: 'Claude revisa lo que escriba Codex',
-              text: 'En un proyecto preparado para ello, Codex ya revisa los pull requests de Claude. En la prueba, una tarea de Codex pidió la revisión de su propio cambio y Codex se la pasó: quien escribía y quien leía eran el mismo agente. Por eso lo que escriba Codex lo tiene que leer Claude, y eso va antes de dejar que Codex escriba en un proyecto con la revisión puesta.',
-              status: 'planned',
-            },
-            {
               title: 'Agente, modelo y esfuerzo por lanzamiento',
               text: 'NaIA propondría los tres según el nivel de la tarea, y tú podrías cambiarlos. Probado el 11 de diciembre de 2026: en Claude, dos mensajes enviados justo después de lanzar cambian el modelo y el esfuerzo de la sesión desde su primer paso; en Codex el modelo se elige al lanzar, y el esfuerzo no se puede elegir.',
               status: 'planned',
@@ -861,6 +861,7 @@ export const guide: Guide = {
         'docs/review-gate/README.md',
         '.github/workflows/review-gate.yml',
         '.agents/skills/get-it-reviewed/SKILL.md',
+        '.agents/skills/review-a-change/SKILL.md',
         'backend/src/naia/launch.py',
         'backend/src/naia/board.py',
         '.agents/skills/take-the-next-issue/SKILL.md',
@@ -992,6 +993,10 @@ export const guide: Guide = {
               'Conseguir que un agente que no lo escribió revise su pull request, y preguntarte cuando la revisión no se resuelve.',
             ],
             [
+              '`review-a-change`',
+              'Leer un cambio que escribió Codex, como el revisor que no lo escribió, y dejar su veredicto.',
+            ],
+            [
               '`write-an-issue`',
               'Escribir una tarea que una sesión nueva pueda coger sin más contexto.',
             ],
@@ -1022,6 +1027,7 @@ export const guide: Guide = {
         '.agents/skills/ask-the-owner/SKILL.md',
         '.agents/skills/propose-a-plan/SKILL.md',
         '.agents/skills/get-it-reviewed/SKILL.md',
+        '.agents/skills/review-a-change/SKILL.md',
         '.agents/skills/write-an-issue/SKILL.md',
         '.agents/skills/take-the-next-issue/SKILL.md',
         '.agents/skills/change-the-api/SKILL.md',
@@ -1201,7 +1207,7 @@ export const guide: Guide = {
             },
             {
               title: 'Para que se revise cada cambio',
-              text: 'Codex conectado al repositorio, con su revisión de código activada y sin un entorno propio allí; dos archivos de workflow; la skill `get-it-reviewed`; y un `main` que exige el estado `Review`.',
+              text: 'Codex conectado al repositorio, con su revisión de código activada y sin un entorno propio allí; dos archivos de workflow; la skill `get-it-reviewed`; y un `main` que exige el estado `Review`. Donde además vaya a escribir Codex: una rutina revisora en claude.ai y la skill `review-a-change`.',
               status: null,
             },
           ],
@@ -1298,7 +1304,7 @@ export const guide: Guide = {
             ],
             [
               '2 · Más robusta',
-              'Una frase tuya se convierte en tarea («Pedir un cambio»), el reclamo con un código que impide que dos sesiones cojan la misma tarea, tu respuesta a la pregunta de una sesión, escrita en la tarea y enviada a la sesión, y una revisión de Codex que tiene que pasar antes de que un cambio se fusione, en un proyecto preparado para ello.',
+              'Una frase tuya se convierte en tarea («Pedir un cambio»), el reclamo con un código que impide que dos sesiones cojan la misma tarea, tu respuesta a la pregunta de una sesión, escrita en la tarea y enviada a la sesión, y una revisión que tiene que pasar antes de que un cambio se fusione, hecha por el agente que no lo escribió (Codex para lo que escribe Claude, Claude para lo que escribe Codex), en un proyecto preparado para ello.',
               'Una aprobación que ningún agente pueda falsificar, un aviso cuando una sesión se para, enviar a una sesión cualquier otro mensaje o pararla desde NaIA, y trabajo entregado a Codex mientras el Mac duerme, que hoy no tiene una vía oficial.',
             ],
             [

@@ -356,6 +356,123 @@ def test_findings_are_cut_to_size() -> None:
     assert pull.findings[0].endswith("…")
 
 
+HEAD = "a" * 40
+WRITTEN = "2026-12-11T16:10:00Z"
+FOUND = f"""<!-- naia:verdict head={HEAD} findings -->
+### Verdict
+Two faults in how the total is counted.
+
+### Findings
+- **An empty list crashes the total**: `backend/src/app/totals.py:12`. `max()` of nothing
+  raises; the route answers 500.
+- Sorted the   wrong way round
+
+### Details
+- **Not a finding**: what was read.
+"""
+
+
+def said(body: str = FOUND, **changed: Any) -> dict[str, Any]:
+    """A comment of a pull request, as `VERDICTS` shapes what the REST API tells of it."""
+    comment = {
+        "app": "claude",
+        "type": "User",
+        "association": "OWNER",
+        "created_at": WRITTEN,
+        "updated_at": WRITTEN,
+        "body": body,
+    }
+    return comment | changed
+
+
+class Rest:
+    """Stands in for `gh api` reading a pull request through the REST API."""
+
+    def __init__(self, *comments: dict[str, Any], opened: str = "") -> None:
+        self.comments = comments
+        self.opened = opened
+        self.asked: list[list[str]] = []
+
+    async def run(self, args: list[str]) -> str:
+        self.asked.append(args)
+        if args[1].endswith("/comments"):
+            return "".join(json.dumps(comment) + "\n" for comment in self.comments)
+        return self.opened + "\n"
+
+
+@pytest.mark.parametrize(
+    ("printed", "app"),
+    [("chatgpt-codex-connector", "chatgpt-codex-connector"), ("claude", "claude"), ("", None)],
+    ids=["a Codex task", "a Claude session", "the owner's own gh"],
+)
+async def test_github_says_which_app_a_pull_request_was_opened_through(
+    printed: str, app: str | None
+) -> None:
+    rest = Rest(opened=printed)
+    assert await github.opened_through("o/r", 60, rest.run) == app
+    # The pull request read as an issue: the one answer that names the app.
+    assert rest.asked == [
+        ["api", "repos/o/r/issues/60", "--jq", '.performed_via_github_app.slug // ""']
+    ]
+
+
+async def test_what_claude_found_in_a_commit_is_read_from_its_verdict() -> None:
+    rest = Rest(said("Looks good to me."), said())
+    assert await github.claudes_findings("o/r", 60, HEAD, rest.run) == [
+        "An empty list crashes the total",
+        "Sorted the wrong way round",
+    ]
+    assert rest.asked == [
+        ["api", "repos/o/r/issues/60/comments", "--paginate", "--jq", github.VERDICTS]
+    ]
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"app": "chatgpt-codex-connector"},
+        {"app": None},
+        {"type": "Bot"},
+        {"association": "NONE"},
+        {"updated_at": "2026-12-11T16:12:00Z"},
+        {"body": FOUND.replace(HEAD, "b" * 40)},
+        {"body": FOUND.replace(" findings -->", " clean -->")},
+        {"body": "As asked:\n" + FOUND},
+    ],
+    ids=[
+        "through the writer's app",
+        "through no app",
+        "a bot",
+        "a stranger",
+        "edited",
+        "another commit",
+        "a clean verdict",
+        "not the first line",
+    ],
+)
+async def test_only_claudes_untouched_verdict_on_that_commit_is_read(
+    changed: dict[str, Any],
+) -> None:
+    assert await github.claudes_findings("o/r", 60, HEAD, Rest(said(**changed)).run) == []
+
+
+async def test_what_two_verdicts_found_is_shown_once_and_cut_to_size() -> None:
+    long = "\n".join(f"- **Finding {n} {'x' * 300}**" for n in range(12))
+    more = f"<!-- naia:verdict head={HEAD} findings -->\n### Findings\n{long}\n"
+    found = await github.claudes_findings("o/r", 60, HEAD, Rest(said(), said(), said(more)).run)
+    assert found[:2] == ["An empty list crashes the total", "Sorted the wrong way round"]
+    assert len(found) == github.FINDINGS
+    assert len(found[2]) == github.FINDING
+    assert found[2].endswith("…")
+
+
+async def test_an_answer_that_is_not_a_list_of_comments_has_no_findings() -> None:
+    async def run(args: list[str]) -> str:
+        return '{"message": "Not Found"}\nnot json\n[1]\n'
+
+    assert await github.claudes_findings("o/r", 60, HEAD, run) == []
+
+
 def test_a_pull_request_read_without_threads_has_no_findings() -> None:
     assert parse_snapshot("ebotiab/naia-sandbox", recorded()).pulls[0].findings == []
     assert "reviewThreads" in github.QUERY

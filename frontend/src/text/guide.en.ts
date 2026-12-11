@@ -700,6 +700,11 @@ export const guide: Guide = {
               status: 'today',
             },
             {
+              title: 'Claude reviews what Codex writes',
+              text: 'A change that a Codex task wrote is read by Claude, never by Codex itself. The review looks at who opened the change, which GitHub records and no agent can alter, and counts only the other agent’s verdict. A routine on claude.ai starts the Claude reviewer by itself each time Codex opens or updates a change, with your Mac asleep too: it reads, runs nothing and changes nothing. Each project where Codex is to write needs that routine first; NaIA does not launch Codex yet.',
+              status: 'today',
+            },
+            {
               title: 'One model per routine',
               text: 'A routine is a saved set of instructions on claude.ai. Its model and its effort are chosen once, there, and used on every run. A task’s card on the board says its level: “Simple” is `light`, “Standard” is `standard`, “Delicate” is `demanding`.',
               status: 'today',
@@ -802,11 +807,6 @@ export const guide: Guide = {
               status: 'planned',
             },
             {
-              title: 'Claude reviews what Codex writes',
-              text: 'In a project set up for it, Codex already reviews Claude’s pull requests. In the trial, a Codex task asked for the review of its own change and Codex passed it: the writer and the reader were the same agent. So what Codex writes has to be read by Claude, and that comes before Codex is let to write in a project that has the review.',
-              status: 'planned',
-            },
-            {
               title: 'Agent, model and effort per launch',
               text: 'NaIA would propose all three from the task’s level, and you could change them. Tried on 11 December 2026: on Claude, two messages sent right after the launch change the session’s model and effort from its first step; on Codex the model is chosen at the launch, and the effort cannot be chosen.',
               status: 'planned',
@@ -858,6 +858,7 @@ export const guide: Guide = {
         'docs/review-gate/README.md',
         '.github/workflows/review-gate.yml',
         '.agents/skills/get-it-reviewed/SKILL.md',
+        '.agents/skills/review-a-change/SKILL.md',
         'backend/src/naia/launch.py',
         'backend/src/naia/board.py',
         '.agents/skills/take-the-next-issue/SKILL.md',
@@ -989,6 +990,10 @@ export const guide: Guide = {
               'Getting its pull request reviewed by an agent that did not write it, and asking you when the review does not settle.',
             ],
             [
+              '`review-a-change`',
+              'Reading a change that Codex wrote, as the reviewer that did not write it, and leaving its verdict.',
+            ],
+            [
               '`write-an-issue`',
               'Writing a task that a new session can take with no other context.',
             ],
@@ -1019,6 +1024,7 @@ export const guide: Guide = {
         '.agents/skills/ask-the-owner/SKILL.md',
         '.agents/skills/propose-a-plan/SKILL.md',
         '.agents/skills/get-it-reviewed/SKILL.md',
+        '.agents/skills/review-a-change/SKILL.md',
         '.agents/skills/write-an-issue/SKILL.md',
         '.agents/skills/take-the-next-issue/SKILL.md',
         '.agents/skills/change-the-api/SKILL.md',
@@ -1198,7 +1204,7 @@ export const guide: Guide = {
             },
             {
               title: 'To have every change reviewed',
-              text: 'Codex connected to the repository, with its code review on and no environment of its own there; two workflow files; the `get-it-reviewed` skill; and a `main` that requires the status `Review`.',
+              text: 'Codex connected to the repository, with its code review on and no environment of its own there; two workflow files; the `get-it-reviewed` skill; and a `main` that requires the status `Review`. Where Codex is to write as well: a reviewing routine on claude.ai and the `review-a-change` skill.',
               status: null,
             },
           ],
@@ -1295,7 +1301,7 @@ export const guide: Guide = {
             ],
             [
               '2 · Sturdier',
-              'A sentence of yours becomes a task (“Ask for a change”), the claim with a code that keeps two sessions off one task, your answer to a session’s question, written on the task and sent to the session, and a review by Codex that must pass before a change merges, for a project set up for it.',
+              'A sentence of yours becomes a task (“Ask for a change”), the claim with a code that keeps two sessions off one task, your answer to a session’s question, written on the task and sent to the session, and a review that must pass before a change merges, by the agent that did not write it (Codex for what Claude writes, Claude for what Codex writes), for a project set up for it.',
               'An approval that no agent could forge, a sign when a session stops, sending a session any other message or stopping it from NaIA, and work handed to Codex while the Mac sleeps, which has no official way today.',
             ],
             [

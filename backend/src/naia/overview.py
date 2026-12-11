@@ -16,7 +16,15 @@ from pydantic import BaseModel
 
 from .actions import ActionLog, Launched, Told
 from .board import Task, derive_tasks, in_order
-from .github import GitHubProblem, Runner, Snapshot, fetch_snapshot
+from .github import (
+    CODEX_APP,
+    GitHubProblem,
+    Runner,
+    Snapshot,
+    claudes_findings,
+    fetch_snapshot,
+    opened_through,
+)
 from .launch import CLAUDE, LAUNCH_WINDOW
 from .projects import Project, ProjectsProblem, load_projects
 from .questions import latest_question
@@ -72,6 +80,12 @@ class OverviewService:
         #: Per repository and comment: whether that answer is the owner's own. Who wrote a
         #: comment never changes, so it is asked once.
         self._his: dict[tuple[str, int], bool] = {}
+        #: Per repository and pull request: the app it was opened through, which says who wrote
+        #: it and never changes.
+        self._opened: dict[tuple[str, int], str | None] = {}
+        #: Per repository, pull request and commit: when Claude's verdicts on it were read, and
+        #: what they found. Kept as long as a snapshot.
+        self._found: dict[tuple[str, int, str], tuple[datetime, list[str]]] = {}
         #: Per repository: when it was read, and what GitHub answered. Failed reads are not kept.
         self._kept: dict[str, tuple[datetime, Snapshot]] = {}
 
@@ -150,7 +164,13 @@ class OverviewService:
             can_ask=project.claude is not None,
             tasks=in_order(
                 [
-                    self._with_record(project, await self._checked(project, snapshot, task), now)
+                    self._with_record(
+                        project,
+                        await self._read_by_another(
+                            project, await self._checked(project, snapshot, task), now
+                        ),
+                        now,
+                    )
                     for task in derive_tasks(project, snapshot, now)
                 ]
             ),
@@ -180,6 +200,37 @@ class OverviewService:
             return task
         waiting = asked.question.model_copy(update={"answered_at": None})
         return task.model_copy(update={"reason": "blocked", "question": waiting})
+
+    async def _read_by_another(self, project: Project, task: Task, now: datetime) -> Task:
+        """The task, with what Claude found in place of what Codex wrote of a change of its own.
+
+        The reviewer is never the writer (docs/review-gate/): a pull request a Codex task opened
+        is read by Claude, whose findings are in its verdict on the pull request, not in the
+        threads the board read. Asked only of a change whose review failed.
+        """
+        if task.review != "problems" or task.pull is None or task.head is None or not self._run:
+            return task
+        number = task.pull.number
+        try:
+            if (project.repo, number) not in self._opened:
+                self._opened[project.repo, number] = await opened_through(
+                    project.repo, number, self._run
+                )
+        except GitHubProblem:
+            # GitHub will not say who wrote it right now: show what was read, and ask again.
+            return task
+        if self._opened[project.repo, number] != CODEX_APP:
+            return task
+        key = (project.repo, number, task.head)
+        kept = self._found.get(key)
+        if kept is None or now - kept[0] >= self._ttl:
+            try:
+                kept = (now, await claudes_findings(project.repo, number, task.head, self._run))
+            except GitHubProblem:
+                # Nothing is better than the writer's own words: the card sends him to GitHub.
+                return task.model_copy(update={"findings": []})
+            self._found[key] = kept
+        return task.model_copy(update={"findings": kept[1]})
 
     def _wrote(self, repo: str, issue: int, comment: int) -> bool:
         """Whether that comment is an answer NaIA itself wrote for the owner, by its record."""

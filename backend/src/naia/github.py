@@ -48,8 +48,9 @@ class PullRequest(BaseModel):
     #: The issues GitHub will close when it merges ("Closes #7").
     closes: list[int]
     checks: list[Check]
-    #: What the reviewer wrote on it and still applies: the title of each of its findings, cut
-    #: to size. An agent's words: data, shown as text.
+    #: What Codex, as reviewer, wrote on it and still applies: the title of each of its
+    #: findings, cut to size. An agent's words: data, shown as text. For a pull request Codex
+    #: wrote, the overview shows what Claude found instead (`claudes_findings`).
     findings: list[str] = []
 
 
@@ -336,10 +337,91 @@ def _findings(threads: list[dict[str, Any]]) -> list[str]:
         ):
             continue
         first = opening["body"].strip().splitlines()[0] if opening["body"].strip() else ""
-        title = " ".join(_BADGE.sub("", first).replace("**", "").split())
+        title = _title(_BADGE.sub("", first))
         if title:
-            found.append(title if len(title) <= FINDING else title[: FINDING - 1].rstrip() + "…")
+            found.append(title)
     return found[:FINDINGS]
+
+
+def _title(text: str) -> str:
+    """A finding's title as the visor shows it: plain, on one line, cut to size."""
+    title = " ".join(text.replace("**", "").split())
+    return title if len(title) <= FINDING else title[: FINDING - 1].rstrip() + "…"
+
+
+#: The apps GitHub records a pull request or a comment as made through, by their names in the
+#: REST API (`performed_via_github_app.slug`): a Codex cloud task's, and a Claude cloud
+#: session's. GraphQL does not tell, so these are read one pull request at a time.
+CODEX_APP, CLAUDE_APP = "chatgpt-codex-connector", "claude"
+#: What Claude's reviewer opens its verdict with, on a pull request Codex wrote (the
+#: `review-a-change` skill, and the review gate's rules).
+VERDICT_MARK = "<!-- naia:verdict"
+#: The comments of a pull request, each on one line, with what tells whose it is.
+VERDICTS = (
+    ".[] | {app: (.performed_via_github_app.slug // null), type: .user.type,"
+    " association: .author_association, created_at, updated_at, body} | tojson"
+)
+_HEADING = re.compile(r"\s{0,3}#{1,6}\s+(?P<name>.*?)\s*#*\s*")
+_BULLET = re.compile(r"\s{0,3}[-*+]\s+(?P<text>\S.*)")
+_BOLD = re.compile(r"\*\*(?P<title>.+?)\*\*")
+
+
+async def opened_through(repo: str, number: int, run: Runner = run_gh) -> str | None:
+    """The app a pull request was opened through; None when it was opened through none.
+
+    It says who wrote it, and a session cannot change it: `CODEX_APP` for a Codex cloud task,
+    `CLAUDE_APP` for a Claude cloud session, none for the owner's own `gh` and for Dependabot.
+    Only the pull request read as an issue tells.
+    """
+    printed = await run(
+        ["api", f"repos/{repo}/issues/{number}", "--jq", '.performed_via_github_app.slug // ""']
+    )
+    return printed.strip() or None
+
+
+async def claudes_findings(repo: str, number: int, head: str, run: Runner = run_gh) -> list[str]:
+    """The titles of what Claude's reviewer found in that commit of a pull request Codex wrote.
+
+    Read from its verdicts on the pull request, by the rules the review gate counts one by: a
+    comment of the owner's login written through Claude's app, never edited, whose first line
+    names that commit and says `findings`. A Codex task writes through its own app, so it
+    cannot put words here. An agent's words all the same: data, shown as text.
+    """
+    printed = await run(
+        ["api", f"repos/{repo}/issues/{number}/comments", "--paginate", "--jq", VERDICTS]
+    )
+    opening = f"{VERDICT_MARK} head={head} findings -->"
+    found: list[str] = []
+    for line in printed.splitlines():
+        try:
+            comment = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(comment, dict) or not isinstance(body := comment.get("body"), str):
+            continue
+        whose = (comment.get("app"), comment.get("type"), comment.get("association"))
+        if (
+            whose != (CLAUDE_APP, "User", "OWNER")
+            or comment.get("created_at") != comment.get("updated_at")
+            or (body.splitlines() or [""])[0].rstrip() != opening
+        ):
+            continue
+        found.extend(title for title in _listed(body) if title not in found)
+    return found[:FINDINGS]
+
+
+def _listed(body: str) -> list[str]:
+    """What a verdict lists under "Findings": each bullet's title, the bold words it opens with."""
+    found: list[str] = []
+    inside = False
+    for line in body.splitlines():
+        if heading := _HEADING.fullmatch(line):
+            inside = heading["name"].strip().lower() == "findings"
+        elif inside and (bullet := _BULLET.fullmatch(line)):
+            bold = _BOLD.match(bullet["text"])
+            if title := _title(bold["title"] if bold else bullet["text"]):
+                found.append(title)
+    return found
 
 
 #: When a check ran more than once for a commit, the result that counts: the worst one.
