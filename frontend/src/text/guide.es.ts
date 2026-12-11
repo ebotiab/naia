@@ -1272,7 +1272,7 @@ export const guide: Guide = {
     {
       id: 'claude-project',
       title: 'Trabajar desde un proyecto de Claude',
-      lead: 'También puedes darle trabajo a Claude hablando en un proyecto de Claude. Se probó una vez: sus cambios esperaron en las mismas dos puertas, y el que necesitaba tu aprobación llegó a NaIA.',
+      lead: 'De momento, el trabajo de Claude lo pides hablando en un proyecto de Claude, y apruebas en NaIA. Se probó una vez: sus cambios esperaron en las mismas dos puertas, y el que necesitaba tu aprobación llegó a NaIA.',
       blocks: [
         {
           kind: 'text',
@@ -1307,7 +1307,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'today',
-          text: 'Es una segunda forma de darle trabajo a Claude, probada una vez. «Pedir un cambio» y «Lanzar en Claude» funcionan como antes: no se ha retirado nada.',
+          text: 'Así elegiste pedir el trabajo de Claude de momento, el 11 de diciembre de 2026, tras una prueba. «Pedir un cambio» y «Lanzar en Claude» funcionan como antes: no se ha retirado nada.',
         },
         { kind: 'heading', text: 'Así pasó el 11 de diciembre de 2026' },
         {
@@ -1417,14 +1417,19 @@ export const guide: Guide = {
           status: 'limit',
           text: 'Un hilo puede usar todo aquello a lo que está conectada tu cuenta de Claude, como tu correo o tus archivos, y apagar una de esas conexiones dentro de un hilo la apaga para toda tu cuenta. Los proyectos están en beta: todo esto lo puede cambiar Anthropic.',
         },
-        { kind: 'heading', text: 'La recomendación, y lo que no has decidido' },
+        { kind: 'heading', text: 'Lo que decidiste, y lo que queda abierto' },
         {
           kind: 'text',
-          text: 'La investigación del 11 de diciembre de 2026 recomienda esto para el trabajo de Claude: hablar en el proyecto, aprobar en NaIA. Es una recomendación tras una sola prueba pequeña. Tú aprobaste la prueba. No has dicho que se retiren «Pedir un cambio», «Lanzar en Claude» ni «Sesiones».',
+          text: 'El 11 de diciembre de 2026 decidiste empezar por lo más simple: de momento pides el trabajo de cada agente en su propia app, y apruebas en NaIA. Hoy eso es el trabajo de Claude, en el proyecto de Claude del repositorio. «Pedir un cambio», «Lanzar en Claude» y «Sesiones» siguen como están: no pediste retirarlos.',
+        },
+        {
+          kind: 'note',
+          status: 'planned',
+          text: 'Cuando Codex pueda escribir código, su trabajo lo pedirás en la propia app de Codex, y aprobarás igual en NaIA. Un proyecto de Claude solo le da trabajo a Claude. Esto espera a una tarea cuyo plan no has aprobado todavía: que Claude revise lo que escribe Codex.',
         },
         {
           kind: 'text',
-          text: 'Codex queda fuera de todo esto: un proyecto de Claude solo le da trabajo a Claude. ChatGPT tiene su propio coordinador, el dot, que según sus propias páginas puede arrancar tareas de Codex con el ordenador apagado. No se ha probado, y se te preguntará antes de probarlo.',
+          text: 'Para más adelante, una idea tuya: que NaIA sea el único sitio donde pidas las dos cosas, el trabajo de Claude y el de Codex, en vez de sus dos apps. Es algo que investigar, no una tarea, y nada de ello está aprobado. El coordinador propio de ChatGPT, el dot, tampoco se ha probado, y se te preguntará antes de probarlo.',
         },
       ],
       sources: [

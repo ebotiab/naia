@@ -1265,7 +1265,7 @@ export const guide: Guide = {
     {
       id: 'claude-project',
       title: 'Working through a Claude project',
-      lead: 'You can also give Claude work by talking in a Claude project. Tried once: its changes waited at the same two gates, and the one that needed your approval reached NaIA.',
+      lead: 'For now you ask for Claude’s work by talking in a Claude project, and approve in NaIA. Tried once: its changes waited at the same two gates, and the one that needed your approval reached NaIA.',
       blocks: [
         {
           kind: 'text',
@@ -1300,7 +1300,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'today',
-          text: 'This is a second way to give Claude work, tried once. “Ask for a change” and “Launch in Claude” work as before: nothing was retired.',
+          text: 'This is how you chose to ask for Claude’s work for now, on 11 December 2026, after one trial. “Ask for a change” and “Launch in Claude” work as before: nothing was retired.',
         },
         { kind: 'heading', text: 'It happened like this on 11 December 2026' },
         {
@@ -1410,14 +1410,19 @@ export const guide: Guide = {
           status: 'limit',
           text: 'A thread can use everything your Claude account is connected to, such as your mail or your files, and switching one of those off inside a thread switches it off for your whole account. Projects are a beta: all of this is Anthropic’s to change.',
         },
-        { kind: 'heading', text: 'The recommendation, and what you have not decided' },
+        { kind: 'heading', text: 'What you decided, and what stays open' },
         {
           kind: 'text',
-          text: 'The investigation of 11 December 2026 recommends this for Claude’s work: talk in the project, approve in NaIA. It is a recommendation after one small trial. You approved the trial. You have not said to retire “Ask for a change”, “Launch in Claude” or “Sessions”.',
+          text: 'On 11 December 2026 you decided to start with the simplest: for now you ask each agent for its work in its own app, and approve in NaIA. Today that is Claude’s work, in the repository’s Claude project. “Ask for a change”, “Launch in Claude” and “Sessions” stay as they are: you did not ask to retire them.',
+        },
+        {
+          kind: 'note',
+          status: 'planned',
+          text: 'Once Codex may write code, you will ask for its work in Codex’s own app, and still approve in NaIA. A Claude project gives work to Claude only. This waits for a task whose plan you have not approved yet: that Claude reviews what Codex writes.',
         },
         {
           kind: 'text',
-          text: 'Codex is outside all this: a Claude project gives work to Claude only. ChatGPT has a coordinator of its own, the dot, which by its own pages can start Codex tasks with the computer off. It has not been tried, and you will be asked before any trial of it.',
+          text: 'For later, an idea of yours: that NaIA be the one place where you ask for both, Claude’s work and Codex’s, instead of their two apps. It is something to look into, not a task, and nothing of it is approved. ChatGPT’s own coordinator, the dot, has not been tried either, and you will be asked before any trial of it.',
         },
       ],
       sources: [

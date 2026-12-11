@@ -84,11 +84,13 @@ says so, and your answer is on the task all the same.
 It works for the projects that have a routine: [docs/launch/](docs/launch/README.md) has the
 ten minutes of set-up, the same that "Launch in Claude" needs.
 
-There is a second way to give Claude work, tried once (2026-12-11): talk in a Claude project
-(claude.ai/code, "Projects", a beta) and approve in NaIA. NaIA starts nothing there. It shows
-the changes the project's threads propose, which wait at the same two gates as any other, and
-not their questions, which stay in the project. [docs/projects/](docs/projects/README.md) has
-what a repository needs, what was tried and what was not.
+For now you ask for Claude's work another way, by your decision of 2026-12-11 after one
+trial: talk in the repository's Claude project (claude.ai/code, "Projects", a beta) and
+approve in NaIA. NaIA starts nothing there. It shows the changes the project's threads
+propose, which wait at the same two gates as any other, and not their questions, which stay
+in the project. "Ask for a change" and "Launch in Claude" work as this page says: nothing was
+retired. [docs/projects/](docs/projects/README.md) has what a repository needs, what was
+tried and what was not.
 
 ### Approve and launch
 

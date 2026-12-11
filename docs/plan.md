@@ -22,6 +22,7 @@ Decisiones que ya has tomado (9 dic 2026):
 | Proyectos a dirigir | NaIA, enver, Oniel y el artículo y biografía de tu abuelo (`abuelo-enrique`). |
 | Repos públicos | Aceptados por ahora: no se tratan como riesgo mientras tengan poco interés para terceros. |
 | Cómo te habla NaIA | Además de interrumpirte poco, lo que tengas que saber o decidir se presenta claro, breve, ameno y visual: nada de texto denso y técnico. Si el asunto es complejo, con un diagrama o una imagen. Decidir debe ser rápido y sencillo. |
+| Dónde pides el trabajo (11 dic 2026) | De momento, lo más simple: pides el trabajo de cada motor en su propia app y apruebas en NaIA. Hoy eso es el trabajo de Claude, en el proyecto de Claude del repositorio. Cuando Codex pueda escribir código, el suyo lo pedirás en la app de Codex. "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones siguen como están. Que NaIA sea la única entrada para las dos suscripciones queda como idea para investigar más adelante (sección 4 y "Preguntas que quedan para ti"). |
 
 **Conclusión de la investigación.** Ninguno de los dos proveedores ofrece una API para listar, leer o parar sesiones cloud de suscripción, pero sí vías oficiales para crearlas y enviarles mensajes. Por eso NaIA no debe ser un "cliente de sesiones", sino una **cabina sobre GitHub**: GitHub es la fuente de verdad (issues, etiquetas, PRs, checks, despliegues) y los proveedores son motores que se lanzan y se dirigen con adaptadores finos.
 
@@ -157,7 +158,22 @@ A 11 de diciembre de 2026 eso sigue siendo cierto con dos matices. Cloudroom sí
 
 Lo que no se probó: un trabajo grande, las capturas de antes y después con un hilo (la puerta de `naia-sandbox` decide solo por rutas y no hace capturas: `naia-sandbox#26` sigue abierto), cuánto cupo semanal gasta un proyecto, una pregunta que necesite un issue (un plan, una revisión que no se resuelve) y un hilo retomado tras una pausa larga. En enver la prueba de Projects no tiene cerrojo: su `main` solo exige `Backend` y `Frontend` (la puerta sigue en `enver#156`, sin fusionar), así que ahí lo visual se retiene con una instrucción escrita.
 
-Recomendación de la investigación, que no es una decisión tuya: que un proyecto de Claude coordine el trabajo de Claude y NaIA se quede con las dos puertas, el tablero y la bandeja "Te necesita"; el dot, fuera hasta probarlo. No has dicho que se retiren "Pedir un cambio", "Lanzar en Claude" ni la lista de sesiones. `docs/projects/README.md` tiene qué necesita un repositorio y la prueba con sus tiempos.
+La investigación recomendó que un proyecto de Claude coordine el trabajo de Claude y que NaIA se quede con las dos puertas (`Design` y `Review`), el tablero y la bandeja "Te necesita"; el dot, fuera hasta probarlo.
+
+**Tu decisión, el mismo 11 de diciembre de 2026**, con tus palabras:
+
+> De momento creo que podemos empezar con la opción más simple que es tener las dos puertas, pero para el futuro podríamos investigar la posibilidad de NaIA como única puerta que pudiera interactuar con ambas suscripciones tal y como logro hacer desde sus apps y así simplificar la estrategia puesto que desde un mismo sitio podría lograr lo que antes tenía que hacer desde dos apps separadas.
+
+Aquí "puerta" es el sitio desde el que pides el trabajo, no las puertas `Design` y `Review`, que no cambian. Lo que se entiende de tus palabras:
+
+| Qué | Estado |
+|---|---|
+| El trabajo de Claude lo pides en el proyecto de Claude del repositorio, y apruebas en NaIA. | Hoy. Probado una vez, en `naia-sandbox`. |
+| El trabajo de Codex lo pedirás en la app de Codex, y aprobarás igual en NaIA. | Planeado. Espera a que Codex pueda escribir código, y eso a `ebotiab/naia#28`, cuyo plan no has aprobado todavía. |
+| NaIA como única entrada para las dos suscripciones. | Una idea para investigar más adelante. No es una tarea y no está aprobada. |
+| "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones. | Siguen como están: no has pedido retirarlos. |
+
+`docs/projects/README.md` tiene qué necesita un repositorio y la prueba con sus tiempos.
 
 ---
 
@@ -298,3 +314,7 @@ Respondidas el 2026-12-09; las respuestas están en la tabla de decisiones del p
 4. **¿Te parece bien crear una GitHub App personal** (unos 10 minutos, fase 2) para que tu aprobación de diseño no la pueda falsificar un agente?
 5. **¿Pruebas GitHub Agent HQ antes de construir?** Exige Copilot Pro+ durante la prueba.
 6. **¿Idioma de la interfaz de NaIA?** Supongo español.
+
+### Pregunta abierta desde el 11 de diciembre de 2026
+
+**¿Puede NaIA ser la única entrada para las dos suscripciones?** La idea es tuya: pedir desde NaIA el trabajo de Claude y el de Codex, como hoy lo haces desde sus dos apps, y así tener un solo sitio en vez de dos. Es algo que investigar más adelante: no es una tarea y no está aprobada. Lo que se sabe ese día: NaIA ya arranca sesiones de Claude con una rutina ("Pedir un cambio", "Lanzar en Claude"), pero no puede crear un proyecto de Claude, escribir en uno ni leer su estado, porque Claude no ofrece forma de hacerlo por programa (sección 4).

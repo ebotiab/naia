@@ -10,10 +10,10 @@ state by program. What joins the two is GitHub. A thread opens a pull request, t
 waits at the same two gates as any other (`docs/design-gate/`, `docs/review-gate/`), and NaIA
 reads it from GitHub like any other.
 
-It is a second way to give Claude work. "Ask for a change" and "Launch in Claude"
-(`docs/launch/`) stay as they are. It was tried once, on 2026-12-11, on the throwaway repository
-`ebotiab/naia-sandbox`, with two small changes: read "What this does not cover" before relying
-on it for more.
+It is how the owner asks for Claude's work for now: his decision of 2026-12-11 ("What the
+owner decided", below). "Ask for a change" and "Launch in Claude" (`docs/launch/`) stay as they
+are. It was tried once, that day, on the throwaway repository `ebotiab/naia-sandbox`, with two
+small changes: read "What this does not cover" before relying on it for more.
 
 | Piece | Where | What it is for |
 | --- | --- | --- |
@@ -99,9 +99,28 @@ project.
 | Approve what changes on screen | NaIA, "Needs you" | "Approve and merge", as for any other change |
 | See what merged | NaIA's board, or GitHub | A change with nothing to approve merges by itself once the review passes |
 
-In short: he talks in the project, he approves in NaIA. That is the advice of the investigation
-of 2026-12-11, for Claude's work. It is a recommendation, and nothing was retired for it: he
-has not said to stop using "Ask for a change", "Launch in Claude" or "Sessions".
+In short: he talks in the project, he approves in NaIA.
+
+## What the owner decided
+
+The investigation of 2026-12-11 recommended this for Claude's work. The same day, after the
+trial, the owner decided, in his words:
+
+> De momento creo que podemos empezar con la opción más simple que es tener las dos puertas,
+> pero para el futuro podríamos investigar la posibilidad de NaIA como única puerta que pudiera
+> interactuar con ambas suscripciones tal y como logro hacer desde sus apps y así simplificar
+> la estrategia puesto que desde un mismo sitio podría lograr lo que antes tenía que hacer
+> desde dos apps separadas.
+
+His "puertas" are the places he asks for work from, one per subscription, not the gates
+`Design` and `Review`. What follows from it:
+
+| What | Where it stands |
+| --- | --- |
+| He asks for Claude's work in the repository's Claude project, and approves in NaIA | Today |
+| He asks for Codex's work in the Codex app, and approves in NaIA | Planned. Codex writes no code yet: that waits for `ebotiab/naia#28`, whose plan he has not approved |
+| NaIA as the one place to ask for both subscriptions' work | An idea to look into later. Not a task, not approved (`docs/plan.md`, the open question of that date) |
+| "Ask for a change", "Launch in Claude" and "Sessions" | As they are. He did not ask to retire them |
 
 ## What NaIA sees of a thread's work
 
@@ -188,11 +207,12 @@ its design gate is in `ebotiab/enver#156`, not merged. The project being tried t
 visible change with a written instruction, not with a gate. That is a different thing from what
 this page describes.
 
-**Codex.** A Claude project gives work to Claude only. ChatGPT has its own coordinator, the
-dot, which by its pages can create Codex cloud tasks with the computer off. Nothing there says
-that a dot watches GitHub, follows `AGENTS.md` or opens pull requests by itself. It was not
-tried, and the owner is asked before any trial of it. Codex writing code in a project that has
-the review waits for `ebotiab/naia#28`.
+**Codex.** A Claude project gives work to Claude only. The owner's decision is to ask for
+Codex's work in the Codex app once Codex may write code, which waits for `ebotiab/naia#28`;
+nothing of that exists yet. ChatGPT also has its own coordinator, the dot, which by its pages
+can create Codex cloud tasks with the computer off. Nothing there says that a dot watches
+GitHub, follows `AGENTS.md` or opens pull requests by itself. It was not tried, and the owner
+is asked before any trial of it.
 
 ## Sources
 

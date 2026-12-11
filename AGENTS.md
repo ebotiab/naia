@@ -66,8 +66,10 @@ never use its port.
 - `docs/launch/`: what a project needs so that NaIA can start sessions on it, with the routine's
   saved prompt. Change `launch.py`, `ask.py`, `reply.py`, `tell.py` and that README together.
 - `docs/projects/`: what a repository needs so that a Claude project (claude.ai/code,
-  "Projects") does its work while NaIA keeps the approvals, with the one trial of it. A second
-  way to give Claude work, with no code of NaIA's behind it: NaIA starts nothing in a project.
+  "Projects") does its work while NaIA keeps the approvals, with the one trial of it. It is
+  how the owner asks for Claude's work for now (his decision of 2026-12-11, in
+  `docs/plan.md`), with no code of NaIA's behind it: NaIA starts nothing in a project, and
+  "Ask for a change" and "Launch in Claude" stay as they are.
 - `.agents/skills/take-a-request/`: how a session turns the owner's words into tasks.
 - `.agents/skills/ask-the-owner/`: how a session asks him something, in the form NaIA shows as
   a card he answers. `.agents/skills/propose-a-plan/`: how it shows him what it intends to
