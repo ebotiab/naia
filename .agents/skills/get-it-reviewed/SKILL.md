@@ -32,9 +32,11 @@ request, and other words start other work in the reviewer's name. Ask once per c
 request for a commit already asked about adds nothing.
 
 **A Codex task** asks nobody and writes nothing. A Claude reviewer starts by itself when the
-pull request is opened and again at every push (`review-a-change`), and leaves its verdict as a
-comment. On a pull request you opened, Codex's review counts for nothing: do not ask for it.
-A verdict written through your own app counts for nothing either: never write a `naia:verdict`.
+pull request is opened and again at every push, and leaves its verdict as a comment. It starts
+only for a branch whose name begins with `codex/`, as your launch told you to name it: from any
+other branch the pull request waits for ever. On a pull request you opened, Codex's review
+counts for nothing: do not ask for it. A verdict written through your own app counts for
+nothing either: never write a `naia:verdict`.
 
 If you are not sure which of the two this pull request is, step 2 says: the gate reads who
 opened it and names the reviewer it waits for.
@@ -101,7 +103,8 @@ each finding that is right, write the test that shows the fault, then fix it. Pu
 again at step 1: a fix is a new commit, and a new commit needs its own verdict.
 
 - Never edit, delete, resolve or hide the reviewer's comments, its verdict included. A resolved
-  finding still counts, and the gate ignores a verdict that anyone edited.
+  finding still counts, the gate ignores a verdict that anyone edited, and a commit Claude
+  failed stays failed whatever becomes of the verdict: only a new commit is read again.
 - Three verdicts with findings at most, counted from the opening of the pull request or from
   the owner's last answer about its review, whichever is later. Keep the count yourself, and
   write it in "Details" when you ask him.
@@ -129,6 +132,9 @@ Optional, and folded on his card: files, what you tried in each of the three rou
 
 - Do not list the reviewer's findings: NaIA reads them from the pull request and shows them to
   him itself, next to what you think.
+- A Codex task has no session id: write `session=none` in the first line. NaIA shows him the
+  question all the same and cannot tell you of his answer: end the task after parking, and
+  whoever is started on the issue next reads his answer there (step 6).
 - Do not write options: his two answers are NaIA's own, "Merge it as it is" and his own words.
 - **Sizes**: NaIA cuts each of the first two parts at 600 characters and the details at 4000.
 - Everything is shown to him as plain text.

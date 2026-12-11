@@ -103,6 +103,14 @@ jobs:
           # session, nothing for the owner's own `gh`.
           opened="$(gh api "repos/$REPO/issues/$PR" --jq '.performed_via_github_app.slug // ""')"
 
+          # Whether this gate already said `failure` for this very commit. Nobody but the
+          # gate sets its status and nobody can take one back, so this remembers a verdict with
+          # findings that somebody deleted or edited since.
+          failed="$(gh api "repos/$REPO/commits/$head/statuses" --paginate \
+            --jq '.[] | select(.context == "'"$CONTEXT"'" and .state == "failure"
+                               and .creator.login == "github-actions[bot]") | .created_at' \
+            | sort | tail -n 1)"
+
           # Who wrote each commit, and whether GitHub verified its signature.
           gh api "repos/$REPO/pulls/$PR/commits" --paginate \
             --jq '.[] | {login: (.author.login // null), verified: (.commit.verification.verified == true)}' \
@@ -132,6 +140,7 @@ jobs:
             > edits.json
 
           jq -n --arg default "$DEFAULT" --arg moved "$moved" --arg opened "$opened" \
+            --arg failed "$failed" \
             --slurpfile pull pull.json --slurpfile commits commits.json \
             --slurpfile comments comments.json --slurpfile edits edits.json '
             ($edits[0] | map({key: (.id | tostring), value: .editors}) | from_entries) as $by
@@ -139,7 +148,8 @@ jobs:
                pull: {state: $pull[0].state, base: $pull[0].base.ref, head: $pull[0].head.sha,
                       author: $pull[0].user.login, branch: $pull[0].head.ref,
                       retargeted_at: (if $moved == "" then null else $moved end),
-                      app: (if $opened == "" then null else $opened end)},
+                      app: (if $opened == "" then null else $opened end),
+                      failed_before: ($failed != "")},
                commits: $commits[0],
                comments: ($comments[0] | map(del(.id) + {editors: $by[.id | tostring]}))}' > case.json
 
@@ -222,8 +232,10 @@ jobs:
               {state: "success", description: "Passed by the owner in NaIA"}
             elif $app == "chatgpt-codex-connector" then
               # Codex wrote it, so what Codex says of it decides nothing. Any verdict with
-              # findings counts, also next to a clean one: a fix is a commit.
-              if any($claude[]; . == "findings") then
+              # findings counts, also next to a clean one, and also one that is no longer
+              # there but that this gate already failed the commit for: a fix is a commit,
+              # and a second reading of the same one is not.
+              if $in.pull.failed_before == true or any($claude[]; . == "findings") then
                 {state: "failure", description: "Written by Codex: Claude found problems"}
               elif any($claude[]; . == "clean") then
                 {state: "success", description: "Written by Codex: Claude found nothing"}

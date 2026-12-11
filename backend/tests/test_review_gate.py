@@ -45,6 +45,7 @@ def decide(
     branch: str = "claude/thing-7",
     retargeted_at: str | None = None,
     app: str | None = CLAUDE,
+    failed_before: bool = False,
 ) -> dict[str, str]:
     case = {
         "default": "main",
@@ -56,6 +57,7 @@ def decide(
             "branch": branch,
             "retargeted_at": retargeted_at,
             "app": app,
+            "failed_before": failed_before,
         },
         "commits": commits if commits is not None else [{"login": "ebotiab", "verified": False}],
         "comments": comments or [],
@@ -237,7 +239,10 @@ def test_a_pull_request_into_another_branch_never_passes() -> None:
     }
 
 
-DEPENDABOT = {"author": "dependabot[bot]", "branch": "dependabot/npm_and_yarn/frontend/vite-8"}
+DEPENDABOT: dict[str, Any] = {
+    "author": "dependabot[bot]",
+    "branch": "dependabot/npm_and_yarn/frontend/vite-8",
+}
 BOT_COMMIT = {"login": "dependabot[bot]", "verified": True}
 
 
@@ -254,7 +259,7 @@ def test_a_dependency_update_is_not_reviewed() -> None:
     ids=["opened by someone else", "from another branch"],
 )
 def test_dependabots_commits_in_someone_elses_pull_request_are_reviewed(
-    opened: dict[str, str],
+    opened: dict[str, Any],
 ) -> None:
     assert decide(commits=[BOT_COMMIT], **(DEPENDABOT | opened))["state"] == "pending"
 
@@ -454,10 +459,44 @@ def test_only_an_untouched_verdict_through_claudes_app_counts(changed: dict[str,
     assert decide([read_by_claude(**changed)], app=CODEX) == WAITING_FOR_CLAUDE
 
 
-def test_a_verdict_with_findings_that_was_edited_no_longer_fails() -> None:
-    # Whoever edits one cannot turn it into a pass: it leaves the change waiting.
+FOUND_BY_CLAUDE = {"state": "failure", "description": "Written by Codex: Claude found problems"}
+
+
+def test_a_commit_claude_failed_stays_failed_when_the_verdict_is_edited_or_deleted() -> None:
+    # The writer comments with the owner's login too, so it can edit or delete the verdict. The
+    # gate's own earlier failure of this commit cannot be taken back, and it remembers.
+    edited = read_by_claude("findings", updated_at="2026-12-10T16:12:00Z", editors=["ebotiab"])
+    assert decide([edited], app=CODEX, failed_before=True) == FOUND_BY_CLAUDE
+    assert decide([], app=CODEX, failed_before=True) == FOUND_BY_CLAUDE
+
+
+def test_a_second_reading_of_a_commit_claude_failed_does_not_pass_it() -> None:
+    # Else deleting a verdict and waiting for the next reviewer would be a way through.
+    assert decide([read_by_claude()], app=CODEX, failed_before=True) == FOUND_BY_CLAUDE
+    edited = read_by_claude("findings", updated_at="2026-12-10T16:12:00Z", editors=["ebotiab"])
+    assert decide([edited, read_by_claude()], app=CODEX, failed_before=True) == FOUND_BY_CLAUDE
+
+
+def test_a_verdict_edited_before_the_gate_ever_failed_the_commit_leaves_it_waiting() -> None:
+    # The seconds between a verdict and the gate's run: nothing passes, and nothing is known.
     edited = read_by_claude("findings", updated_at="2026-12-10T16:12:00Z", editors=["ebotiab"])
     assert decide([edited], app=CODEX) == WAITING_FOR_CLAUDE
+
+
+def test_the_owner_can_pass_a_commit_claude_failed() -> None:
+    assert decide([passed()], app=CODEX, failed_before=True)["state"] == "success"
+
+
+def test_codex_can_read_again_a_commit_it_failed_in_what_it_did_not_write() -> None:
+    # As before: asking Codex again about the same commit brings its verdict again.
+    assert decide([verdict()], app=CLAUDE, failed_before=True)["state"] == "success"
+
+
+def test_the_workflow_asks_github_what_it_said_of_this_commit_before() -> None:
+    steps = WORKFLOW.read_text()
+    assert 'gh api "repos/$REPO/commits/$head/statuses" --paginate' in steps
+    assert '.creator.login == "github-actions[bot]"' in steps
+    assert 'failed_before: ($failed != "")' in steps
 
 
 def test_claudes_verdict_from_before_the_pull_request_was_moved_to_main_decides_nothing() -> None:

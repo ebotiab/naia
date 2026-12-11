@@ -129,7 +129,7 @@ never use its port.
   pull request: it waits for Claude's verdict. A `naia:verdict` comment is written only by the
   Claude session that follows `review-a-change`, only on a pull request opened through
   `chatgpt-codex-connector`, and that session runs no code of the pull request and changes
-  nothing else.
+  nothing else. It reads that skill from the project's `main`, never from the change.
 - A comment is a question or an answer only when its author is the repository's owner
   (`questions.py`): on a public repository anyone can comment.
 - An issue with a `naia:claim` comment is taken, whatever its labels say: never take it from the
@@ -189,6 +189,12 @@ never use its port.
   review does not say which app wrote it (a comment does). Dependabot opens through no app,
   like the owner's own `gh`. `gh api --jq` takes no `--arg`: put a shell value into the
   expression by closing the quote around it.
+- A routine that a pull request starts puts its first repository on that pull request's head
+  commit, with the writer's `AGENTS.md`, skills and `SessionStart` hook. A session that must
+  not trust the change (the reviewer) needs a routine whose first repository is another one.
+- A comment written with the owner's login can be edited or deleted by any session of his. What
+  must outlast that goes into a commit status, which only the workflow sets and nobody removes:
+  the review gate reads its own earlier statuses of a commit for that.
 - In the guide, « » and “ ” are only for the visor's own labels: a test fails on any other
   words between them.
 - Playwright's `getByRole(…, { name })` matches part of a name: `Chapters` also finds the

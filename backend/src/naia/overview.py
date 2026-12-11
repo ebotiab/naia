@@ -217,8 +217,9 @@ class OverviewService:
                     project.repo, number, self._run
                 )
         except GitHubProblem:
-            # GitHub will not say who wrote it right now: show what was read, and ask again.
-            return task
+            # GitHub will not say who wrote it right now. What the board read may be the
+            # writer's own words about its change: show nothing, and ask again next time.
+            return task.model_copy(update={"findings": []})
         if self._opened[project.repo, number] != CODEX_APP:
             return task
         key = (project.repo, number, task.head)

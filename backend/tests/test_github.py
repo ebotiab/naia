@@ -8,6 +8,7 @@ placed first on PATH.
 
 import datetime as dt
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -464,6 +465,18 @@ async def test_what_two_verdicts_found_is_shown_once_and_cut_to_size() -> None:
     assert len(found) == github.FINDINGS
     assert len(found[2]) == github.FINDING
     assert found[2].endswith("…")
+
+
+async def test_a_verdict_of_any_size_and_shape_is_read_at_once() -> None:
+    # An agent wrote it: a line built to make a careless pattern run for minutes must not.
+    awkward = "# a" + " " * 8_000 + "b"
+    body = f"<!-- naia:verdict head={HEAD} findings -->\n{awkward}\n### Findings ###\n- **Real**\n"
+    body += "- " + "*" * 8_000 + "\n" + "x" * 500_000 + "\n- **Past what is read**\n"
+    started = time.monotonic()
+    found = await github.claudes_findings("o/r", 60, HEAD, Rest(said(body)).run)
+    assert time.monotonic() - started < 1
+    assert found[0] == "Real"
+    assert "Past what is read" not in found
 
 
 async def test_an_answer_that_is_not_a_list_of_comments_has_no_findings() -> None:

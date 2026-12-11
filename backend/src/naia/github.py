@@ -361,8 +361,10 @@ VERDICTS = (
     ".[] | {app: (.performed_via_github_app.slug // null), type: .user.type,"
     " association: .author_association, created_at, updated_at, body} | tojson"
 )
-_HEADING = re.compile(r"\s{0,3}#{1,6}\s+(?P<name>.*?)\s*#*\s*")
-_BULLET = re.compile(r"\s{0,3}[-*+]\s+(?P<text>\S.*)")
+#: The most of a verdict that is read for findings, and of one line of it, in characters: a
+#: verdict is an agent's text, and reading it must not hold the board.
+VERDICT, LINE = 20_000, 1_000
+_BULLET = re.compile(r" {0,3}[-*+][ \t]+(?P<text>\S.*)")
 _BOLD = re.compile(r"\*\*(?P<title>.+?)\*\*")
 
 
@@ -414,9 +416,10 @@ def _listed(body: str) -> list[str]:
     """What a verdict lists under "Findings": each bullet's title, the bold words it opens with."""
     found: list[str] = []
     inside = False
-    for line in body.splitlines():
-        if heading := _HEADING.fullmatch(line):
-            inside = heading["name"].strip().lower() == "findings"
+    for line in body[:VERDICT].splitlines():
+        line = line[:LINE]
+        if line.lstrip(" ").startswith("#"):
+            inside = line.strip(" \t#").lower() == "findings"
         elif inside and (bullet := _BULLET.fullmatch(line)):
             bold = _BOLD.match(bullet["text"])
             if title := _title(bold["title"] if bold else bullet["text"]):

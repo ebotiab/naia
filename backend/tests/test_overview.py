@@ -431,9 +431,13 @@ HEAD = "c" * 40
 class Reviewed:
     """Stands in for GitHub's REST API about one pull request that failed its review."""
 
-    def __init__(self, opened: str = "chatgpt-codex-connector", *, fails: bool = False) -> None:
+    def __init__(
+        self, opened: str = "chatgpt-codex-connector", *, fails: bool = False, unknown: bool = False
+    ) -> None:
         self.opened = opened
         self.fails = fails
+        #: GitHub will not say which app opened it.
+        self.unknown = unknown
         self.asked: list[str] = []
 
     async def fetch(self, repo: str) -> Snapshot:
@@ -468,6 +472,8 @@ class Reviewed:
                 "- **An empty list crashes the total**: the route answers 500.\n",
             }
             return json.dumps(verdict) + "\n"
+        if self.unknown:
+            raise GitHubProblem("GitHub is limiting requests for now.")
         return self.opened + "\n"
 
     def service(self, tmp_path: Path, clock: Clock | None = None) -> OverviewService:
@@ -510,6 +516,19 @@ async def test_a_verdict_that_cannot_be_read_shows_nothing_of_the_writers(tmp_pa
     github = Reviewed(fails=True)
     task = (await github.service(tmp_path).overview()).projects[0].tasks[0]
     assert (task.review, task.findings) == ("problems", [])
+
+
+async def test_a_change_whose_writer_github_will_not_name_shows_nothing_and_is_asked_again(
+    tmp_path: Path,
+) -> None:
+    # What the board read could be Codex's words about its own change.
+    github = Reviewed(unknown=True)
+    service = github.service(tmp_path)
+    task = (await service.overview()).projects[0].tasks[0]
+    assert (task.review, task.findings) == ("problems", [])
+    github.unknown = False
+    task = (await service.overview()).projects[0].tasks[0]
+    assert task.findings == ["An empty list crashes the total"]
 
 
 async def test_without_a_way_to_ask_github_the_board_shows_what_it_read(tmp_path: Path) -> None:
