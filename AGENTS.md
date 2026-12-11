@@ -65,6 +65,11 @@ never use its port.
   files in that folder, and that test fails when they differ: change both together.
 - `docs/launch/`: what a project needs so that NaIA can start sessions on it, with the routine's
   saved prompt. Change `launch.py`, `ask.py`, `reply.py`, `tell.py` and that README together.
+- `docs/projects/`: what a repository needs so that a Claude project (claude.ai/code,
+  "Projects") does its work while NaIA keeps the approvals, with the one trial of it. It is
+  how the owner asks for Claude's work for now (his decision of 2026-12-11, in
+  `docs/plan.md`), with no code of NaIA's behind it: NaIA starts nothing in a project, and
+  "Ask for a change" and "Launch in Claude" stay as they are.
 - `.agents/skills/take-a-request/`: how a session turns the owner's words into tasks.
 - `.agents/skills/ask-the-owner/`: how a session asks him something, in the form NaIA shows as
   a card he answers. `.agents/skills/propose-a-plan/`: how it shows him what it intends to
@@ -164,6 +169,17 @@ never use its port.
 - Playwright's `getByRole(…, { name })` matches part of a name: `Chapters` also finds the
   navigation called `Other chapters`, and `naia` the sentence "NaIA starts no sessions". Pass
   `exact: true`, or filter by an exact text inside.
+- A thread of a Claude project is a cloud session that runs no hook of `.claude/settings.json`
+  and loads no `.mcp.json`: the `SessionStart` hook never calls `scripts/cloud-setup.sh` there.
+  The project's own instructions must run it (`docs/projects/README.md` has the lines). It
+  does load `CLAUDE.md` and the repository's skills.
+- A thread's pull request comes from a branch `claude/project-thread-<code>`, closes no issue
+  and has no claim and no `naia:` mark. That is how it is made, not a fault: the board shows it
+  as Claude's with no task. What is asked on an issue (a question, a plan, a review that does
+  not settle) has nowhere to go for it, and a thread's question reaches the owner in the
+  project only.
+- The owner's account settings on claude.ai (his usage, his connectors) cannot be opened
+  through Claude in Chrome. Ask him to read or change them himself.
 <!-- project:end -->
 
 ## Where things are

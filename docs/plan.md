@@ -22,6 +22,7 @@ Decisiones que ya has tomado (9 dic 2026):
 | Proyectos a dirigir | NaIA, enver, Oniel y el artículo y biografía de tu abuelo (`abuelo-enrique`). |
 | Repos públicos | Aceptados por ahora: no se tratan como riesgo mientras tengan poco interés para terceros. |
 | Cómo te habla NaIA | Además de interrumpirte poco, lo que tengas que saber o decidir se presenta claro, breve, ameno y visual: nada de texto denso y técnico. Si el asunto es complejo, con un diagrama o una imagen. Decidir debe ser rápido y sencillo. |
+| Dónde pides el trabajo (11 dic 2026) | De momento, lo más simple: pides el trabajo de cada motor en su propia app y apruebas en NaIA. Hoy eso es el trabajo de Claude, en el proyecto de Claude del repositorio. Cuando Codex pueda escribir código, el suyo lo pedirás en la app de Codex. "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones siguen como están. Que NaIA sea la única entrada para las dos suscripciones queda como idea para investigar más adelante (sección 4 y "Preguntas que quedan para ti"). |
 
 **Conclusión de la investigación.** Ninguno de los dos proveedores ofrece una API para listar, leer o parar sesiones cloud de suscripción, pero sí vías oficiales para crearlas y enviarles mensajes. Por eso NaIA no debe ser un "cliente de sesiones", sino una **cabina sobre GitHub**: GitHub es la fuente de verdad (issues, etiquetas, PRs, checks, despliegues) y los proveedores son motores que se lanzan y se dirigen con adaptadores finos.
 
@@ -138,8 +139,41 @@ Las vías no oficiales (endpoints internos de claude.ai o chatgpt.com, automatiz
 | [Linear + Codex](https://learn.chatgpt.com/docs/third-party/linear) y Linear coding sessions | Asignar un issue a Codex lanza una tarea cloud con tu plan. | Claude en Linear se factura por créditos de Linear; añade otra herramienta de tareas. |
 | Conductor, Vibe Kanban, Nimbalyst, Happy, Claude-Code-Agent-Monitor | Orquestan o controlan CLIs **locales**. | Necesitan tu equipo encendido. (Fuentes secundarias; el estado de Conductor y Vibe Kanban es confuso a nov 2026.) |
 | OpenHands, background-agents (OpenInspect), ProPR | Agentes en segundo plano autoalojados. | Infraestructura propia y pago por API. |
+| [Claude Projects](https://code.claude.com/docs/en/claude-projects.md) (beta pública; visto el 11 dic 2026) | Una conversación con un coordinador que reparte el trabajo en hilos. Cada hilo es una sesión cloud, que sigue con el portátil cerrado. Tiene su propia lista "Waiting on you" y entra en tu plan de Claude. | Solo Claude. No trae puerta de diseño ni revisión cruzada: las pone el repositorio. No hay API ni CLI para crear un proyecto o leer su estado, así que NaIA no puede arrancarlo ni ver sus hilos ni sus preguntas. Los hilos cloud no ejecutan los hooks de `.claude/settings.json` ni cargan `.mcp.json`, y reciben los conectores de tu cuenta. **Probado una vez** (nota de abajo). |
+| [Dots de ChatGPT](https://learn.chatgpt.com/docs/dots.md) (visto el 11 dic 2026) | Un agente permanente que reparte trabajo y puede crear tareas de Codex Cloud con el ordenador apagado ([tareas y memoria](https://learn.chatgpt.com/docs/dots/tasks-and-memory.md)). | Sin probar. Su documentación no dice que un dot vigile GitHub, siga `AGENTS.md` ni abra pull requests por sí mismo. Antes de probarlo se te pregunta. |
+| [Cloudroom](https://cloudroom.dev) (visto el 11 dic 2026) | Claude Code y Codex en la nube de Cloudroom, con tus suscripciones. | 50 $ al mes el plan Pro, y guarda tus logins, cifrados, en su servicio. Sin puerta de diseño ni revisión cruzada obligatoria. |
 
 No he encontrado ninguna herramienta que dirija a la vez las sesiones cloud de **suscripción** de ambos proveedores. El hueco es real pero estrecho: vista entre repos y proveedores, puerta de diseño y bandeja de "necesita tu atención".
+
+A 11 de diciembre de 2026 eso sigue siendo cierto con dos matices. Cloudroom sí lleva los dos motores con tus suscripciones, pero en su propia nube y a cambio de guardar tus logins. Claude Projects coordina bien el trabajo de Claude, y solo el de Claude. Ninguna de las herramientas de la tabla tiene puerta de diseño con antes y después ni revisión cruzada obligatoria: eso sigue siendo lo propio de NaIA.
+
+**Prueba del 11 de diciembre de 2026: un proyecto de Claude con las puertas de NaIA.** Aprobaste la prueba, no un cambio de forma de trabajar. Se hizo una sola petición en un proyecto de Claude sobre `ebotiab/naia-sandbox`: dos cambios pequeños, cada uno en su hilo.
+
+| Qué | Resultado |
+|---|---|
+| Un cambio que no se ve (`naia-sandbox#65`) | El hilo pidió la revisión a los 8 segundos de abrir el pull request, sin que el proyecto dijera nada de revisar. `Review` pasó y se fusionó solo, 3 minutos y medio después de tu petición. |
+| Un cambio visible (`naia-sandbox#66`) | Pasó `Review` y quedó retenido por `Design`. NaIA lo enseñó en "Te necesita", por diseño, y el coordinador te dijo que lo aprobaras en NaIA. Quedó abierto para ti. |
+| La pregunta de un hilo | Te llegó en la conversación del proyecto y en "Waiting on you". No se creó ningún issue, así que NaIA no la ve. |
+| Gasto | 5,2 M de tokens, 5 M de ellos lecturas de caché. Qué parte de tu cupo semanal es eso no se pudo leer. |
+
+Lo que no se probó: un trabajo grande, las capturas de antes y después con un hilo (la puerta de `naia-sandbox` decide solo por rutas y no hace capturas: `naia-sandbox#26` sigue abierto), cuánto cupo semanal gasta un proyecto, una pregunta que necesite un issue (un plan, una revisión que no se resuelve) y un hilo retomado tras una pausa larga. En enver la prueba de Projects no tiene cerrojo: su `main` solo exige `Backend` y `Frontend` (la puerta sigue en `enver#156`, sin fusionar), así que ahí lo visual se retiene con una instrucción escrita.
+
+La investigación recomendó que un proyecto de Claude coordine el trabajo de Claude y que NaIA se quede con las dos puertas (`Design` y `Review`), el tablero y la bandeja "Te necesita"; el dot, fuera hasta probarlo.
+
+**Tu decisión, el mismo 11 de diciembre de 2026**, con tus palabras:
+
+> De momento creo que podemos empezar con la opción más simple que es tener las dos puertas, pero para el futuro podríamos investigar la posibilidad de NaIA como única puerta que pudiera interactuar con ambas suscripciones tal y como logro hacer desde sus apps y así simplificar la estrategia puesto que desde un mismo sitio podría lograr lo que antes tenía que hacer desde dos apps separadas.
+
+Aquí "puerta" es el sitio desde el que pides el trabajo, no las puertas `Design` y `Review`, que no cambian. Lo que se entiende de tus palabras:
+
+| Qué | Estado |
+|---|---|
+| El trabajo de Claude lo pides en el proyecto de Claude del repositorio, y apruebas en NaIA. | Hoy. Probado una vez, en `naia-sandbox`. |
+| El trabajo de Codex lo pedirás en la app de Codex, y aprobarás igual en NaIA. | Planeado. Espera a que Codex pueda escribir código, y eso a `ebotiab/naia#28`, cuyo plan no has aprobado todavía. |
+| NaIA como única entrada para las dos suscripciones. | Una idea para investigar más adelante. No es una tarea y no está aprobada. |
+| "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones. | Siguen como están: no has pedido retirarlos. |
+
+`docs/projects/README.md` tiene qué necesita un repositorio y la prueba con sus tiempos.
 
 ---
 
@@ -280,3 +314,7 @@ Respondidas el 2026-12-09; las respuestas están en la tabla de decisiones del p
 4. **¿Te parece bien crear una GitHub App personal** (unos 10 minutos, fase 2) para que tu aprobación de diseño no la pueda falsificar un agente?
 5. **¿Pruebas GitHub Agent HQ antes de construir?** Exige Copilot Pro+ durante la prueba.
 6. **¿Idioma de la interfaz de NaIA?** Supongo español.
+
+### Pregunta abierta desde el 11 de diciembre de 2026
+
+**¿Puede NaIA ser la única entrada para las dos suscripciones?** La idea es tuya: pedir desde NaIA el trabajo de Claude y el de Codex, como hoy lo haces desde sus dos apps, y así tener un solo sitio en vez de dos. Es algo que investigar más adelante: no es una tarea y no está aprobada. Lo que se sabe ese día: NaIA ya arranca sesiones de Claude con una rutina ("Pedir un cambio", "Lanzar en Claude"), pero no puede crear un proyecto de Claude, escribir en uno ni leer su estado, porque Claude no ofrece forma de hacerlo por programa (sección 4).

@@ -1263,6 +1263,182 @@ export const guide: Guide = {
     },
 
     {
+      id: 'claude-project',
+      title: 'Working through a Claude project',
+      lead: 'For now you ask for Claude’s work by talking in a Claude project, and approve in NaIA. Tried once: its changes waited at the same two gates, and the one that needed your approval reached NaIA.',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'A Claude project is a conversation in Claude’s own app (claude.ai/code, `Projects`, still a beta). You say what you want; a coordinator hands each piece to a thread of its own, and each thread is a Claude session in the cloud, so the work goes on with your Mac closed. NaIA starts nothing there. What joins the two is GitHub: a thread proposes its change there, and from then on it is a change like any other.',
+        },
+        { kind: 'heading', text: 'Who does what' },
+        {
+          kind: 'roles',
+          roles: [
+            {
+              actor: 'you',
+              title: 'You talk in the project',
+              text: 'You ask in your own words, in the project’s conversation, and answer there when a thread asks you something. What changes on screen you approve in NaIA.',
+            },
+            {
+              actor: 'claude',
+              title: 'The project does the work',
+              text: 'The coordinator opens a thread for each piece. The thread writes the code and its tests, proposes the change and asks for its review, as the repository’s own rules say.',
+            },
+            {
+              actor: 'github',
+              title: 'GitHub holds the change',
+              text: 'Nothing merges until the review has passed and, when a screen changes, until you have approved. That holds whoever wrote the change and wherever it was asked for.',
+            },
+            {
+              actor: 'naia',
+              title: 'NaIA shows what waits for you',
+              text: 'The change is on the board, and under “Needs you” when it waits for your approval, with “Approve and merge”.',
+            },
+          ],
+        },
+        {
+          kind: 'note',
+          status: 'today',
+          text: 'This is how you chose to ask for Claude’s work for now, on 11 December 2026, after one trial. “Ask for a change” and “Launch in Claude” work as before: nothing was retired.',
+        },
+        { kind: 'heading', text: 'It happened like this on 11 December 2026' },
+        {
+          kind: 'text',
+          text: 'One trial, on the test project naia-sandbox. One message asked for two small changes: the app’s name in an answer nobody sees, and a line at the foot of the home page, with the words to ask you first which sentence.',
+        },
+        {
+          kind: 'facts',
+          facts: [
+            {
+              value: '40 s',
+              label: 'A thread’s question reaches you',
+              text: 'It arrived in the project’s conversation and in its list `Waiting on you`. Nowhere else: NaIA did not show it.',
+            },
+            {
+              value: '3½ min',
+              label: 'The change nobody sees, merged',
+              text: 'Its thread asked for the review 8 seconds after proposing the change. Codex found nothing, and GitHub merged it. Nobody was asked.',
+            },
+            {
+              value: '5 min',
+              label: 'The visible change, waiting for you',
+              text: 'Reviewed, and held by the design gate. NaIA showed it as waiting for your approval, and the project told you to approve it in NaIA.',
+            },
+          ],
+        },
+        {
+          kind: 'text',
+          text: 'The project had been told nothing about reviews, approvals or merging. The threads took all of it from the repository’s own rules, and GitHub would not have merged without it in any case.',
+        },
+        { kind: 'heading', text: 'What NaIA sees of it, and what it does not' },
+        {
+          kind: 'cards',
+          cards: [
+            {
+              title: 'Its changes',
+              text: 'A change a thread proposes is on the board as Claude’s, with no task behind it: there never was one on GitHub. When it waits for your approval it is under “Needs you”.',
+              status: 'today',
+            },
+            {
+              title: 'Its questions',
+              text: 'A thread asks you in the project and writes nothing on GitHub, so NaIA has nothing to show. You answer in the project.',
+              status: 'limit',
+            },
+            {
+              title: 'Its threads',
+              text: '“Sessions” lists only the sessions NaIA started. A project’s threads are seen in the project.',
+              status: 'limit',
+            },
+            {
+              title: 'Starting it',
+              text: 'NaIA cannot create a project, write in one or read how it is going: Claude offers no way to do it by program. “Ask for a change” does not reach a project.',
+              status: 'limit',
+            },
+          ],
+        },
+        { kind: 'heading', text: 'Tried, and not tried' },
+        {
+          kind: 'table',
+          head: ['What', 'On 11 December 2026'],
+          rows: [
+            ['Two small changes from one message, each in its own thread', 'Seen once.'],
+            ['A thread asking for the review by itself, and waiting for it', 'Seen in both.'],
+            ['A change nobody sees, merged by itself', 'Seen once.'],
+            [
+              'A visible change held until you approve',
+              'Seen once, with one limit: the test project compares no pictures, so the change was held for the files it touched.',
+            ],
+            [
+              'Before and after pictures of a thread’s change',
+              'Not tried. Only NaIA’s own repository takes them, and no thread has worked there.',
+            ],
+            ['A large job', 'Not tried.'],
+            [
+              'How much of your week’s allowance a project takes',
+              'Not known. The trial used 5.2 million tokens, 5 million of them text it read again from its cache. What share of the week that is could not be read.',
+            ],
+            [
+              'A plan before any code, or a review that does not settle',
+              'Not tried. Both are asked on a task, and a thread’s change has none.',
+            ],
+            ['A thread taken up again after a long pause', 'Not tried.'],
+          ],
+        },
+        { kind: 'heading', text: 'What a project needs' },
+        {
+          kind: 'list',
+          items: [
+            'Both gates on the repository’s `main`: your approval of what changes on screen, and the review. They are what holds a change; what you write in a project’s instructions is only words.',
+            'One repository, and a cloud environment of its own with none of your keys in it.',
+            '`Your computer` switched off in the project’s settings. A thread on your Mac would work with your GitHub sign-in, which can do what NaIA does for you: approve and merge.',
+            'A few lines of instructions that prepare the thread’s machine: what prepares it by itself in a session NaIA starts does not run in a thread.',
+            'The repository on your list in NaIA, so that its changes show. It needs no routine.',
+          ],
+        },
+        {
+          kind: 'text',
+          text: '`docs/projects/README.md` has each step, the instructions as they were tried, and the trial minute by minute.',
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'enver has neither gate yet. In the project being tried there, a visible change is held by a sentence in the project’s instructions, not by GitHub, and an agent can pass over a sentence.',
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'A thread can use everything your Claude account is connected to, such as your mail or your files, and switching one of those off inside a thread switches it off for your whole account. Projects are a beta: all of this is Anthropic’s to change.',
+        },
+        { kind: 'heading', text: 'What you decided, and what stays open' },
+        {
+          kind: 'text',
+          text: 'On 11 December 2026 you decided to start with the simplest: for now you ask each agent for its work in its own app, and approve in NaIA. Today that is Claude’s work, in the repository’s Claude project. “Ask for a change”, “Launch in Claude” and “Sessions” stay as they are: you did not ask to retire them.',
+        },
+        {
+          kind: 'note',
+          status: 'planned',
+          text: 'Once Codex may write code, you will ask for its work in Codex’s own app, and still approve in NaIA. A Claude project gives work to Claude only. This waits for a task whose plan you have not approved yet: that Claude reviews what Codex writes.',
+        },
+        {
+          kind: 'text',
+          text: 'For later, an idea of yours: that NaIA be the one place where you ask for both, Claude’s work and Codex’s, instead of their two apps. It is something to look into, not a task, and nothing of it is approved. ChatGPT’s own coordinator, the dot, has not been tried either, and you will be asked before any trial of it.',
+        },
+      ],
+      sources: [
+        'docs/projects/README.md',
+        'docs/design-gate/README.md',
+        'docs/review-gate/README.md',
+        'docs/launch/README.md',
+        'backend/src/naia/board.py',
+        'backend/src/naia/sessions.py',
+        'scripts/cloud-setup.sh',
+        'docs/plan.md',
+        'AGENTS.md',
+      ],
+    },
+
+    {
       id: 'roadmap',
       title: 'What comes next',
       lead: 'The other chapters tell what works today. This one is what is planned, and what cannot be done at all.',
