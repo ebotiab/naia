@@ -15,7 +15,8 @@ NOW = dt.datetime(2026, 12, 10, 12, 0, tzinfo=dt.UTC)
 PROJECTS = (
     '[[project]]\nrepo = "o/app"\nname = "App"\n\n'
     '[project.claude]\nkeychain = "naia-o-app"\n\n'
-    '[[project]]\nrepo = "o/broken"\n'
+    '[[project]]\nrepo = "o/broken"\n\n'
+    '[[project]]\nrepo = "o/many"\n'
 )
 
 
@@ -26,6 +27,7 @@ def issue(
     open_: bool = True,
     claimed: bool = False,
     updated: dt.timedelta = dt.timedelta(minutes=5),
+    body: str = "",
 ) -> Issue:
     return Issue(
         number=number,
@@ -34,6 +36,7 @@ def issue(
         labels=labels,
         open=open_,
         claimed=claimed,
+        body=body,
         updated_at=NOW - updated,
         closed_at=None if open_ else NOW - dt.timedelta(hours=1),
     )
@@ -55,12 +58,31 @@ def pull(number: int, closes: int, checks: list[Check]) -> PullRequest:
     )
 
 
+def parts(*numbers: int) -> str:
+    """The list a session writes on a request it split (the `take-a-request` skill), in order.
+
+    The session that split it does the first part itself; each other part gets its own session.
+    """
+    return "### Parts\n\n" + "".join(f"- [ ] #{number} Part {number}\n" for number in numbers)
+
+
 GREEN = [Check(name="Backend", state="success"), Check(name="Design", state="pending")]
 
 
 async def fetch(repo: str) -> Snapshot:
     if repo == "o/broken":
         raise GitHubProblem("GitHub could not be read.")
+    if repo == "o/many":
+        # More open issues than NaIA reads: #41, the first part of #40, is not among those read.
+        return Snapshot(
+            repo=repo,
+            issues=[
+                issue(40, labels=["request"], body=parts(41, 42)),
+                issue(42, labels=["approved"]),
+            ],
+            pulls=[],
+            truncated=True,
+        )
     return Snapshot(
         repo=repo,
         issues=[
@@ -72,7 +94,13 @@ async def fetch(repo: str) -> Snapshot:
             issue(6, labels=["approved"]),  # green, waiting at the gate
             issue(7, labels=["approved"]),  # ready: launched just now
             issue(8, labels=["approved"]),  # ready: launched long ago, never taken
-            issue(9, labels=["request"]),  # no longer approved: split into its parts
+            # Requests split into their parts. #11 is no longer among the open issues: it is done.
+            issue(9, labels=["request"], body=parts(11, 10)),  # first part done, #10 still open
+            issue(10, labels=["approved"]),  # a later part, not taken yet
+            issue(12, labels=["request"], body=parts(13, 14)),  # first part under way
+            issue(13, labels=["approved"], claimed=True),
+            issue(14, labels=["approved"]),
+            issue(15, labels=["request"], body=parts(5, 10)),  # first part blocked (#5)
         ],
         pulls=[
             pull(20, 2, [Check(name="Backend", state="pending")]),
@@ -146,7 +174,9 @@ async def test_each_status_comes_from_the_task_on_the_board(tmp_path: Path) -> N
     launched(log, "o/app", 6)  # waiting at the gate
     launched(log, "o/app", 7)  # ready, a moment ago
     launched(log, "o/app", 8, ago=dt.timedelta(hours=1))  # ready, never taken
-    launched(log, "o/app", 9)  # split into parts
+    launched(log, "o/app", 9)  # split into parts, its first part done
+    launched(log, "o/app", 12)  # split into parts, its first part under way
+    launched(log, "o/app", 15)  # split into parts, its first part blocked
     launched(log, "o/app", 99)  # closed long ago: no longer on the board
     async with client:
         body = (await client.get("/api/sessions")).json()
@@ -159,6 +189,8 @@ async def test_each_status_comes_from_the_task_on_the_board(tmp_path: Path) -> N
         7: "working",
         8: "needs_you",
         9: "finished",
+        12: "working",
+        15: "needs_you",
         99: "finished",
     }
     off_board = next(session for session in body if session["issue"]["number"] == 99)
@@ -182,6 +214,16 @@ async def test_what_naia_cannot_tell_is_unknown(tmp_path: Path) -> None:
     ]
     assert body[0]["project"] == "o/gone"
     assert body[3]["session_url"] is None
+
+
+async def test_a_first_part_github_did_not_give_is_unknown(tmp_path: Path) -> None:
+    client, log = setup(tmp_path)
+    launched(log, "o/many", 40)
+    async with client:
+        body = (await client.get("/api/sessions")).json()
+    assert [(s["issue"]["number"], s["title"], s["status"]) for s in body] == [
+        (40, "Task 40", "unknown")
+    ]
 
 
 async def test_a_refused_launch_started_no_session(tmp_path: Path) -> None:

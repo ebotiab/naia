@@ -413,6 +413,8 @@ def test_a_request_split_into_parts_is_in_progress_and_counts_them() -> None:
     assert (split.state, split.reason) == ("in_progress", None)
     assert split.parts is not None
     assert (split.parts.done, split.parts.total) == (1, 3)
+    # The part the session that split it does itself: the first of the list.
+    assert split.parts.first == 37
 
 
 def test_a_part_closed_lately_counts_as_done() -> None:
