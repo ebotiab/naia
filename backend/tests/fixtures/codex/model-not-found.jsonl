@@ -1,0 +1,3 @@
+{"type":"thread.started","thread_id":"00000000-0000-4000-8000-000000000001"}
+{"type":"turn.started"}
+{"type":"turn.failed","error":{"message":"The 'not-a-model' model is not supported when using Codex with a ChatGPT account. (Original Codex error code: modelNotFound)"}}

@@ -1,6 +1,6 @@
 # NaIA — investigación y plan
 
-Fecha: 2026-12-09. Estado: plan aprobado el 2026-12-09. A 10 de diciembre de 2026 se han ejecutado las comprobaciones 1 a 8 de la fase 0 (`spike/phase-0/results.md`) y se han construido partes de las fases 1 y 2; la guía «Cómo funciona» de NaIA dice qué existe hoy y qué sigue planeado.
+Fecha: 2026-12-09. Estado: plan aprobado el 2026-12-09. A 11 de diciembre de 2026 se han ejecutado las doce comprobaciones de la fase 0 (`spike/phase-0/results.md`; la 5 a medias, la 11 con resultado negativo) y se han construido partes de las fases 1 y 2; la guía «Cómo funciona» de NaIA dice qué existe hoy y qué sigue planeado.
 
 ## Contexto
 
@@ -104,17 +104,19 @@ Otras superficies: **Remote Control** no sirve (necesita tu equipo encendido, **
 
 | Operación | Cómo | Estado |
 |---|---|---|
-| Crear | `codex exec --cloud --env <ENV_ID> --json "prompt"` (CLI 0.175.0, publicada hoy) | **V** ([notas de la versión](https://github.com/openai/codex/releases/tag/rust-v0.175.0), comprobado por mí) |
-| Enviar mensaje | `codex exec --cloud resume <THREAD_UUID> "msg"` | **V** (PR #65586) |
+| Crear | `codex exec --cloud --json "prompt"`, ejecutado en una carpeta cuyo `origin` sea el repositorio (CLI 0.175.0 o posterior). La primera línea de salida trae el identificador del hilo. No hace falta `--env` ni un entorno. | **V** ([notas de la versión](https://github.com/openai/codex/releases/tag/rust-v0.175.0); comprobado el 11 dic 2026 con la 0.177.1) |
+| Enviar mensaje | `codex exec --cloud resume <THREAD_UUID> "msg"`. Solo cuando el hilo no está trabajando: si lo está, la CLI lo rechaza. | **V** (comprobado el 11 dic 2026) |
 | Listar | Solo interactivo (`codex agents`). | **No** en la CLI nueva |
-| Parar | SIGINT mientras el proceso está conectado | **I** (leído en el código) |
-| Leer estado | Eventos JSONL solo mientras se está conectado. Sale con error si la tarea pide aprobación o respuesta. | **V** |
-| Leer resultado | Mensaje final; diff y PR por GitHub. Que el agente abra el PR por sí mismo en el Cloud nuevo: sin confirmar. | **V** / **I** |
-| Revisar PRs | `@codex review` y revisión automática en GitHub, incluida en el plan. | **V** ([Codex en GitHub](https://learn.chatgpt.com/docs/third-party/github.md)) |
+| Parar | SIGINT mientras el proceso está conectado. Cortar el proceso de otra forma (SIGTERM, SIGKILL, suspensión) no para la tarea. | **V** (comprobado el 11 dic 2026) |
+| Leer estado | Eventos JSONL solo mientras se está conectado; el proceso muere al suspenderse el Mac. Sale con error si la tarea pide aprobación o respuesta. | **V** |
+| Leer resultado | Mensaje final si se sigue conectado; rama `codex/*`, PR y checks por GitHub. El agente abre el PR por sí mismo, pide su revisión y lo fusiona en verde, como dice `AGENTS.md`. | **V** (comprobado el 11 dic 2026) |
+| Modelo y esfuerzo | El modelo, al crear el hilo (`-m <modelo>`); un mensaje posterior no lo cambia. El esfuerzo no se puede elegir desde `codex exec --cloud`. | **V** (comprobado el 11 dic 2026) |
+| Revisar PRs | `@codex review` en GitHub, incluida en el plan. La revisión automática sin pedirla no se ha visto funcionar. | **V** ([Codex en GitHub](https://learn.chatgpt.com/docs/third-party/github.md); comprobado el 10 dic 2026) |
+| Encargar una tarea por comentario | `@codex <tarea>` en un issue o un PR. Codex contesta en segundos y no arranca nada: pide un entorno del Codex Cloud "Legacy", que ya no se puede crear. | **No** (comprobado el 11 dic 2026) |
 | Autenticación | Login de ChatGPT en `~/.codex/auth.json` (se renueva solo); una máquina por fichero. No hay API pública ni webhooks. | **V** |
-| Portátil dormido | Sigue ejecutándose; cuenta contra tu plan. | **V** |
+| Portátil dormido | Sigue ejecutándose; cuenta contra tu plan. Lo que gasta no se puede leer por programa. | **V** (comprobado el 11 dic 2026) |
 
-**Aviso importante**: tu Mac tiene `codex-cli 0.165.0`, donde aún existen `codex cloud exec | list --json | status | diff` (comprobado en la ayuda). La 0.175.0 de hoy **elimina** esos comandos. Codex Cloud se ha reconstruido y lo antiguo pasa a "Legacy". El adaptador de Codex es la pieza más inestable del plan.
+**Aviso importante**: tu Mac tiene `codex-cli 0.165.0`, donde aún existen `codex cloud exec | list --json | status | diff`. La 0.175.0 (9 dic 2026) **eliminó** esos comandos y añadió `codex exec --cloud`, que es lo que se probó el 11 dic 2026 con una copia de la 0.177.1 instalada aparte (`~/.naia-spike/`), sin tocar la tuya. `codex exec --cloud` solo aparece en las notas de versión, no en la referencia de la CLI, y hubo cuatro versiones en tres días: el adaptador de Codex sigue siendo la pieza más inestable del plan.
 
 ### Lo que hoy no se puede hacer por vías oficiales
 
@@ -123,7 +125,7 @@ Otras superficies: **Remote Control** no sirve (necesita tu equipo encendido, **
 3. Recibir webhooks de "terminó" o "necesita respuesta".
 4. Crear rutinas de Claude o entornos de Codex por API (alta manual por proyecto).
 5. Un token duradero para dirigir sesiones de Claude (re-login cada 30 días).
-6. Lanzar Codex Cloud sin una máquina con la CLI abierta (no tiene disparadores propios).
+6. Lanzar Codex Cloud sin una máquina con la CLI abierta (no tiene disparadores propios, y el comentario `@codex` en GitHub no arranca tareas: comprobado el 11 dic 2026).
 
 Las vías no oficiales (endpoints internos de claude.ai o chatgpt.com, automatizar el navegador) chocan con los términos de uso y cambian sin aviso: **no se usan**.
 
@@ -165,9 +167,9 @@ No he encontrado ninguna herramienta que dirija a la vez las sesiones cloud de *
 
 1. **GitHub es la fuente de verdad.** Tarea = issue con el formulario del blueprint. NaIA deriva el tablero solo de GitHub (una consulta por repo cada 30 s), así que al abrir el portátil se pone al día sin haber perdido nada. La base local guarda únicamente lo que no se puede reconstruir: sesiones lanzadas y registro de acciones.
 2. **La cola avanza sin tu Mac, con los dos motores.** Una tarea ya lanzada sigue en la nube en ambos proveedores. Lo que un portátil dormido no puede hacer es *lanzar la siguiente*. Claude lo resuelve con rutinas (disparador de GitHub o de horario, prompt = skill `take-the-next-issue`). Codex no tiene disparadores propios, así que hay tres vías, por este orden:
-   - **Lote**: lanzar varias tareas de Codex desde NaIA antes de cerrar el portátil.
-   - **Despachador**: la rutina de Claude asigna tareas a Codex con un comentario `@codex` en el issue. Está por comprobar y depende del Codex Cloud "Legacy".
-   - **Host siempre encendido**, si las dos anteriores no bastan.
+   - **Lote**: lanzar varias tareas de Codex desde NaIA antes de cerrar el portátil. Comprobado el 11 dic 2026: cada tarea necesita el Mac unos diez segundos y después sigue sola, también con el Mac dormido.
+   - **Despachador**: la rutina de Claude asigna tareas a Codex con un comentario `@codex` en el issue. Comprobado el 11 dic 2026 que **no funciona hoy**: el comentario de una sesión de Claude llega a Codex con el Mac dormido, pero Codex no arranca la tarea (depende del Codex Cloud "Legacy", que ya no admite entornos nuevos).
+   - **Host siempre encendido**, si el lote no basta: es lo único que hoy permitiría a Codex coger la *siguiente* tarea sin tu Mac.
 
    **Reparto por nivel**: Codex hace el volumen (`light`, `standard`); Claude hace lo `demanding`, lo sensible al diseño y la revisión. NaIA propone motor, modelo y esfuerzo según el nivel y tú puedes cambiarlo. NaIA es la cabina, no el despachador.
 3. **Estados unificados**, derivados de GitHub:
@@ -185,7 +187,7 @@ No he encontrado ninguna herramienta que dirija a la vez las sesiones cloud de *
 4. **Puerta de diseño en dos pasos.** Un filtro de rutas decide si se generan capturas; la **diferencia de píxeles** decide si te necesita (así un PR de Dependabot o una refactorización no te interrumpen). El check `Design` es un estado sobre el commit exacto, evaluado por un workflow que usa la definición de `main` y no la del PR. Comprobado el 9 dic 2026 en `naia-sandbox`: funciona con el disparador `workflow_run` (cuando arranca la CI); el previsto inicialmente, `pull_request_target`, está bloqueado por GitHub en repos públicos desde el 2 dic 2026. Tú apruebas en NaIA viendo antes / después; NaIA marca el estado y fusiona. Si el agente empuja otro commit, la aprobación caduca.
 5. **Capturas deterministas.** Sobre los tests e2e con API simulada que ya tiene el blueprint (`e2e/api.ts.jinja`), con reloj congelado y sin animaciones. CI renderiza `main` y el PR en la misma máquina (sin imágenes guardadas en el repo), en escritorio, móvil, WebKit iPhone y modo oscuro: varias rondas de enver fueron defectos solo de iOS.
 6. **Las sesiones con puerta terminan antes.** Un PR visual acaba la sesión en "CI verde, esperando diseño" en vez de quedarse sondeando horas. `write-an-issue` separa la parte de API (se fusiona en verde) de la parte visual (espera tu OK), para que un PR en espera no bloquee la cola.
-7. **Revisión cruzada obligatoria.** Cada PR lo revisa el motor contrario: Codex revisa los de Claude (revisión automática incluida en tu plan) y una rutina revisora de Claude revisa los de Codex. `Review` es un check obligatorio ligado al commit: máximo dos rondas con auto-fix y después pasa a "Te necesita". Las rutas de control (`.claude/`, `.github/`, `AGENTS.md`, `.agents/`) exigen tu aprobación igual que lo visual.
+7. **Revisión cruzada obligatoria.** Cada PR lo revisa el motor contrario: Codex revisa los de Claude (revisión automática incluida en tu plan) y una rutina revisora de Claude revisa los de Codex. Esto último está sin construir, y hace falta: el 11 dic 2026 una tarea de Codex pidió la revisión de su propio PR y Codex se la pasó. `Review` es un check obligatorio ligado al commit: máximo dos rondas con auto-fix y después pasa a "Te necesita". Las rutas de control (`.claude/`, `.github/`, `AGENTS.md`, `.agents/`) exigen tu aprobación igual que lo visual.
 8. **Lanzar una sola vez.** `/fire` no es idempotente: NaIA anota la intención con un código único antes de disparar, nunca reintenta un resultado dudoso, y la sesión reclama el issue con un comentario que lleva ese código y su identificador. Si hay un reclamo anterior, cede. Así también se adoptan las sesiones lanzadas desde las apps oficiales (por prefijo de rama `claude/` o `codex/` y `Closes #N`).
 9. **Cada cosa que te llega es una tarjeta de decisión.** Todo lo que aparece en "Te necesita" tiene la misma forma: qué pasa en una frase, por qué importa, las opciones con la recomendada marcada, y un botón por opción. Lleva una imagen cuando ayuda: el antes y el después en un cambio visual, un diagrama en algo complejo. Los agentes no te escriben en bruto: una skill (`ask-the-owner`) les obliga a preguntar en ese formato, y NaIA reescribe en lenguaje llano lo que llegue técnico. El detalle técnico queda a un clic, nunca delante.
 10. **Adaptadores mínimos**: capacidades, salud (versión, sesión iniciada, caducidad), lanzar, enviar, parar y URL. "Parar" es mejor esfuerzo: mensaje de parada y enlace a la app oficial. Transcripción y diff en vivo se ven en claude.ai o ChatGPT.
@@ -209,10 +211,10 @@ No he encontrado ninguna herramienta que dirija a la vez las sesiones cloud de *
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
 | Sin API de estado ni de parada | NaIA no sabe con certeza si una sesión sigue viva; "parar" no es garantizable. | Marca "parada" por inactividad; hooks `Notification` y `SessionEnd` que etiquetan el issue; enlace a la app oficial. |
-| Los agentes actúan con tu identidad de GitHub | El propio agente podría marcar `Design` como aprobado. | Comprobado el 9 dic 2026: una sesión cloud de Claude **no puede** marcar `Design`, ni fusionar con la puerta pendiente, ni quitar la protección (se lo impide el proxy de GitHub de la sesión y la protección de rama). Sí puede poner etiquetas, así que la puerta nunca debe basarse en etiquetas. Sigue pendiente Codex, y la GitHub App de la fase 2 se mantiene porque la barrera actual depende de una política de Anthropic. |
+| Los agentes actúan con tu identidad de GitHub | El propio agente podría marcar `Design` como aprobado. | Comprobado el 9 dic 2026: una sesión cloud de Claude **no puede** marcar `Design`, ni fusionar con la puerta pendiente, ni quitar la protección (se lo impide el proxy de GitHub de la sesión y la protección de rama). Sí puede poner etiquetas, así que la puerta nunca debe basarse en etiquetas. Comprobado el 11 dic 2026 con una tarea de Codex Cloud: tampoco puede (GitHub le niega los estados y la protección de rama, porque la app de Codex no tiene ese permiso). La GitHub App de la fase 2 se mantiene porque ambas barreras dependen de políticas de Anthropic y de OpenAI. |
 | Rutinas de Claude en "research preview" | `/fire` y los disparadores pueden cambiar o limitarse. | Alternativa `claude --cloud`; adaptador aislado con pruebas de contrato. |
-| CLI de Codex en plena reescritura | El adaptador puede romperse con cada versión; cerrar la tapa podría cancelar tareas. | El adaptador de Codex se valida en la fase 0 antes de depender de él, con versión fijada e instalación aparte. Si falla, Codex queda como revisor hasta que su CLI se estabilice. |
-| Codex no puede *iniciar* tareas con el Mac dormido | Su cupo, mayor que el de Claude, se desaprovecha por la noche. | Lanzar en lote antes de cerrar; comprobar el despachador por `@codex`; si no basta, adelantar el host siempre encendido. |
+| CLI de Codex en plena reescritura | El adaptador puede romperse con cada versión. Cerrar la tapa no cancela las tareas (comprobado el 11 dic 2026). | Validado en la fase 0 con la 0.177.1. El adaptador usa una versión fijada en instalación aparte, comprueba la versión antes de lanzar y tiene pruebas de contrato con las respuestas grabadas (`backend/tests/fixtures/codex/`). Si una versión nueva lo rompe, Codex vuelve a ser solo revisor hasta arreglarlo. |
+| Codex no puede *iniciar* tareas con el Mac dormido (confirmado el 11 dic 2026: el despachador por `@codex` no funciona) | Su cupo, mayor que el de Claude, se desaprovecha por la noche. | Lanzar en lote antes de cerrar; si no basta, adelantar el host siempre encendido. Repetir la comprobación 11 si OpenAI une el comentario `@codex` a los entornos nuevos. |
 | La revisión llega después de la fusión | Hoy enver fusiona en 6–15 minutos; un comentario tardío no frena nada. | `Review` como check obligatorio ligado al commit. |
 | Inyección de instrucciones por issues, comentarios o el payload de `/fire` | Un texto malicioso podría dirigir al agente. | Payload mínimo (`issue=N launch=código`), repos privados, rutas de control con aprobación tuya. |
 | Los repos `naia` y `enver` son públicos (comprobado el 9 dic 2026) | Cualquiera puede comentar en un issue o PR, y esos comentarios llegan a los agentes (auto-fix, `@codex`, rutinas con disparador de GitHub). | Aceptado por ti el 9 dic 2026 mientras los repos tengan poco interés para terceros. Se revisa si eso cambia. |
@@ -256,7 +258,15 @@ Cada paso: qué se ejecuta → qué cuenta como éxito → alternativa si falla.
 11. **Despachar a Codex con el Mac dormido.** Una sesión cloud de Claude comenta `@codex haz el issue #N` con tu cuenta. → Arranca una tarea de Codex y aparece un PR desde `codex/*`. → Lanzar en lote desde NaIA; si no basta, host siempre encendido.
 12. **Motor, modelo y esfuerzo por lanzamiento.** Probar si `/fire`, `claude --cloud` y `codex exec --cloud` aceptan elegir modelo y esfuerzo en cada lanzamiento. → Se respetan. → Una rutina o entorno por nivel.
 
-Las comprobaciones 9, 11 y 12 pasan a ser prioritarias: de ellas depende que Codex implemente desde la fase 1.
+Las comprobaciones 9, 11 y 12 se ejecutaron el 11 de diciembre de 2026 (`spike/phase-0/results.md`):
+
+| # | Resultado | Consecuencia |
+|---|---|---|
+| 9 | Sí. La tarea sobrevive a la desconexión y a la suspensión, abre un PR desde `codex/*` y lo fusiona en verde. | Codex puede implementar, lanzado desde NaIA en el Mac. |
+| 11 | No. Codex contesta al comentario y no arranca nada. | Codex no coge tareas con el Mac dormido; queda el lote, y más adelante el host siempre encendido. |
+| 12 | El modelo, sí en los dos. El esfuerzo, solo en Claude (`/model` y `/effort` como mensajes justo después de lanzar). | NaIA puede proponer motor y modelo por lanzamiento; en Codex el esfuerzo queda fuera. |
+
+Lo que añadieron: Codex revisa sus propios PR si nadie lo impide, así que la revisión de Claude va antes de dejarle escribir en un proyecto con la puerta `Review`.
 
 ---
 

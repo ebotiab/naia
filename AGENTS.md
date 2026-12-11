@@ -161,6 +161,16 @@ never use its port.
   into another branch carries it too. Both gates refuse a pull request that does not go into
   `main` for that reason, and the review gate ignores a verdict written before a pull request
   was moved to `main`: it was about another difference.
+- A program reaches Codex Cloud with `codex exec --cloud --json`, which exists from CLI 0.175.0
+  (9 December 2026) and is in the release notes only. The owner's own Codex is older and is
+  not to be touched: phase 0 used a copy in `~/.naia-spike/` with its own sign-in
+  (`spike/phase-0/results.md`, check 9, and `backend/tests/fixtures/codex/` for what the
+  command answers). The process is not the task: ending it does not stop the task (only
+  SIGINT does), it dies when the Mac sleeps, and a thread that is working refuses a message.
+- `@codex <a task>` in a comment starts nothing, with or without an environment on chatgpt.com
+  (check 11): Codex answers and stops there. Do not build on that comment.
+- In the guide, « » and “ ” are only for the visor's own labels: a test fails on any other
+  words between them.
 - Playwright's `getByRole(…, { name })` matches part of a name: `Chapters` also finds the
   navigation called `Other chapters`, and `naia` the sentence "NaIA starts no sessions". Pass
   `exact: true`, or filter by an exact text inside.
