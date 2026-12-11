@@ -1270,6 +1270,177 @@ export const guide: Guide = {
     },
 
     {
+      id: 'claude-project',
+      title: 'Trabajar desde un proyecto de Claude',
+      lead: 'También puedes darle trabajo a Claude hablando en un proyecto de Claude. Se probó una vez: sus cambios esperaron en las mismas dos puertas, y el que necesitaba tu aprobación llegó a NaIA.',
+      blocks: [
+        {
+          kind: 'text',
+          text: 'Un proyecto de Claude es una conversación en la propia app de Claude (claude.ai/code, `Projects`, todavía en beta). Tú dices lo que quieres; un coordinador reparte cada parte a un hilo propio, y cada hilo es una sesión de Claude en la nube, así que el trabajo sigue con tu Mac cerrado. NaIA no arranca nada ahí. Lo que une las dos cosas es GitHub: el hilo propone ahí su cambio, y desde ese momento es un cambio como cualquier otro.',
+        },
+        { kind: 'heading', text: 'Quién hace qué' },
+        {
+          kind: 'roles',
+          roles: [
+            {
+              actor: 'you',
+              title: 'Tú hablas en el proyecto',
+              text: 'Pides con tus palabras, en la conversación del proyecto, y contestas ahí cuando un hilo te pregunta algo. Lo que cambia en pantalla lo apruebas en NaIA.',
+            },
+            {
+              actor: 'claude',
+              title: 'El proyecto hace el trabajo',
+              text: 'El coordinador abre un hilo para cada parte. El hilo escribe el código y sus pruebas, propone el cambio y pide su revisión, como dicen las reglas del propio repositorio.',
+            },
+            {
+              actor: 'github',
+              title: 'GitHub retiene el cambio',
+              text: 'Nada se fusiona hasta que la revisión ha pasado y, cuando cambia una pantalla, hasta que tú has aprobado. Vale para cualquier cambio, lo escriba quien lo escriba y se pida donde se pida.',
+            },
+            {
+              actor: 'naia',
+              title: 'NaIA enseña lo que espera por ti',
+              text: 'El cambio está en el tablero, y en «Te necesita» cuando espera tu aprobación, con «Aprobar y fusionar».',
+            },
+          ],
+        },
+        {
+          kind: 'note',
+          status: 'today',
+          text: 'Es una segunda forma de darle trabajo a Claude, probada una vez. «Pedir un cambio» y «Lanzar en Claude» funcionan como antes: no se ha retirado nada.',
+        },
+        { kind: 'heading', text: 'Así pasó el 11 de diciembre de 2026' },
+        {
+          kind: 'text',
+          text: 'Una prueba, en el proyecto de pruebas naia-sandbox. Un solo mensaje pedía dos cambios pequeños: el nombre de la app en una respuesta que nadie ve, y una línea al pie de la página de inicio, con el encargo de preguntarte antes qué frase.',
+        },
+        {
+          kind: 'facts',
+          facts: [
+            {
+              value: '40 s',
+              label: 'La pregunta de un hilo te llega',
+              text: 'Llegó a la conversación del proyecto y a su lista `Waiting on you`. A ningún otro sitio: NaIA no la enseñó.',
+            },
+            {
+              value: '3½ min',
+              label: 'El cambio que nadie ve, fusionado',
+              text: 'Su hilo pidió la revisión 8 segundos después de proponer el cambio. Codex no encontró nada, y GitHub lo fusionó. No se preguntó a nadie.',
+            },
+            {
+              value: '5 min',
+              label: 'El cambio visible, esperando por ti',
+              text: 'Revisado, y retenido por la puerta de diseño. NaIA lo enseñó esperando tu aprobación, y el proyecto te dijo que lo aprobaras en NaIA.',
+            },
+          ],
+        },
+        {
+          kind: 'text',
+          text: 'Al proyecto no se le había dicho nada de revisiones, aprobaciones ni fusiones. Los hilos lo sacaron todo de las reglas del propio repositorio, y de todos modos GitHub no habría fusionado sin ello.',
+        },
+        { kind: 'heading', text: 'Qué ve NaIA de todo esto, y qué no' },
+        {
+          kind: 'cards',
+          cards: [
+            {
+              title: 'Sus cambios',
+              text: 'El cambio que propone un hilo está en el tablero como de Claude, sin tarea detrás: nunca hubo una en GitHub. Cuando espera tu aprobación está en «Te necesita».',
+              status: 'today',
+            },
+            {
+              title: 'Sus preguntas',
+              text: 'Un hilo te pregunta en el proyecto y no escribe nada en GitHub, así que NaIA no tiene nada que enseñar. Contestas en el proyecto.',
+              status: 'limit',
+            },
+            {
+              title: 'Sus hilos',
+              text: '«Sesiones» lista solo las sesiones que arrancó NaIA. Los hilos de un proyecto se ven en el proyecto.',
+              status: 'limit',
+            },
+            {
+              title: 'Arrancarlo',
+              text: 'NaIA no puede crear un proyecto, escribir en uno ni leer cómo va: Claude no ofrece forma de hacerlo por programa. «Pedir un cambio» no llega a un proyecto.',
+              status: 'limit',
+            },
+          ],
+        },
+        { kind: 'heading', text: 'Lo probado y lo que no' },
+        {
+          kind: 'table',
+          head: ['Qué', 'El 11 de diciembre de 2026'],
+          rows: [
+            ['Dos cambios pequeños en un solo mensaje, cada uno en su hilo', 'Visto una vez.'],
+            ['Un hilo que pide la revisión por sí mismo, y la espera', 'Visto en los dos.'],
+            ['Un cambio que nadie ve, fusionado solo', 'Visto una vez.'],
+            [
+              'Un cambio visible retenido hasta que apruebas',
+              'Visto una vez, con un límite: el proyecto de pruebas no compara capturas, así que el cambio se retuvo por los archivos que tocaba.',
+            ],
+            [
+              'Capturas de antes y después del cambio de un hilo',
+              'Sin probar. Solo las hace el repositorio de NaIA, y ahí no ha trabajado ningún hilo.',
+            ],
+            ['Un trabajo grande', 'Sin probar.'],
+            [
+              'Cuánto de tu cupo semanal gasta un proyecto',
+              'No se sabe. La prueba gastó 5,2 millones de tokens, 5 millones de ellos texto que volvió a leer de su caché. Qué parte de la semana es eso no se pudo leer.',
+            ],
+            [
+              'Un plan antes de programar, o una revisión que no se resuelve',
+              'Sin probar. Las dos cosas se preguntan en una tarea, y el cambio de un hilo no tiene ninguna.',
+            ],
+            ['Un hilo retomado tras una pausa larga', 'Sin probar.'],
+          ],
+        },
+        { kind: 'heading', text: 'Qué necesita un proyecto' },
+        {
+          kind: 'list',
+          items: [
+            'Las dos puertas en el `main` del repositorio: tu aprobación de lo que cambia en pantalla, y la revisión. Son lo que retiene un cambio; lo que escribas en las instrucciones de un proyecto son solo palabras.',
+            'Un solo repositorio, y un entorno en la nube propio, sin ninguna de tus llaves dentro.',
+            '`Your computer` apagado en los ajustes del proyecto. Un hilo en tu Mac trabajaría con tu sesión de GitHub, que puede hacer lo que NaIA hace por ti: aprobar y fusionar.',
+            'Unas líneas de instrucciones que preparan la máquina del hilo: lo que la prepara por sí solo en una sesión que arranca NaIA no se ejecuta en un hilo.',
+            'El repositorio en tu lista de NaIA, para que sus cambios aparezcan. No necesita rutina.',
+          ],
+        },
+        {
+          kind: 'text',
+          text: '`docs/projects/README.md` tiene cada paso, las instrucciones tal como se probaron, y la prueba minuto a minuto.',
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'enver no tiene todavía ninguna de las dos puertas. En el proyecto que se está probando ahí, un cambio visible lo retiene una frase en las instrucciones del proyecto, no GitHub, y un agente puede saltarse una frase.',
+        },
+        {
+          kind: 'note',
+          status: 'limit',
+          text: 'Un hilo puede usar todo aquello a lo que está conectada tu cuenta de Claude, como tu correo o tus archivos, y apagar una de esas conexiones dentro de un hilo la apaga para toda tu cuenta. Los proyectos están en beta: todo esto lo puede cambiar Anthropic.',
+        },
+        { kind: 'heading', text: 'La recomendación, y lo que no has decidido' },
+        {
+          kind: 'text',
+          text: 'La investigación del 11 de diciembre de 2026 recomienda esto para el trabajo de Claude: hablar en el proyecto, aprobar en NaIA. Es una recomendación tras una sola prueba pequeña. Tú aprobaste la prueba. No has dicho que se retiren «Pedir un cambio», «Lanzar en Claude» ni «Sesiones».',
+        },
+        {
+          kind: 'text',
+          text: 'Codex queda fuera de todo esto: un proyecto de Claude solo le da trabajo a Claude. ChatGPT tiene su propio coordinador, el dot, que según sus propias páginas puede arrancar tareas de Codex con el ordenador apagado. No se ha probado, y se te preguntará antes de probarlo.',
+        },
+      ],
+      sources: [
+        'docs/projects/README.md',
+        'docs/design-gate/README.md',
+        'docs/review-gate/README.md',
+        'docs/launch/README.md',
+        'backend/src/naia/board.py',
+        'backend/src/naia/sessions.py',
+        'scripts/cloud-setup.sh',
+        'docs/plan.md',
+        'AGENTS.md',
+      ],
+    },
+
+    {
       id: 'roadmap',
       title: 'Lo que viene',
       lead: 'Los demás capítulos cuentan lo que funciona hoy. Este es lo que está planeado, y lo que no se puede hacer de ninguna forma.',

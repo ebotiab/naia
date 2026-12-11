@@ -1,0 +1,207 @@
+# Working through a Claude project, with NaIA keeping the approvals
+
+What a repository needs so that a Claude project does its work and NaIA keeps the approvals.
+A Claude project (claude.ai/code, "Projects", a public beta) is a conversation with a
+coordinator that hands each piece of work to a thread of its own; a thread is a cloud session,
+so it goes on with the laptop closed. The owner talks in the project and approves in NaIA.
+
+NaIA has no code for this, and can have none today: nothing creates a project or reads its
+state by program. What joins the two is GitHub. A thread opens a pull request, the pull request
+waits at the same two gates as any other (`docs/design-gate/`, `docs/review-gate/`), and NaIA
+reads it from GitHub like any other.
+
+It is a second way to give Claude work. "Ask for a change" and "Launch in Claude"
+(`docs/launch/`) stay as they are. It was tried once, on 2026-12-11, on the throwaway repository
+`ebotiab/naia-sandbox`, with two small changes: read "What this does not cover" before relying
+on it for more.
+
+| Piece | Where | What it is for |
+| --- | --- | --- |
+| The two gates | The repository: `main` requires `Design` and `Review` | They are what holds a change. A project's instructions are words, and a thread can pass over words |
+| `AGENTS.md` and the skills | The repository | A thread reads them by itself: that is where it learns to ask for the review and to leave the design to the owner |
+| `scripts/cloud-setup.sh` | The repository | Prepares the thread's machine. In a thread nothing runs it: the project's instructions must |
+| The project | claude.ai/code, "Projects" | The conversation the owner asks in. One repository |
+| A cloud environment of its own | The project's settings, "Environment" | The machine the threads run on, with nothing of the owner's in it |
+| "Your computer" off | The project's settings, "Environment" | Keeps every thread off the Mac, where it would act with the owner's `gh` sign-in |
+| The instructions | The project's settings | Who the owner is, the set-up command, and what the project must not do |
+| The repository on NaIA's list | `~/.naia/projects.toml` | So that its pull requests show on the board and under "Needs you". No routine is needed |
+
+## 1. The repository
+
+- **Both gates, required on `main`.** `docs/design-gate/README.md` and
+  `docs/review-gate/README.md` have what each needs. This is the part that matters: in the
+  trial, the project's instructions said nothing about review, design or merging, and both
+  pull requests went through both gates all the same, because GitHub would not merge without
+  them. A repository without the gates has nothing that holds a change (see `ebotiab/enver`
+  under "What this does not cover").
+- **`AGENTS.md` and the skills** (`ship-a-change`, `get-it-reviewed`), as any project NaIA
+  directs has them. A cloud thread loads `CLAUDE.md` and the repository's skills, so the rules
+  written there reach it without a word in the project.
+- **`scripts/cloud-setup.sh`**, which a project generated from the blueprint has. A cloud thread
+  runs no hook of `.claude/settings.json`, so the `SessionStart` hook that prepares a cloud
+  session does not run in one, and it loads no `.mcp.json` either. The instructions below run
+  the script by hand.
+
+## 2. The project
+
+Create it at claude.ai/code, "Projects". It is made by hand: there is no API and no command for
+it.
+
+- **Repository**: this one, and no other.
+- **Environment**: a new cloud environment for this project alone. The trial's, `sandbox-prueba`:
+  network "Limited", package managers allowed, no secrets, no variables, no set-up script.
+- **"Your computer"**: off, in Project settings > Environment. A thread that runs on the Mac
+  uses the owner's own `gh` sign-in, which can do what NaIA does for him: set `Design`, merge,
+  change what `main` requires. A Claude cloud session could do none of the three when it was
+  put to the test (`spike/phase-0/results.md`, check 1); that test was not repeated from a
+  thread.
+- **Connectors**: a thread gets every connector of the owner's account (mail, drive,
+  databases). Turning one off inside a thread changes the account's default, for everything
+  else he uses Claude for. The trial left them untouched and told the project to use none:
+  that is a sentence, not a lock.
+- **Model**: the trial ran the coordinator and the threads on Opus 5.5.
+- **Instructions**: the trial's, whole. Change the first paragraph to the owner's language, and
+  the name of the file in `/tmp` to the project's.
+
+```text
+Talk to the owner in Spanish, in short, plain sentences: they decide what gets built and how it looks, and they do not read code.
+
+The repository's SessionStart hook does not run in project threads. From the repository root, run this first, and again whenever the thread resumes after a pause:
+  CLAUDE_ENV_FILE=/tmp/sandbox-env.sh bash scripts/cloud-setup.sh --force
+Start every later command that uses make, uv, npm or the tests with:
+  . /tmp/sandbox-env.sh &&
+If the set-up says "NOT fully ready" and you cannot fix it, stop and say what is missing.
+
+Work only on what the owner asks for in the project conversation. Do not add repositories or create scheduled tasks. Use no connector.
+```
+
+`--force` makes the script run wherever it is called, and `CLAUDE_ENV_FILE` is where it writes
+the two variables the later commands need (`PATH`, with the tools it installed, and
+`E2E_CHROME_PATH`, the browser the tests use). At a session's start Claude Code names that file
+itself and loads it; in a thread each command loads it.
+
+They say nothing about review, design or merging, on purpose: the threads took all of that from
+the repository's `AGENTS.md` and skills.
+
+## 3. NaIA's list
+
+An entry for the repository in `~/.naia/projects.toml`, as for any project on the board
+(`projects.example.toml`). It needs no `[project.claude]`: NaIA starts nothing in a Claude
+project.
+
+## What the owner does
+
+| He wants to | Where | How |
+| --- | --- | --- |
+| Ask for a change | The project's conversation, on claude.ai or in the Claude app | In his own words. The coordinator opens a thread for each piece |
+| Answer a thread's question | The project's conversation, or "Waiting on you" there | NaIA does not show it: a thread asks in the project, and makes no issue |
+| See the work in progress | The project | Its threads are not under "Sessions" in NaIA, which lists only what NaIA started |
+| Approve what changes on screen | NaIA, "Needs you" | "Approve and merge", as for any other change |
+| See what merged | NaIA's board, or GitHub | A change with nothing to approve merges by itself once the review passes |
+
+In short: he talks in the project, he approves in NaIA. That is the advice of the investigation
+of 2026-12-11, for Claude's work. It is a recommendation, and nothing was retired for it: he
+has not said to stop using "Ask for a change", "Launch in Claude" or "Sessions".
+
+## What NaIA sees of a thread's work
+
+A thread's pull request comes from a branch named `claude/project-thread-<code>`. It closes no
+issue and carries no `naia:` mark: there was never a task on GitHub, a launch or a claim. Its
+description has the sections `ship-a-change` asks for, and ends with the Claude app's own
+signature line.
+
+| What | What NaIA shows |
+| --- | --- |
+| The pull request | A change of Claude's (the branch starts with `claude/`), with no task behind it |
+| It waits at the design gate | "Needs you", for the design, with "Approve and merge" |
+| The thread | Nothing. No session is listed, and there is no "Open the session" |
+| A question the thread asks | Nothing. It is in the project, not on GitHub |
+
+## The trial
+
+On 2026-12-11, in the project "naia-sandbox prueba", set up as section 2 says. It was made in
+the owner's Chrome, at his request. One request was sent in the project's conversation: two
+small changes, each in its own thread and pull request. One was a footer line on the home
+page, with the words "ask me which sentence first"; the other, the app's name in
+`/api/healthz`.
+
+| Time (UTC) | What happened |
+| --- | --- |
+| 12:35:08 | The request was sent. The coordinator opened two threads |
+| about 12:35:45 | The footer thread's question reached the owner in the project's conversation and under "Waiting on you", and nowhere else: no issue was made |
+| 12:36:39 | `ebotiab/naia-sandbox#65` (the name in `/api/healthz`) opened from `claude/project-thread-7uin9s` |
+| 12:36:47 | The thread wrote `@codex review` on it, 8 seconds later, through the Claude app and as `ebotiab` |
+| 12:36:49 | `Design`: success, "No visual or control-path change" |
+| 12:38:00 | Codex's verdict: no findings |
+| 12:38:13 | `Review`: success |
+| 12:38:36 | #65 merged, 3 minutes and 28 seconds after the request |
+| 12:38:40 | `ebotiab/naia-sandbox#66` (the footer; it touches `frontend/`) opened from `claude/project-thread-otzmam` |
+| 12:38:46 | The thread wrote `@codex review` on it |
+| 12:38:48 | `Design`: pending, "Waiting for the owner's approval" |
+| 12:40:07 | `Review`: success. The pull request was marked to merge by itself, and GitHub held it for `Design` |
+
+After that:
+
+- A working copy of NaIA (`OverviewService`) showed #66 as needing the owner, for the design,
+  as Claude's, with no issue.
+- The coordinator's summary told the owner to approve the design in NaIA.
+- #66 was left open for him.
+- The project's usage read 5.2 M tokens, 5 M of them cache reads and 14.2 K written by the
+  model. What share of the week's allowance that is could not be read.
+
+Two things seen in passing. The Claude app adds its signature line under the two words
+`@codex review`; Codex reviewed all the same. And the threads asked for the review 6 and 8
+seconds after opening their pull requests, without a word about it in the project.
+
+## What this does not cover
+
+**Not tried.**
+
+- A large job: the trial was two changes of a few lines.
+- Pictures before and after from a thread's pull request. The sandbox's design gate decides by
+  the files a change touches and takes no pictures (`ebotiab/naia-sandbox#26` is open). The
+  pictures exist in `ebotiab/naia` only, where no thread has worked.
+- How much of a week's allowance a project takes.
+- A question that needs an issue: the plan before any code (`propose-a-plan`), a question in
+  the form NaIA shows as a card (`ask-the-owner`), and a review that does not settle
+  (`get-it-reviewed`, step 5, which asks on the issue). A thread's pull request has no issue.
+- A thread after a long pause.
+- What a thread may do on GitHub by itself: set a status, merge while a gate waits, change what
+  `main` requires. A Claude cloud session started by a routine could do none of it; no thread
+  was asked to try. The trial shows only that GitHub held #66 for `Design`.
+- A scheduled task inside a project (scheduled tasks, formerly routines, are still a research
+  preview). The trial's instructions forbid them.
+
+**What Claude does not offer.**
+
+- A project is a beta: what is written here was seen on 2026-12-11 and is Anthropic's to
+  change.
+- No API and no command creates a project, posts into one or reads its state. Claude Code
+  2.1.341 has `/send-to-project`, which posts into a project only when the owner runs it and
+  confirms: NaIA cannot use it.
+- The owner's account settings on claude.ai cannot be opened through Claude in Chrome. That is
+  why the share of the week's allowance was not read, and why what needs those settings is the
+  owner's to do by hand.
+
+**Where there is no gate.** `ebotiab/enver` requires only `Backend` and `Frontend` on `main`:
+its design gate is in `ebotiab/enver#156`, not merged. The project being tried there holds a
+visible change with a written instruction, not with a gate. That is a different thing from what
+this page describes.
+
+**Codex.** A Claude project gives work to Claude only. ChatGPT has its own coordinator, the
+dot, which by its pages can create Codex cloud tasks with the computer off. Nothing there says
+that a dot watches GitHub, follows `AGENTS.md` or opens pull requests by itself. It was not
+tried, and the owner is asked before any trial of it. Codex writing code in a project that has
+the review waits for `ebotiab/naia#28`.
+
+## Sources
+
+Read on 2026-12-11:
+
+- [Claude projects](https://code.claude.com/docs/en/claude-projects.md): the beta, threads as
+  cloud sessions, what a cloud thread loads and what it does not, the connectors, no API.
+- [Scheduled tasks](https://code.claude.com/docs/en/routines.md), formerly routines.
+- [Dots](https://learn.chatgpt.com/docs/dots.md) and
+  [their tasks and memory](https://learn.chatgpt.com/docs/dots/tasks-and-memory.md).
+- The trial itself: `ebotiab/naia-sandbox#65` and `ebotiab/naia-sandbox#66`, whose statuses and
+  comments carry the times above.

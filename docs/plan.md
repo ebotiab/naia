@@ -138,8 +138,26 @@ Las vías no oficiales (endpoints internos de claude.ai o chatgpt.com, automatiz
 | [Linear + Codex](https://learn.chatgpt.com/docs/third-party/linear) y Linear coding sessions | Asignar un issue a Codex lanza una tarea cloud con tu plan. | Claude en Linear se factura por créditos de Linear; añade otra herramienta de tareas. |
 | Conductor, Vibe Kanban, Nimbalyst, Happy, Claude-Code-Agent-Monitor | Orquestan o controlan CLIs **locales**. | Necesitan tu equipo encendido. (Fuentes secundarias; el estado de Conductor y Vibe Kanban es confuso a nov 2026.) |
 | OpenHands, background-agents (OpenInspect), ProPR | Agentes en segundo plano autoalojados. | Infraestructura propia y pago por API. |
+| [Claude Projects](https://code.claude.com/docs/en/claude-projects.md) (beta pública; visto el 11 dic 2026) | Una conversación con un coordinador que reparte el trabajo en hilos. Cada hilo es una sesión cloud, que sigue con el portátil cerrado. Tiene su propia lista "Waiting on you" y entra en tu plan de Claude. | Solo Claude. No trae puerta de diseño ni revisión cruzada: las pone el repositorio. No hay API ni CLI para crear un proyecto o leer su estado, así que NaIA no puede arrancarlo ni ver sus hilos ni sus preguntas. Los hilos cloud no ejecutan los hooks de `.claude/settings.json` ni cargan `.mcp.json`, y reciben los conectores de tu cuenta. **Probado una vez** (nota de abajo). |
+| [Dots de ChatGPT](https://learn.chatgpt.com/docs/dots.md) (visto el 11 dic 2026) | Un agente permanente que reparte trabajo y puede crear tareas de Codex Cloud con el ordenador apagado ([tareas y memoria](https://learn.chatgpt.com/docs/dots/tasks-and-memory.md)). | Sin probar. Su documentación no dice que un dot vigile GitHub, siga `AGENTS.md` ni abra pull requests por sí mismo. Antes de probarlo se te pregunta. |
+| [Cloudroom](https://cloudroom.dev) (visto el 11 dic 2026) | Claude Code y Codex en la nube de Cloudroom, con tus suscripciones. | 50 $ al mes el plan Pro, y guarda tus logins, cifrados, en su servicio. Sin puerta de diseño ni revisión cruzada obligatoria. |
 
 No he encontrado ninguna herramienta que dirija a la vez las sesiones cloud de **suscripción** de ambos proveedores. El hueco es real pero estrecho: vista entre repos y proveedores, puerta de diseño y bandeja de "necesita tu atención".
+
+A 11 de diciembre de 2026 eso sigue siendo cierto con dos matices. Cloudroom sí lleva los dos motores con tus suscripciones, pero en su propia nube y a cambio de guardar tus logins. Claude Projects coordina bien el trabajo de Claude, y solo el de Claude. Ninguna de las herramientas de la tabla tiene puerta de diseño con antes y después ni revisión cruzada obligatoria: eso sigue siendo lo propio de NaIA.
+
+**Prueba del 11 de diciembre de 2026: un proyecto de Claude con las puertas de NaIA.** Aprobaste la prueba, no un cambio de forma de trabajar. Se hizo una sola petición en un proyecto de Claude sobre `ebotiab/naia-sandbox`: dos cambios pequeños, cada uno en su hilo.
+
+| Qué | Resultado |
+|---|---|
+| Un cambio que no se ve (`naia-sandbox#65`) | El hilo pidió la revisión a los 8 segundos de abrir el pull request, sin que el proyecto dijera nada de revisar. `Review` pasó y se fusionó solo, 3 minutos y medio después de tu petición. |
+| Un cambio visible (`naia-sandbox#66`) | Pasó `Review` y quedó retenido por `Design`. NaIA lo enseñó en "Te necesita", por diseño, y el coordinador te dijo que lo aprobaras en NaIA. Quedó abierto para ti. |
+| La pregunta de un hilo | Te llegó en la conversación del proyecto y en "Waiting on you". No se creó ningún issue, así que NaIA no la ve. |
+| Gasto | 5,2 M de tokens, 5 M de ellos lecturas de caché. Qué parte de tu cupo semanal es eso no se pudo leer. |
+
+Lo que no se probó: un trabajo grande, las capturas de antes y después con un hilo (la puerta de `naia-sandbox` decide solo por rutas y no hace capturas: `naia-sandbox#26` sigue abierto), cuánto cupo semanal gasta un proyecto, una pregunta que necesite un issue (un plan, una revisión que no se resuelve) y un hilo retomado tras una pausa larga. En enver la prueba de Projects no tiene cerrojo: su `main` solo exige `Backend` y `Frontend` (la puerta sigue en `enver#156`, sin fusionar), así que ahí lo visual se retiene con una instrucción escrita.
+
+Recomendación de la investigación, que no es una decisión tuya: que un proyecto de Claude coordine el trabajo de Claude y NaIA se quede con las dos puertas, el tablero y la bandeja "Te necesita"; el dot, fuera hasta probarlo. No has dicho que se retiren "Pedir un cambio", "Lanzar en Claude" ni la lista de sesiones. `docs/projects/README.md` tiene qué necesita un repositorio y la prueba con sus tiempos.
 
 ---
 

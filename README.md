@@ -27,10 +27,11 @@ It runs only on your Mac. The research, the decisions and the roadmap are in
 
 ### How it works
 
-NaIA explains itself: "How it works" is a guide in nine short chapters, in English and Spanish.
+NaIA explains itself: "How it works" is a guide in ten short chapters, in English and Spanish.
 It follows a request from your words to the merged change, says what waits for you and why,
-which agent and model do the work, the habits the agents keep, where your logins are, and what
-is planned and not built. Each chapter ends with the files it was written from.
+which agent and model do the work, the habits the agents keep, where your logins are, how to
+work through a Claude project, and what is planned and not built. Each chapter ends with the
+files it was written from.
 
 ### Start it
 
@@ -82,6 +83,12 @@ says so, and your answer is on the task all the same.
 
 It works for the projects that have a routine: [docs/launch/](docs/launch/README.md) has the
 ten minutes of set-up, the same that "Launch in Claude" needs.
+
+There is a second way to give Claude work, tried once (2026-12-11): talk in a Claude project
+(claude.ai/code, "Projects", a beta) and approve in NaIA. NaIA starts nothing there. It shows
+the changes the project's threads propose, which wait at the same two gates as any other, and
+not their questions, which stay in the project. [docs/projects/](docs/projects/README.md) has
+what a repository needs, what was tried and what was not.
 
 ### Approve and launch
 
