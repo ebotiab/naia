@@ -36,7 +36,7 @@ a Codex task opens or pushes to one ──▶ GitHub starts the reviewing routin
 | [`review-nudge.yml`](review-nudge.yml) | `.github/workflows/review-nudge.yml` | Does nothing but run when a pull request is moved to another base, so that the gate decides again then (found by Codex itself, reviewing the gate on the sandbox). |
 | `main` requires the status `Review`, **from GitHub Actions**, with no exception for administrators | The branch rule of `main` | Without it the gate decides nothing. "From GitHub Actions" makes a status of that name set with anyone's login count for nothing. |
 | The `get-it-reviewed` skill and its line in `AGENTS.md` | `.agents/skills/get-it-reviewed/` | What a session does after it opens a pull request. |
-| **Where Codex writes**: the reviewing routine | claude.ai/code/routines ("The reviewer of what Codex writes", below) | Starts a Claude session each time a pull request from a `codex/` branch is opened or pushed to, with no machine of the owner's on. |
+| **Where Codex writes**: the two reviewing routines | claude.ai/code/routines ("The reviewer of what Codex writes", below) | They start a Claude session each time a pull request from a `codex/` branch is opened or pushed to, with no machine of the owner's on. |
 | **Where Codex writes**: the `review-a-change` skill | `.agents/skills/review-a-change/` | What that session does: which pull requests are its to read, how it reads them, and the form of its verdict. It reads the skill from the project's `main`, never from the change. |
 
 To require the status, once the workflow is on `main`: add `Review` to the checks the branch
@@ -73,10 +73,13 @@ otherwise (next to `gate`); the default is `Review`. A project that renames it c
 ## The reviewer of what Codex writes
 
 A project where Codex only reviews needs none of this. Before a Codex task writes in a project
-that has the gate, the owner creates one routine for it, once (about five minutes). Without it
-a pull request Codex opened waits for ever: its own review counts for nothing.
+that has the gate, the owner creates two routines for it, once (about ten minutes). Without
+them a pull request Codex opened waits for ever: its own review counts for nothing. They are
+two because a routine takes one GitHub trigger, and a trigger one event: one starts when a pull
+request is opened, the other when commits are pushed to one. Everything else in them is the
+same.
 
-At claude.ai/code/routines:
+At claude.ai/code/routines, "New task", "Set up manually", for each of the two:
 
 - **Repositories**: two, in this order. First any other repository of the owner's (NaIA's
   own, `ebotiab/naia`; for NaIA's own pull requests, the sandbox), then the project's. The
@@ -87,12 +90,19 @@ At claude.ai/code/routines:
   version of the instructions, the skills and the script that runs when a session starts. With
   another one first, the project's clone stands on its `main`, and the reviewer reads
   `review-a-change` and `AGENTS.md` from there.
-- **Connectors**: remove them all, as for the launch routine (`docs/launch/`).
+- **Connectors** (under "Advanced settings"): remove them all, as for the launch routine
+  (`docs/launch/`).
 - **Model**: the most capable. It is the only reader of what Codex wrote.
-- **Trigger**: GitHub, on the project's repository, pull request, with the two actions
-  **opened** and **synchronized** (new commits pushed), and two filters: **head branch**
-  *starts with* `codex/`, and **base branch** *equals* `main`. The Claude GitHub App must be
-  installed on the repository, as it is wherever sessions already work.
+- **Trigger**: "GitHub event", on the project's repository, with the event **Pull request:
+  Opened** in one routine and **Pull request: Commits pushed** in the other, and two filter
+  conditions: **Head branch** *starts with* `codex/`, and **Base branch** *equals* `main`. The
+  Claude GitHub App must be installed on the repository, as it is wherever sessions already
+  work. ("All pull request events" in one routine would also start a session when a pull
+  request is labelled, marked to merge or closed.)
+- **Repository** (under "Advanced settings", "General"): choosing the trigger's repository
+  puts it there alone. Tick the other one, untick the project and tick it again: the list keeps
+  the order they were ticked in, and the routine's page shows it under "Runs with".
+- **Behavior**: leave "Auto-fix pull requests" off.
 - **Instructions**: the text below, with the project's name in place of `<owner>/<name>`.
 
 ```text

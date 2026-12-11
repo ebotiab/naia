@@ -704,7 +704,7 @@ export const guide: Guide = {
             },
             {
               title: 'Claude revisa lo que escriba Codex',
-              text: 'Un cambio que escribió una tarea de Codex lo lee Claude, nunca el propio Codex. La revisión mira quién abrió el cambio, algo que GitHub apunta y ningún agente puede alterar, y solo cuenta el veredicto del otro agente. Una rutina en claude.ai arranca sola al revisor de Claude cada vez que Codex abre o actualiza un cambio, también con tu Mac dormido: lee, no ejecuta nada y no cambia nada. Cada proyecto donde Codex vaya a escribir necesita antes esa rutina; NaIA todavía no lanza Codex.',
+              text: 'Un cambio que escribió una tarea de Codex lo lee Claude, nunca el propio Codex. La revisión mira quién abrió el cambio, algo que GitHub apunta y ningún agente puede alterar, y solo cuenta el veredicto del otro agente. Dos rutinas en claude.ai arrancan solas al revisor de Claude, una cuando Codex abre un cambio y otra cuando lo actualiza, también con tu Mac dormido: lee, no ejecuta nada y no cambia nada. Cada proyecto donde Codex vaya a escribir necesita antes esas rutinas; NaIA todavía no lanza Codex.',
               status: 'today',
             },
             {
@@ -1207,7 +1207,7 @@ export const guide: Guide = {
             },
             {
               title: 'Para que se revise cada cambio',
-              text: 'Codex conectado al repositorio, con su revisión de código activada y sin un entorno propio allí; dos archivos de workflow; la skill `get-it-reviewed`; y un `main` que exige el estado `Review`. Donde además vaya a escribir Codex: una rutina revisora en claude.ai y la skill `review-a-change`.',
+              text: 'Codex conectado al repositorio, con su revisión de código activada y sin un entorno propio allí; dos archivos de workflow; la skill `get-it-reviewed`; y un `main` que exige el estado `Review`. Donde además vaya a escribir Codex: dos rutinas revisoras en claude.ai y la skill `review-a-change`.',
               status: null,
             },
           ],
