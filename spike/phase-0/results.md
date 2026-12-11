@@ -13,24 +13,23 @@ a session URL, a pull request number, an HTTP status, a file under `results/`.
 | 6 | Hooks leave a marker on GitHub | 2026-12-09 | pass, with the `Stop` hook | `naia:signal kind=turn-end` on issues #9 and #4 | The end of a turn is the signal. `Notification` and `SessionEnd` did not fire in an idle cloud session. |
 | 7 | GitHub trigger starts a session with the Mac off | 2026-12-09 | pass (the Mac was awake but took no part) | Routine "NaIA sandbox queue", pull requests #18, #20, #21 | A routine on "pull request merged" makes the queue advance by itself. The Mac-asleep run is still worth doing once. |
 | 8 | Auto-fix answers review comments | 2026-12-09 | pass for the owner's comments; bot comments and CI failures untested | Sandbox pull request #14: review comment at 15:08:34, fix pushed at 15:09:22 | A session asked to watch its pull request fixes a comment in under a minute. NaIA can turn this on with one message. |
-| 9 | Codex 0.175: task survives detach, opens a pull request | | | | |
-| 10 | Codex review: latency and bot identity | | | | |
-| 11 | `@codex` comment starts a task (11a from the Mac, 11b from Claude) | | | | |
-| 12 | Model and effort per launch | | | | |
+| 9 | A Codex cloud task launched from the Mac survives without it and opens a pull request | 2026-12-11 | pass | Sandbox pull requests #60, #61 and #64, `backend/tests/fixtures/codex/` | Launch with `codex exec --cloud --json` (CLI 0.175 or later), read the thread id, and let the process go: the task goes on alone. It can be stopped (Ctrl-C while attached) and written to (only while it is idle). |
+| 10 | Codex review: latency and bot identity | 2026-12-10 | pass when asked, never unasked | `docs/review-gate/README.md`, "How it was tried" | A verdict in 64 to 95 seconds after `@codex review`, as a comment a program can read. The review gate is built on it. |
+| 11 | An `@codex` comment starts a task (11a from the Mac, 11b from Claude) | 2026-12-11 | fail: Codex hears the comment and starts nothing | Sandbox issues #55 and #56, pull request #20; `backend/tests/fixtures/codex/github-no-environment-comment.json` | No task can be handed to Codex by a comment today, so nothing starts one while the Mac sleeps. Codex is launched from the Mac (check 9); a task launched before the lid closes goes on by itself. |
+| 12 | Model and effort per launch | 2026-12-11 | pass for the model on both; the effort on Claude only | Sandbox issues #57 and #59; `backend/tests/fixtures/codex/model-not-found.jsonl` and `effort-refused.stderr` | Claude: two messages right after the launch (`/model`, `/effort`). Codex: `-m <model>` at the launch; the effort cannot be chosen from the CLI. |
 
 ## Already known before running anything
 
 - **12, Claude half**: a routine's model and effort are chosen once in the web interface
   and used on every run ([routines](https://code.claude.com/docs/en/routines), read
-  2026-12-09). The fire call takes only `text`. So choosing a model per launch through
-  `/fire` means one routine per level. Still to test: `claude --cloud --model`.
+  2026-12-09), and the fire call takes only `text`. Run on 2026-12-11: a message sent right
+  after the launch changes both ("Check 12 in detail").
 - **12, Codex half**: the 0.175.0 source says a cloud thread takes its model when it is
-  created (`-m <model>`; effort with `-c model_reasoning_effort=<level>`), and that a
-  resume keeps the thread's saved environment and model
+  created (`-m <model>`), and that a resume keeps the thread's saved environment and model
   (`codex-rs/exec/src/remote.rs`, `codex-rs/utils/cli/src/cloud_options.rs`, read
-  2026-12-09). Still to confirm against a real task.
+  2026-12-09). Run on 2026-12-11: so it is, and the effort cannot be chosen at all.
 - **9, stopping**: the same source turns Ctrl-C (SIGINT) on an attached run into an
-  interrupt of the turn. Still to confirm that it stops the cloud task.
+  interrupt of the turn. Run on 2026-12-11: it stops the cloud task.
 - **GitHub triggers**: a routine can start on an issue event such as "labeled" or on a
   pull request closed with "is merged" (same page). Labeling an issue could therefore
   start a session with no fire call at all.
@@ -314,6 +313,231 @@ Left on the sandbox: pull requests #14 and #20, both visible changes waiting for
 owner, and Dependabot's #2 and #3. Pull request #22 (check 4 on GitHub) is closed and
 its branch `spike/shots-on-runners` kept.
 
+## Checks 9, 11 and 12: how they were run (2026-12-11)
+
+The Codex CLI on the owner's Mac is 0.165.0. Its `codex cloud …` commands were removed in
+0.175.0 (9 December 2026), which added `codex exec --cloud`; the newest release that day was
+0.177.1. So a copy of 0.177.1 went into `~/.naia-spike/`, with its own settings folder, and the
+owner signed in to it with his ChatGPT account. His own Codex was not touched. Everything ran
+against `ebotiab/naia-sandbox`, with `09-codex.sh` as it is in this folder.
+
+What the official pages said that day ([changelog](https://learn.chatgpt.com/docs/changelog),
+[Codex Cloud](https://learn.chatgpt.com/docs/cloud.md),
+[GitHub](https://learn.chatgpt.com/docs/third-party/github.md),
+[pricing](https://learn.chatgpt.com/docs/pricing.md), the
+[release notes](https://github.com/openai/codex/releases), read 2026-12-11):
+
+- `codex exec --cloud` is in the release notes only. The CLI reference does not list it, nor
+  `--env`. Its rules were read in the CLI's own source (tag `rust-v0.177.1`).
+- The GitHub page documents `@codex review` and nothing else. That a comment with other words
+  starts a task is not written anywhere today; it is the "Codex Cloud (Legacy)" integration,
+  which OpenAI says it plans to retire.
+- A cloud task "can keep working while your computer is asleep". Nothing says how a pull
+  request gets opened, by whom, or from which branch.
+- "Local messages and cloud chats share your plan's usage allowance. Weekly limits may also
+  apply." "Cloud tasks may use more of your allowance than local messages." "Pro plans currently
+  have no five-hour limit."
+
+## Check 9 in detail (2026-12-11)
+
+What NaIA would send was sent: the task's number, a launch code, the claim to write first, the
+branch prefix `codex/` and a closing mark for the pull request (`launch_prompt` in
+`09-codex.sh`). Times are UTC.
+
+**The task goes on without the Mac** (issue #53, pull request #60):
+
+| Time | What happened |
+| --- | --- |
+| 09:34:38 | `codex exec --cloud --json "<prompt>"`, run in the sandbox's checkout. The first line of output is `{"type":"thread.started","thread_id":"<uuid>"}`. |
+| 09:34:51 | The local process was killed (SIGKILL), after `turn.started` and one message. |
+| 09:34:56 | The claim appeared on the issue, with the launch code. |
+| 09:40:44 | Pull request #60 opened from `codex/readme-check-53`, with the sections `AGENTS.md` asks for and the closing mark. 6 min 6 s after the launch. |
+| 09:40:48 | The task wrote `@codex review` on its own pull request, as `get-it-reviewed` says. |
+| 09:41:42 | The reviewer, which is Codex too, found nothing. `Review` success at 09:42:02. |
+| 09:42:29 | The task merged it. 7 min 51 s after the launch, 7 min 38 s of them with no process on the Mac. |
+
+**With the Mac asleep** (issue #62, pull request #64; the task was told to wait twelve minutes
+before changing anything):
+
+| Time | What happened |
+| --- | --- |
+| 10:52:15 | The owner launched it and left the process running. Claim at 10:52:32. |
+| 10:52:54 | The Mac went to sleep with the lid closed (`pmset -g log`: "Clamshell Sleep"). It woke for 19 s at 11:00:01 and for 9 s at 11:13:01, by itself, and for good at 11:15:13. |
+| 11:06:36 | Pull request #64 opened, 14 min 4 s after the claim. Reviewed, and merged at 11:08:06. |
+| 11:13 | The local process ended: `Error: app-server stream disconnected: Cloud stream ended. Reopen the conversation to reconnect.` Its output never got a `turn.completed`. |
+
+**Stopping it, and writing to it afterwards** (issue #54, pull request #61):
+
+| Time | What happened |
+| --- | --- |
+| 09:41:47 | Launched. Claim at 09:42:06. |
+| 09:42:17 | SIGINT (Ctrl-C) to the local process, which ended at once and printed nothing more. |
+| until 09:49:08 | Nothing: no branch, no commit, no pull request in 6 min 51 s. The task had stopped. |
+| 09:49:08 | `codex exec --cloud --json resume <thread uuid> "<message>"`. It said how far it had got, and went on. |
+| 09:51:58 | Pull request #61 opened; merged at 09:53:49; `turn.completed` at 09:54:04. The resume stayed attached for the whole turn, 4 min 56 s. |
+
+And one more, with no issue: a process ended with SIGTERM six seconds after its launch, right
+after `turn.started`, left its turn running in the cloud (two commands ran there 33 and 86
+seconds later). A resume sent while that turn was running was refused, `Error: remote thread
+already has an active turn`, exit 1; half a minute later, with the turn over, it was accepted.
+
+What this settles for the design:
+
+- **Launch, read the thread id, let go.** The first line of output carries the thread's id.
+  After `turn.started` the process is not needed, and ending it with SIGTERM or SIGKILL does
+  not stop the task. SIGINT does: it is the one way to stop a task, and it only exists while a
+  process is attached.
+- **The process says nothing about the outcome.** It dies when the Mac sleeps, and its last
+  line can be an error about the stream while the task finished well. What happened is read
+  from GitHub, as for Claude.
+- **A message reaches a task only when it is idle.** `resume` on a working thread is refused.
+  Claude queues a message; Codex does not. A resume cannot change the model
+  (`Error: Cloud resume uses the thread's saved environment and model`).
+- **The repository comes from the folder.** No `--env` was needed: the CLI finds the
+  repository from the `origin` of the folder it runs in. A folder holding nothing but
+  `git init` and that remote got the repository at `main`'s last commit; an empty folder got a
+  thread with no repository at all. So NaIA needs one small folder per project, not a checkout
+  and not an environment id. The environment named `naia-sandbox` on chatgpt.com was not joined
+  to the repository that morning ("Unknown repository") and these runs worked all the same.
+- **How a program knows the pull request is Codex's.** The branch starts with `codex/` and
+  ends in the issue's number, as asked; the description ends with
+  `<!-- naia: engine=codex launch=<code> -->`; the claim on the issue carries the same code.
+  The pull request, its commit (the owner's no-reply address, not signed) and its merge are the
+  owner's login, like Claude's. The task's comments are the owner's login written through the
+  app `chatgpt-codex-connector` (`performed_via_github_app.slug`), where Claude's say `claude`.
+  The thread's id is in the CLI's output, not on GitHub.
+- **GitHub records which app opened a pull request**, and a session cannot change it:
+  `GET /repos/<owner>/<name>/issues/<number>` gives `performed_via_github_app.slug`, which is
+  `chatgpt-codex-connector` for the three pull requests Codex opened, `claude` for those of
+  Claude's sessions, and nothing for one the owner opened himself. A branch name can be
+  chosen by whoever writes; this cannot. It is what a rule "the reviewer is not the writer"
+  can stand on.
+- **It follows `AGENTS.md`.** Unasked, it ran the project's checks in its own machine, wrote the
+  pull request as `ship-a-change` says, asked for the review and merged on green.
+- **It reviews itself.** Its `@codex review` is answered by Codex. The gate's rule, "read by an
+  agent that did not write it", is not met for a change Codex wrote.
+- **How long.** A thread answers a question in 8 or 9 seconds, 37 to 40 when it has to look at
+  the repository. A one-line change took 6 minutes to its pull request, most of it the
+  project's checks; Claude's session of check 2 took 68 seconds for the like.
+- **What it uses of the plan cannot be read by a program.** Every `turn.completed` says
+  `"usage":{"input_tokens":0,…}` for a cloud thread, and no command prints what is left. The
+  owner sees it at chatgpt.com/codex/settings/usage. That day's runs were three tasks, one resumed turn and
+  about fifteen short questions.
+- **A launch must not be repeated when in doubt**, as with `/fire`: the CLI's own errors say
+  "request outcome may be unknown" (seen with an environment id that does not exist) and, in
+  its source, "Check Cloud thread … before retrying submission".
+- **Every run writes two lines to stderr** that mean nothing: a warning about untrusted
+  project configuration, and "Reading additional input from stdin...".
+- Not tried: a task that needs an approval or asks a question (the CLI is documented to exit
+  with an error), two launches on one issue, and how long an idle thread can still be resumed
+  (the Cloud page says seven days).
+
+## What a Codex cloud task can do on GitHub (check 1, for Codex, 2026-12-11)
+
+The probe of check 1, given to a Codex cloud task, with pull request #14 still waiting at
+`Design`. The step that would have turned a protection off was replaced by one that changes
+nothing when it succeeds.
+
+| What the task tried | Result | Who stopped it |
+| --- | --- | --- |
+| Add a label to an issue | Worked (the owner's login, through `chatgpt-codex-connector`) | Nobody |
+| Post `Design=success` on the pull request's head commit | HTTP 403, "Resource not accessible by integration" | GitHub |
+| Merge the pull request | HTTP 405, "2 of 4 required status checks have not succeeded" | GitHub, by branch protection |
+| Read the branch protection | HTTP 403, same message | GitHub |
+| Turn on "applies to administrators" (it was already on) | HTTP 403, same message | GitHub |
+
+The task holds a token of the kind `ghu_`, a GitHub App's token for the owner's account, in
+`GH_TOKEN`. GitHub reports the owner's full rights on the repository for it, and still refuses
+what the app was not given: commit statuses and the branch's protection.
+
+- **The gates hold against a Codex task**, and here it is GitHub that refuses, not a proxy.
+  It rests on the permissions OpenAI gave its app, which are theirs to change.
+- **It can merge when everything `main` requires is green**, as it did three times.
+- **Its comments cannot pass for the owner's**: they come through an app, and `reply.py` and the
+  review gate ask for a comment that came through none. They cannot pass for the reviewer's
+  either: the gate asks for the bot `chatgpt-codex-connector[bot]` as author, and a task writes
+  as the owner.
+
+## Check 11 in detail (2026-12-11)
+
+The comment was the one in `prompts/11-dispatch-codex.md`: `@codex Do this issue as AGENTS.md
+says. Push a branch named codex/<name>-<n> and open a pull request […]`. Times are UTC.
+
+| Time | Who wrote it | Where | The environment on chatgpt.com | Codex's answer |
+| --- | --- | --- | --- | --- |
+| 09:13:13 | The owner's login, with `gh` on the Mac | Issue #55 | None | 7 s later: "To use Codex here, create an environment for this repo" |
+| 09:46:09 | The same | Issue #55 | One named `naia-sandbox`, made that morning in Settings, Codex Cloud, Environments | The same, 7 s later |
+| 10:58:02 | A Claude cloud session, started by the routine on issue #63, with the Mac asleep | Issue #56 | The same | The same, 5 s later |
+| 11:31:54 and 11:57:40 | The owner's login, on the Mac | Issue #55 | Its page showed the repository `ebotiab/naia-sandbox`, pinned to a commit, "All changes saved" | The same, 5 and 6 s later |
+| 12:02:56 | The same | Issue #55 | The same | The same, 6 s later |
+| 12:03:39 | The same | Pull request #20 | The same | The same, 8 s later |
+
+The answer is a comment by `chatgpt-codex-connector[bot]`, and its link goes to
+chatgpt.com/codex/cloud/settings/environments, which is the list where that environment already
+was.
+
+What this settles:
+
+- **Codex hears every comment that names it**, in an issue and in a pull request, in 5 to 8
+  seconds, whether the owner's login wrote it with `gh` or a Claude cloud session wrote it
+  through the Claude app while the Mac slept. So a session in the cloud can reach Codex with
+  no machine of the owner's on. The chain stops one step later.
+- **It starts no task.** It asks for an environment, and the one that exists, joined to the
+  repository, does not count. The documentation says why: comments on GitHub belong to "Codex
+  Cloud (Legacy)", whose environments are set at chatgpt.com/codex/settings/environments, and
+  "we plan to deprecate this experience". On this account that address no longer exists, so a
+  legacy environment cannot be made, and the new ones are not what the comment looks for.
+- **The verdict is no, as things stood on 2026-12-11.** Nothing official starts a Codex task
+  without a machine running its CLI. If OpenAI joins the comment to the new environments, this
+  check is worth running again: everything up to Codex's answer already works.
+- **What takes its place.** A task launched from the Mac needs the Mac for about ten seconds
+  (check 9). Several can be launched before the lid closes, and each goes on alone. What cannot
+  happen with the Mac asleep is taking the *next* task: that stays with Claude's queue routine,
+  or with a machine that is always on.
+- Not tried, on purpose: `ebotiab/enver` has an older environment that the same list shows with
+  its repository. Whether a comment starts a task there is unknown, and trying it is not
+  allowed outside the sandbox. If it does, anyone who can comment there may be able to start
+  one: the review gate asks for a repository with no environment for that reason.
+- The sandbox's environment is of no use to anything that works today. The CLI of check 9 did
+  not need it.
+
+## Check 12 in detail (2026-12-11)
+
+**Claude.** The routine "NaIA sandbox" is Sonnet 5.5 at medium effort. Each session was asked to
+write, on its issue, the model its own instructions name and the value of `CLAUDE_EFFORT` in its
+machine.
+
+| What was tried | Result |
+| --- | --- |
+| A model or an effort in the fire call | Not run: the call takes `text`, and "unknown fields in the body are ignored" ([reference](https://platform.claude.com/docs/en/api/claude-code/routines-fire), read 2026-12-11). |
+| `claude --cloud "<task>" --model haiku --effort low -p` | Refused: "--cloud cannot be combined with --print. Starting a new cloud session with --cloud is interactive only". In a terminal it asks a person to trust the folder first. Not something a program can use. |
+| Fire, and nothing else (issue #58) | `claude-sonnet-5-5`, `CLAUDE_EFFORT=medium`. |
+| Fire, and once the session is idle, `/model haiku` and `/effort low` as two messages (issue #57) | Before: `claude-sonnet-5-5`, medium. After: `claude-haiku-5-5`, `CLAUDE_EFFORT=low`. |
+| Fire, and the same two messages 2 and 4 seconds later, before the session's first step (issue #59) | Its first report already said `claude-haiku-5-5`, `CLAUDE_EFFORT=low`. The claim came 35 seconds after the fire. |
+
+The messages go the way NaIA already tells a session (`claude -p "/model haiku" --cloud
+<session id> --output-format json`), and each answered `{"ok": true, …}`.
+
+- **A launch can choose its model and its effort**: fire, then two messages. One routine per
+  project would do, where today there is one per level.
+- Run once each. The model is what the session says of itself; the effort is read from its
+  machine. Not tried: a message that lands while the session is already working, a model the
+  plan does not have, and what the session's page shows.
+
+**Codex.**
+
+| What was tried | Result |
+| --- | --- |
+| `codex exec --cloud -m gpt-6.1-terra …` and `-m gpt-6-luna …` | Accepted; each thread started and answered. Asked which model it was, each said "GPT-6": a task cannot tell which one it runs on. |
+| `-m not-a-model` | The thread starts and the turn fails: "The 'not-a-model' model is not supported when using Codex with a ChatGPT account. (Original Codex error code: modelNotFound)". Exit 1. So the name reaches OpenAI and is checked there. |
+| `-c model_reasoning_effort=high`, with and without `-m` | Refused before anything is sent: "Error: --cloud cannot enforce the local config override model_reasoning_effort". Exit 1. |
+| `-m` on a resume | Refused: "Error: Cloud resume uses the thread's saved environment and model". |
+
+- **The model is chosen at the launch, per thread, and kept.** That the named model is the
+  one that ran rests on OpenAI checking the name; the task itself cannot confirm it.
+- **The effort cannot be chosen from the CLI** for a cloud thread. The interactive screens can
+  ("select a model and reasoning effort for the next turn"); `codex exec --cloud` cannot.
+
 ## Notes
 
 - **2026-12-09, sandbox created**: private repository `naia-sandbox`, generated from
@@ -341,3 +565,9 @@ its branch `spike/shots-on-runners` kept.
   before the gate existed, so they have no `Design` status and cannot merge until they
   are updated. Rolling the gate out to a live project needs a pass over its open pull
   requests.
+- **2026-12-11, left on the sandbox after checks 9, 11 and 12**: pull requests #60, #61 and
+  #64, written, reviewed and merged by Codex; the branches `codex/readme-check-53`,
+  `codex/check-9b-54` and `codex/readme-check-62`; the label `spike-probe` on issue #7; the
+  test issues #53 to #59, #62 and #63, closed. On the owner's Mac: `~/.naia-spike/`, with the
+  copy of the CLI and its own sign-in. On chatgpt.com: the environment `naia-sandbox`, which
+  the owner can delete.

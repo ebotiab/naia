@@ -14,7 +14,7 @@
 import type { Guide } from '../guide/types.ts'
 
 export const guide: Guide = {
-  asOf: 'This guide describes NaIA as it was on 10 December 2026.',
+  asOf: 'This guide describes NaIA as it was on 11 December 2026.',
   chapters: [
     {
       id: 'overview',
@@ -54,7 +54,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'planned',
-          text: 'Codex is planned as a second agent that writes code. Today it only reviews: in a project set up for it, it reads every change before it merges. Every session NaIA starts is Claude’s. Chapter 5 has the detail.',
+          text: 'Codex is planned as a second agent that writes code: on 11 December 2026 it was tried with your accounts and it can, and NaIA does not offer it yet. Today it only reviews: in a project set up for it, it reads every change before it merges. Every session NaIA starts is Claude’s. Chapter 5 has the detail.',
         },
         { kind: 'heading', text: 'What you see' },
         {
@@ -654,7 +654,7 @@ export const guide: Guide = {
             'The pictures are taken by the change’s own code. An agent that wanted to could hand in pictures that hide a change, which is why the files that take them always wait for you.',
             'A defect in how something behaves, with every screen looking the same, passes the gate: the tests are what must catch it.',
             'A pull request stacked on another branch than `main` waits for you as well.',
-            'Agents act with your GitHub login. A Claude cloud session was put to the test on 9 December 2026: it could not approve, could not merge while the gate waited, and could not remove the protection. What stopped it was a barrier of Anthropic’s around the session, and GitHub’s own protection of `main`. That was a Claude session in the cloud: a session running on your own Mac uses your GitHub sign-in and could set the status, and Codex has not been tested.',
+            'Agents act with your GitHub login. A Claude cloud session was put to the test on 9 December 2026: it could not approve, could not merge while the gate waited, and could not remove the protection. What stopped it was a barrier of Anthropic’s around the session, and GitHub’s own protection of `main`. A Codex cloud task was put to the same test on 11 December, with the same result: there it was GitHub that refused, because Codex’s app does not hold that permission. Those were a session and a task in the cloud: a session running on your own Mac uses your GitHub sign-in and could set the status.',
           ],
         },
         {
@@ -798,24 +798,24 @@ export const guide: Guide = {
           cards: [
             {
               title: 'Codex writes code too',
-              text: 'The plan gives Codex the volume, the `light` and `standard` tasks, and keeps for Claude the `demanding` ones, what touches the design, and the review.',
+              text: 'The plan gives Codex the volume, the `light` and `standard` tasks, and keeps for Claude the `demanding` ones, what touches the design, and the review. Tried on 11 December 2026: launched from your Mac, a Codex task goes on alone in the cloud with the Mac asleep, opens its pull request from a `codex/…` branch and merges it when everything is green. NaIA does not launch it yet.',
               status: 'planned',
             },
             {
               title: 'Claude reviews what Codex writes',
-              text: 'In a project set up for it, Codex already reviews Claude’s pull requests. Once Codex writes code as well, Claude would review its pull requests the same way.',
+              text: 'In a project set up for it, Codex already reviews Claude’s pull requests. In the trial, a Codex task asked for the review of its own change and Codex passed it: the writer and the reader were the same agent. So what Codex writes has to be read by Claude, and that comes before Codex is let to write in a project that has the review.',
               status: 'planned',
             },
             {
               title: 'Agent, model and effort per launch',
-              text: 'NaIA would propose all three from the task’s level, and you could change them.',
+              text: 'NaIA would propose all three from the task’s level, and you could change them. Tried on 11 December 2026: on Claude, two messages sent right after the launch change the session’s model and effort from its first step; on Codex the model is chosen at the launch, and the effort cannot be chosen.',
               status: 'planned',
             },
           ],
         },
         {
           kind: 'text',
-          text: 'None of this can be built before three trials with your accounts that have not been run. They belong to phase 0 of the plan.',
+          text: 'The three trials all of this depended on were run on 11 December 2026, with your accounts and on the test project. They belong to phase 0 of the plan.',
         },
         {
           kind: 'table',
@@ -824,21 +824,29 @@ export const guide: Guide = {
             [
               '9',
               'That a Codex cloud task goes on when the Mac disconnects, and opens a pull request.',
-              'Not run',
+              'Yes. With its process on the Mac cut off after 13 seconds, it opened its pull request after 6 minutes and merged it after 8. Another did all of it with the Mac asleep. It can be stopped while the Mac is still connected to it, and written to when it is not working.',
             ],
             [
               '10',
               'How long Codex takes to review, and whether its review can be told apart.',
               'Run on 10 December 2026: it answers in one to two minutes when asked, never by itself, and a program can read its verdict.',
             ],
-            ['11', 'That a comment naming Codex starts a Codex task.', 'Not run'],
-            ['12', 'Whether a launch can choose its model and effort.', 'Not run'],
+            [
+              '11',
+              'That a comment naming Codex starts a Codex task.',
+              'No, for now. Codex answers the comment in seconds, also when a Claude session writes it with the Mac asleep, but starts nothing: it asks for an environment of its old version, which can no longer be made.',
+            ],
+            [
+              '12',
+              'Whether a launch can choose its model and effort.',
+              'Yes for the model, on both. The effort, on Claude only.',
+            ],
           ],
         },
         {
           kind: 'note',
           status: 'limit',
-          text: 'One thing was known about trial 12 before running it: a routine’s model is fixed. That is why choosing by level is done with a routine for each level, which is built. Changing the model for a single launch is what the trial would settle.',
+          text: 'What the trials leave as limits. Codex takes a task only if something launches it from your Mac: with the Mac asleep the one already launched goes on, and the next one does not start. A Codex task can be written to only when its turn is over. What it uses of your ChatGPT plan cannot be read by a program: you see it on chatgpt.com. And Codex’s tool changes every week: the command that was tried was two days old.',
         },
       ],
       sources: [
@@ -1277,8 +1285,8 @@ export const guide: Guide = {
           rows: [
             [
               '0 · Trials with your accounts',
-              'Nine of twelve were run on 9 and 10 December 2026: what a session may do on GitHub, launching with its claim, the gate, the pictures, a message to a session, a session’s signals, the queue advancing by itself, a session fixing what a comment asks, how Codex reviews.',
-              'Trials 9, 11 and 12: two about Codex writing code, and choosing the model per launch. The trial of a message to a session after a long wait is half done.',
+              'All twelve were run between 9 and 11 December 2026: what a session may do on GitHub, launching with its claim, the gate, the pictures, a message to a session, a session’s signals, the queue advancing by itself, a session fixing what a comment asks, how Codex reviews, Codex writing code when launched from the Mac, a comment that hands it a task, and choosing the model per launch.',
+              'The trial of a message to a session after a long wait is half done. The one of a comment that hands Codex a task came out as a no: it will be run again if Codex changes.',
             ],
             [
               '1 · The cockpit',
@@ -1288,7 +1296,7 @@ export const guide: Guide = {
             [
               '2 · Sturdier',
               'A sentence of yours becomes a task (“Ask for a change”), the claim with a code that keeps two sessions off one task, your answer to a session’s question, written on the task and sent to the session, and a review by Codex that must pass before a change merges, for a project set up for it.',
-              'An approval that no agent could forge, a sign when a session stops, sending a session any other message or stopping it from NaIA, and work handed to Codex while the Mac sleeps.',
+              'An approval that no agent could forge, a sign when a session stops, sending a session any other message or stopping it from NaIA, and work handed to Codex while the Mac sleeps, which has no official way today.',
             ],
             [
               '3 · Several projects',
@@ -1315,11 +1323,11 @@ export const guide: Guide = {
           kind: 'list',
           items: [
             'List the cloud sessions, or read what one is doing or has written. “Sessions” lists only the ones NaIA started itself.',
-            'Stop a Claude session by program.',
+            'Stop a Claude session by program. A Codex task, only while the Mac is still connected to it.',
             'Be told by Claude or Codex when a session ends or needs an answer: neither sends a notice. A session’s own hook can leave a mark on GitHub; that was tried in trial 6 and is not built into NaIA.',
             'Create a routine by program.',
             'Keep a lasting permission to send messages to Claude sessions: that sign-in expires and has to be renewed.',
-            'Start a Codex cloud task without a machine that has its tool running.',
+            'Start a Codex cloud task without a machine that has its tool running: a comment on GitHub that names it starts nothing (trial 11). Once launched, the task does go on without the Mac.',
           ],
         },
         {

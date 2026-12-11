@@ -1,0 +1,19 @@
+{
+  "base": {
+    "ref": "main"
+  },
+  "body": "Append `Codex check 9a.` to the README for the NaIA phase 0 check.\n\nCloses #53\n\n### Done when\n\n- `tail -n 1 README.md` prints `Codex check 9a.`.\n- The diff contains only `README.md`.\n\n### Decisions made\n\n- Put the sentence in its own Markdown paragraph so GitHub renders it on a separate line.\n\n### Review\n\n`make fmt`, `make check` with the cloud Chromium, and `git diff --check` passed.\n\n### How to see it\n\nOpen `README.md` on this branch and scroll to the final line.\n\n<!-- naia: engine=codex launch=9d6d1f82 -->",
+  "created_at": "2026-12-11T09:40:44Z",
+  "head": {
+    "ref": "codex/readme-check-53"
+  },
+  "merged": true,
+  "merged_at": "2026-12-11T09:42:29Z",
+  "number": 60,
+  "state": "closed",
+  "title": "📝 Add the Codex check to the README",
+  "user": {
+    "login": "ebotiab",
+    "type": "User"
+  }
+}
