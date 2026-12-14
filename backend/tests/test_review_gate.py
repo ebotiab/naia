@@ -21,6 +21,9 @@ INSTALLED = ROOT / ".github" / "workflows"
 HEAD = "a" * 40
 OTHER = "b" * 40
 REVIEWER = "chatgpt-codex-connector"
+#: The apps a pull request is opened through, as GitHub names them: a Codex cloud task's, and a
+#: Claude cloud session's. The owner's own `gh` opens one through none.
+CODEX, CLAUDE = REVIEWER, "claude"
 
 pytestmark = pytest.mark.skipif(shutil.which("jq") is None, reason="jq is not installed")
 
@@ -41,6 +44,8 @@ def decide(
     author: str = "ebotiab",
     branch: str = "claude/thing-7",
     retargeted_at: str | None = None,
+    app: str | None = CLAUDE,
+    failed_before: bool = False,
 ) -> dict[str, str]:
     case = {
         "default": "main",
@@ -51,6 +56,8 @@ def decide(
             "author": author,
             "branch": branch,
             "retargeted_at": retargeted_at,
+            "app": app,
+            "failed_before": failed_before,
         },
         "commits": commits if commits is not None else [{"login": "ebotiab", "verified": False}],
         "comments": comments or [],
@@ -124,6 +131,24 @@ def passed(head: str = HEAD, **changed: Any) -> dict[str, Any]:
         "updated_at": "2026-12-10T17:00:00Z",
         "editors": [],
         "body": f"<!-- naia:pass head={head} -->\nPassed by the owner in NaIA.",
+    }
+    return comment | changed
+
+
+def read_by_claude(result: str = "clean", head: str = HEAD, **changed: Any) -> dict[str, Any]:
+    """The verdict of the reviewer of what Codex writes: a Claude session's comment.
+
+    A cloud session writes with the owner's login, through Claude's app (`review-a-change`).
+    """
+    comment = {
+        "login": "ebotiab",
+        "type": "User",
+        "association": "OWNER",
+        "app": CLAUDE,
+        "created_at": "2026-12-10T16:10:00Z",
+        "updated_at": "2026-12-10T16:10:00Z",
+        "editors": [],
+        "body": f"<!-- naia:verdict head={head} {result} -->\n### Verdict\nRead by Claude.",
     }
     return comment | changed
 
@@ -214,7 +239,10 @@ def test_a_pull_request_into_another_branch_never_passes() -> None:
     }
 
 
-DEPENDABOT = {"author": "dependabot[bot]", "branch": "dependabot/npm_and_yarn/frontend/vite-8"}
+DEPENDABOT: dict[str, Any] = {
+    "author": "dependabot[bot]",
+    "branch": "dependabot/npm_and_yarn/frontend/vite-8",
+}
 BOT_COMMIT = {"login": "dependabot[bot]", "verified": True}
 
 
@@ -231,7 +259,7 @@ def test_a_dependency_update_is_not_reviewed() -> None:
     ids=["opened by someone else", "from another branch"],
 )
 def test_dependabots_commits_in_someone_elses_pull_request_are_reviewed(
-    opened: dict[str, str],
+    opened: dict[str, Any],
 ) -> None:
     assert decide(commits=[BOT_COMMIT], **(DEPENDABOT | opened))["state"] == "pending"
 
@@ -313,6 +341,190 @@ def test_the_owners_pass_on_this_commit_passes_it() -> None:
 )
 def test_only_the_owners_own_unedited_pass_counts(changed: dict[str, Any]) -> None:
     assert decide([passed(**changed)])["state"] == "pending"
+
+
+# What Codex writes, Claude reads: the reviewer is never the writer.
+
+WAITING_FOR_CLAUDE = {"state": "pending", "description": "Written by Codex: waiting for Claude"}
+
+
+def test_the_app_a_codex_task_opens_a_pull_request_through_is_the_one_the_rules_name() -> None:
+    # What GitHub answered for a pull request a Codex cloud task opened (2026-12-11).
+    seen = json.loads(
+        (ROOT / "backend/tests/fixtures/codex/github-pull-request-as-issue.json").read_text()
+    )
+    assert seen["performed_via_github_app"]["slug"] == CODEX
+    assert f'$app == "{CODEX}"' in rules()
+
+
+def test_what_codex_wrote_is_not_passed_by_codex() -> None:
+    assert decide([verdict()], app=CODEX, branch="codex/thing-7") == WAITING_FOR_CLAUDE
+    # Nor failed by it: its findings are not what the writer waits for.
+    assert decide([verdict(state(findings=True))], app=CODEX) == WAITING_FOR_CLAUDE
+
+
+def test_the_branchs_name_does_not_say_who_wrote() -> None:
+    # Whoever writes chooses it.
+    assert decide([verdict()], app=CODEX, branch="claude/thing-7") == WAITING_FOR_CLAUDE
+    assert decide([verdict()], app=CLAUDE, branch="codex/thing-7")["state"] == "success"
+
+
+def test_what_codex_wrote_passes_when_claude_found_nothing() -> None:
+    assert decide([verdict(), read_by_claude()], app=CODEX) == {
+        "state": "success",
+        "description": "Written by Codex: Claude found nothing",
+    }
+
+
+def test_what_codex_wrote_fails_when_claude_found_something() -> None:
+    assert decide([verdict(), read_by_claude("findings")], app=CODEX) == {
+        "state": "failure",
+        "description": "Written by Codex: Claude found problems",
+    }
+
+
+def test_claudes_verdict_on_an_earlier_commit_decides_nothing() -> None:
+    assert decide([read_by_claude(head=OTHER)], app=CODEX) == WAITING_FOR_CLAUDE
+    assert decide([read_by_claude("findings", head=OTHER)], app=CODEX) == WAITING_FOR_CLAUDE
+
+
+def test_one_verdict_with_findings_for_this_commit_is_enough_to_fail() -> None:
+    # Two sessions can read the same commit. A finding is fixed with a commit, not outvoted.
+    clean, found = read_by_claude(), read_by_claude("findings")
+    assert decide([clean, found], app=CODEX)["state"] == "failure"
+    assert decide([found, clean], app=CODEX)["state"] == "failure"
+
+
+# Dependabot, like the owner's own `gh`, opens a pull request through no app.
+@pytest.mark.parametrize("app", [CLAUDE, None], ids=["claude", "no app"])
+def test_claude_cannot_pass_what_codex_did_not_write(app: str | None) -> None:
+    # A Claude session's own pull request most of all: it would be reviewing itself.
+    assert decide([read_by_claude()], app=app) == {
+        "state": "pending",
+        "description": "Waiting for the reviewer",
+    }
+    assert decide([read_by_claude("findings")], app=app)["state"] == "pending"
+
+
+# Dependabot, like the owner's own `gh`, opens a pull request through no app.
+@pytest.mark.parametrize("app", [CLAUDE, None], ids=["claude", "no app"])
+def test_what_codex_did_not_write_is_still_read_by_codex(app: str | None) -> None:
+    assert decide([verdict()], app=app)["state"] == "success"
+    assert decide([verdict(state(findings=True))], app=app)["state"] == "failure"
+
+
+def test_the_owner_can_pass_what_codex_wrote() -> None:
+    assert decide([read_by_claude("findings"), passed()], app=CODEX) == {
+        "state": "success",
+        "description": "Passed by the owner in NaIA",
+    }
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"app": CODEX},
+        {"app": None},
+        {"app": "github-actions"},
+        {"type": "Bot"},
+        {"association": "COLLABORATOR"},
+        {"association": "NONE"},
+        {"updated_at": "2026-12-10T16:12:00Z"},
+        {"editors": ["ebotiab"]},
+        {"editors": None},
+        {"body": f"Here it is:\n<!-- naia:verdict head={HEAD} clean -->"},
+        {"body": f"<!-- naia:verdict head={HEAD} clean and more -->"},
+        {"body": f"<!-- naia:verdict head={HEAD} -->"},
+        {"body": f"<!-- naia:verdict head={HEAD[:12]} clean -->"},
+        {"body": f"<!-- naia:pass head={HEAD} -->"},
+    ],
+    ids=[
+        "through the writer's app",
+        "through no app",
+        "through another app",
+        "a bot",
+        "a collaborator",
+        "a stranger",
+        "edited",
+        "edited, by GitHub's list",
+        "edits unknown",
+        "not the first line",
+        "more words",
+        "no result",
+        "a short commit",
+        "a pass through an app",
+    ],
+)
+def test_only_an_untouched_verdict_through_claudes_app_counts(changed: dict[str, Any]) -> None:
+    assert decide([read_by_claude(**changed)], app=CODEX) == WAITING_FOR_CLAUDE
+
+
+FOUND_BY_CLAUDE = {"state": "failure", "description": "Written by Codex: Claude found problems"}
+
+
+def test_a_commit_claude_failed_stays_failed_when_the_verdict_is_edited_or_deleted() -> None:
+    # The writer comments with the owner's login too, so it can edit or delete the verdict. The
+    # gate's own earlier failure of this commit cannot be taken back, and it remembers.
+    edited = read_by_claude("findings", updated_at="2026-12-10T16:12:00Z", editors=["ebotiab"])
+    assert decide([edited], app=CODEX, failed_before=True) == FOUND_BY_CLAUDE
+    assert decide([], app=CODEX, failed_before=True) == FOUND_BY_CLAUDE
+
+
+def test_a_second_reading_of_a_commit_claude_failed_does_not_pass_it() -> None:
+    # Else deleting a verdict and waiting for the next reviewer would be a way through.
+    assert decide([read_by_claude()], app=CODEX, failed_before=True) == FOUND_BY_CLAUDE
+    edited = read_by_claude("findings", updated_at="2026-12-10T16:12:00Z", editors=["ebotiab"])
+    assert decide([edited, read_by_claude()], app=CODEX, failed_before=True) == FOUND_BY_CLAUDE
+
+
+def test_a_verdict_edited_before_the_gate_ever_failed_the_commit_leaves_it_waiting() -> None:
+    # The seconds between a verdict and the gate's run: nothing passes, and nothing is known.
+    edited = read_by_claude("findings", updated_at="2026-12-10T16:12:00Z", editors=["ebotiab"])
+    assert decide([edited], app=CODEX) == WAITING_FOR_CLAUDE
+
+
+def test_the_owner_can_pass_a_commit_claude_failed() -> None:
+    assert decide([passed()], app=CODEX, failed_before=True)["state"] == "success"
+
+
+def test_codex_can_read_again_a_commit_it_failed_in_what_it_did_not_write() -> None:
+    # As before: asking Codex again about the same commit brings its verdict again.
+    assert decide([verdict()], app=CLAUDE, failed_before=True)["state"] == "success"
+
+
+def test_the_workflow_asks_github_what_it_said_of_this_commit_before() -> None:
+    steps = WORKFLOW.read_text()
+    assert 'gh api "repos/$REPO/commits/$head/statuses" --paginate' in steps
+    assert '.creator.login == "github-actions[bot]"' in steps
+    assert 'failed_before: ($failed != "")' in steps
+
+
+def test_claudes_verdict_from_before_the_pull_request_was_moved_to_main_decides_nothing() -> None:
+    # It read the difference against another branch. A later one read this one.
+    assert decide([read_by_claude()], app=CODEX, retargeted_at=MOVED) == WAITING_FOR_CLAUDE
+    later = read_by_claude(created_at="2026-12-10T16:40:00Z", updated_at="2026-12-10T16:40:00Z")
+    assert decide([read_by_claude(), later], app=CODEX, retargeted_at=MOVED)["state"] == "success"
+
+
+def test_what_codex_wrote_into_another_branch_never_passes() -> None:
+    assert decide([read_by_claude()], app=CODEX, base="codex/other")["state"] == "pending"
+
+
+def test_a_pull_request_opened_through_an_app_nobody_reviews_for_waits_for_the_owner() -> None:
+    # Neither agent's verdict is known to be another's there.
+    waiting = {
+        "state": "pending",
+        "description": "Opened through github-actions: only the owner can pass it",
+    }
+    assert decide([verdict(), read_by_claude()], app="github-actions") == waiting
+    assert decide([verdict(), passed()], app="github-actions")["state"] == "success"
+
+
+def test_the_workflow_asks_github_who_opened_the_pull_request() -> None:
+    # The pull request read as an issue is the one answer that names the app.
+    steps = WORKFLOW.read_text()
+    assert 'gh api "repos/$REPO/issues/$PR" --jq \'.performed_via_github_app.slug // ""\'' in steps
+    assert 'app: (if $opened == "" then null else $opened end)' in steps
 
 
 @pytest.mark.parametrize("name", ["review-gate.yml", "review-nudge.yml"])

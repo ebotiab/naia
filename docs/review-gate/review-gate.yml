@@ -5,13 +5,17 @@
 #
 # It sets the commit status `Review` on the last commit of a pull request:
 #
-# - success when the reviewer (Codex) read that very commit and found nothing, when the owner
-#   passed that very commit in NaIA, or when the pull request is a dependency update that only
+# - success when the reviewer read that very commit and found nothing, when the owner passed
+#   that very commit in NaIA, or when the pull request is a dependency update that only
 #   Dependabot wrote;
 # - failure when the reviewer found problems in it;
 # - pending in every other case: nobody asked the reviewer, it has not answered, its verdict is
 #   about an earlier commit, the pull request does not go into the main branch, or it was moved
 #   there after its review.
+#
+# The reviewer is never the writer. A pull request a Codex cloud task opened is read by Claude,
+# and every other one by Codex. Who opened it is what GitHub recorded, the app it was opened
+# through: a session chooses its branch's name, and cannot choose that.
 #
 # Every run decides again from what GitHub holds now, never from the event that started it, and
 # the runs of one pull request go one after another: the order of events does not matter.
@@ -94,6 +98,19 @@ jobs:
           moved="$(gh api "repos/$REPO/issues/$PR/events" --paginate \
             --jq '.[] | select(.event == "base_ref_changed") | .created_at' | sort | tail -n 1)"
 
+          # The app it was opened through, which the pull request read as an issue alone tells:
+          # `chatgpt-codex-connector` for a Codex cloud task, `claude` for a Claude cloud
+          # session, nothing for the owner's own `gh`.
+          opened="$(gh api "repos/$REPO/issues/$PR" --jq '.performed_via_github_app.slug // ""')"
+
+          # Whether this gate already said `failure` for this very commit. Nobody but the
+          # gate sets its status and nobody can take one back, so this remembers a verdict with
+          # findings that somebody deleted or edited since.
+          failed="$(gh api "repos/$REPO/commits/$head/statuses" --paginate \
+            --jq '.[] | select(.context == "'"$CONTEXT"'" and .state == "failure"
+                               and .creator.login == "github-actions[bot]") | .created_at' \
+            | sort | tail -n 1)"
+
           # Who wrote each commit, and whether GitHub verified its signature.
           gh api "repos/$REPO/pulls/$PR/commits" --paginate \
             --jq '.[] | {login: (.author.login // null), verified: (.commit.verification.verified == true)}' \
@@ -122,14 +139,17 @@ jobs:
                       | {id: .databaseId, editors: [.userContentEdits.nodes[] | (.editor.login // "")]}]' \
             > edits.json
 
-          jq -n --arg default "$DEFAULT" --arg moved "$moved" \
+          jq -n --arg default "$DEFAULT" --arg moved "$moved" --arg opened "$opened" \
+            --arg failed "$failed" \
             --slurpfile pull pull.json --slurpfile commits commits.json \
             --slurpfile comments comments.json --slurpfile edits edits.json '
             ($edits[0] | map({key: (.id | tostring), value: .editors}) | from_entries) as $by
             | {default: $default,
                pull: {state: $pull[0].state, base: $pull[0].base.ref, head: $pull[0].head.sha,
                       author: $pull[0].user.login, branch: $pull[0].head.ref,
-                      retargeted_at: (if $moved == "" then null else $moved end)},
+                      retargeted_at: (if $moved == "" then null else $moved end),
+                      app: (if $opened == "" then null else $opened end),
+                      failed_before: ($failed != "")},
                commits: $commits[0],
                comments: ($comments[0] | map(del(.id) + {editors: $by[.id | tostring]}))}' > case.json
 
@@ -138,7 +158,7 @@ jobs:
           # One document in (the pull request, its commits, its comments), one decision out.
           # backend/tests/test_review_gate.py runs this program: change both together.
 
-          # The reviewer: Codex, writing through its own app.
+          # The reviewer of what Codex did not write: Codex, writing through its own app.
           def from_reviewer:
             .type == "Bot" and .login == "chatgpt-codex-connector[bot]"
             and .app == "chatgpt-codex-connector";
@@ -158,6 +178,16 @@ jobs:
 
           def part(name): if type == "object" and (.[name] | type) == "object" then .[name] else {} end;
 
+          # The reviewer of what Codex wrote: a Claude cloud session, which writes with the
+          # owner's login through Claude's app. A Codex task writes through its own app, and
+          # the owner's own `gh` through none. One that anybody edited, or whose edits GitHub
+          # did not list, is nobody's verdict.
+          def from_claude:
+            .type == "User" and .association == "OWNER" and .app == "claude"
+            and .created_at == .updated_at and .editors == [];
+
+          def first_line: .body | split("\n")[0] // "" | rtrimstr("\r");
+
           # Written after the pull request was last moved to another base branch, if it ever
           # was. A review from before read the difference against the old base, not what that
           # base held; and a pass from before was of a change that went somewhere else.
@@ -176,13 +206,19 @@ jobs:
              then ($summary | said) else null end) as $verdict
           | ($verdict | part("code_review")) as $code
           | ($verdict | part("security_review")) as $security
+          # The app the pull request was opened through: who wrote it.
+          | $in.pull.app as $app
+          # What Claude's sessions said of this very commit: its first line is one of two, whole.
+          | [$in.comments[] | select(from_claude and since($moved)) | first_line
+             | if . == "<!-- naia:verdict head=\($head) clean -->" then "clean"
+               elif . == "<!-- naia:verdict head=\($head) findings -->" then "findings"
+               else empty end] as $claude
           # The owner passes a commit from NaIA, which writes this comment with his own login.
           # A session writes through an app, so it cannot write one that counts.
           | any($in.comments[];
                 .type == "User" and .association == "OWNER" and .app == null
                 and .created_at == .updated_at and .editors == [] and since($moved)
-                and ((.body | split("\n")[0] // "" | rtrimstr("\r"))
-                     == "<!-- naia:pass head=\($head) -->")) as $passed
+                and first_line == "<!-- naia:pass head=\($head) -->") as $passed
           | if $in.pull.base != $in.default then
               # A verdict on a small difference against another branch says nothing about main.
               {state: "pending", description: "It does not go into \($in.default)"}
@@ -194,6 +230,23 @@ jobs:
               {state: "success", description: "A dependency update: not reviewed"}
             elif $passed then
               {state: "success", description: "Passed by the owner in NaIA"}
+            elif $app == "chatgpt-codex-connector" then
+              # Codex wrote it, so what Codex says of it decides nothing. Any verdict with
+              # findings counts, also next to a clean one, and also one that is no longer
+              # there but that this gate already failed the commit for: a fix is a commit,
+              # and a second reading of the same one is not.
+              if $in.pull.failed_before == true or any($claude[]; . == "findings") then
+                {state: "failure", description: "Written by Codex: Claude found problems"}
+              elif any($claude[]; . == "clean") then
+                {state: "success", description: "Written by Codex: Claude found nothing"}
+              else
+                {state: "pending", description: "Written by Codex: waiting for Claude"}
+              end
+            elif $app != null and $app != "claude" then
+              # Opened through an app whose writer is not known (Dependabot, like the owner's
+              # own `gh`, opens through none): no reviewer is known to be another.
+              {state: "pending",
+               description: "Opened through \($app): only the owner can pass it"}
             elif $outdated then
               {state: "pending",
                description: "Moved to \($in.default) after its review: only the owner can pass it"}

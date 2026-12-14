@@ -59,8 +59,11 @@ never use its port.
   the agreement on the screenshots artifact. Change `shots.py` and that README together.
 - `docs/review-gate/`: what a project needs so that every change is read by an agent that did
   not write it before it merges, with the workflow that sets the status `Review`. Its rules are
-  a `jq` program inside the workflow, run by `backend/tests/test_review_gate.py`. Change the
-  workflow, `reply.py` (the owner's pass) and that README together. NaIA's own repository has
+  a `jq` program inside the workflow, run by `backend/tests/test_review_gate.py`. The reviewer
+  is never the writer: Codex reads what a Claude session opened, and a reviewing routine of
+  Claude's what a Codex task opened, with the routine's saved prompt in that README. Change the
+  workflow, `reply.py` (the owner's pass), `github.py` (what Claude found, for the owner's
+  card) and that README together. NaIA's own repository has
   the gate: `.github/workflows/review-gate.yml` and `review-nudge.yml` are copies of the two
   files in that folder, and that test fails when they differ: change both together.
 - `docs/launch/`: what a project needs so that NaIA can start sessions on it, with the routine's
@@ -76,7 +79,10 @@ never use its port.
   build, which he approves or changes before any code. `.agents/skills/get-it-reviewed/`: how
   it gets its pull request reviewed, and asks him when the review does not settle. Change
   `questions.py` and those three skills together: they agree on the forms, and `reply.py` on
-  the line that approves.
+  the line that approves. `.agents/skills/review-a-change/`: how the Claude session that the
+  reviewing routine starts reads a pull request Codex wrote and writes its verdict. Change it,
+  the gate's rules and `github.py` (`claudes_findings`) together: they agree on the verdict's
+  form.
 
 **Rules of this project.**
 
@@ -123,6 +129,12 @@ never use its port.
   never edits, deletes or resolves the reviewer's comments, never writes `@codex` followed by
   anything but `review`, and never writes a `naia:pass`: only NaIA does, for the owner, when he
   presses "Merge it as it is".
+- The reviewer is never the writer, and who wrote a pull request is the app GitHub recorded it
+  as opened through, never its branch's name. A Codex task does not ask Codex to review its own
+  pull request: it waits for Claude's verdict. A `naia:verdict` comment is written only by the
+  Claude session that follows `review-a-change`, only on a pull request opened through
+  `chatgpt-codex-connector`, and that session runs no code of the pull request and changes
+  nothing else. It reads that skill from the project's `main`, never from the change.
 - A comment is a question or an answer only when its author is the repository's owner
   (`questions.py`): on a public repository anyone can comment.
 - An issue with a `naia:claim` comment is taken, whatever its labels say: never take it from the
@@ -166,6 +178,30 @@ never use its port.
   into another branch carries it too. Both gates refuse a pull request that does not go into
   `main` for that reason, and the review gate ignores a verdict written before a pull request
   was moved to `main`: it was about another difference.
+- A program reaches Codex Cloud with `codex exec --cloud --json`, which exists from CLI 0.175.0
+  (9 December 2026) and is in the release notes only. The owner's own Codex is older and is
+  not to be touched: phase 0 used a copy in `~/.naia-spike/` with its own sign-in
+  (`spike/phase-0/results.md`, check 9, and `backend/tests/fixtures/codex/` for what the
+  command answers). The process is not the task: ending it does not stop the task (only
+  SIGINT does), it dies when the Mac sleeps, and a thread that is working refuses a message.
+- `@codex <a task>` in a comment starts nothing, with or without an environment on chatgpt.com
+  (check 11): Codex answers and stops there. Do not build on that comment.
+- Codex answers any comment that holds `@codex`, also quoted in the middle of a plan on an
+  issue (it did, on #28). In anything posted to GitHub (a comment, a plan, a pull request's
+  description), describe the review request in words, without the at sign.
+- Which app a pull request was opened through is in `GET …/issues/<number>` only
+  (`performed_via_github_app`): `GET …/pulls/<number>` and GraphQL do not have it, and a GitHub
+  review does not say which app wrote it (a comment does). Dependabot opens through no app,
+  like the owner's own `gh`. `gh api --jq` takes no `--arg`: put a shell value into the
+  expression by closing the quote around it.
+- A routine that a pull request starts puts its first repository on that pull request's head
+  commit, with the writer's `AGENTS.md`, skills and `SessionStart` hook. A session that must
+  not trust the change (the reviewer) needs a routine whose first repository is another one.
+- A comment written with the owner's login can be edited or deleted by any session of his. What
+  must outlast that goes into a commit status, which only the workflow sets and nobody removes:
+  the review gate reads its own earlier statuses of a commit for that.
+- In the guide, « » and “ ” are only for the visor's own labels: a test fails on any other
+  words between them.
 - Playwright's `getByRole(…, { name })` matches part of a name: `Chapters` also finds the
   navigation called `Other chapters`, and `naia` the sentence "NaIA starts no sessions". Pass
   `exact: true`, or filter by an exact text inside.

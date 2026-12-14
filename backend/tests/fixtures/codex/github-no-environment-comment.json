@@ -1,0 +1,12 @@
+{
+  "author_association": "NONE",
+  "body": "To use Codex here, [create an environment for this repo](https://chatgpt.com/codex/cloud/settings/environments).",
+  "created_at": "2026-12-11T10:58:07Z",
+  "performed_via_github_app": {
+    "slug": "chatgpt-codex-connector"
+  },
+  "user": {
+    "login": "chatgpt-codex-connector[bot]",
+    "type": "Bot"
+  }
+}

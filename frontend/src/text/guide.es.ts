@@ -4,7 +4,7 @@
 import type { Guide } from '../guide/types.ts'
 
 export const guide: Guide = {
-  asOf: 'Esta guía describe NaIA tal como era el 10 de diciembre de 2026.',
+  asOf: 'Esta guía describe NaIA tal como era el 11 de diciembre de 2026.',
   chapters: [
     {
       id: 'overview',
@@ -44,7 +44,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'planned',
-          text: 'Codex está planeado como segundo agente que escriba código. Hoy solo revisa: en un proyecto preparado para ello, lee cada cambio antes de que se fusione. Todas las sesiones que arranca NaIA son de Claude. El capítulo 5 lo explica.',
+          text: 'Codex está planeado como segundo agente que escriba código: el 11 de diciembre de 2026 se probó con tus cuentas que puede, y NaIA todavía no lo ofrece. Hoy solo revisa: en un proyecto preparado para ello, lee cada cambio antes de que se fusione. Todas las sesiones que arranca NaIA son de Claude. El capítulo 5 lo explica.',
         },
         { kind: 'heading', text: 'Lo que ves' },
         {
@@ -657,7 +657,7 @@ export const guide: Guide = {
             'Las capturas las hace el propio código del cambio. Un agente que quisiera podría entregar capturas que escondan un cambio; por eso los archivos que las hacen siempre esperan por ti.',
             'Un fallo en cómo se comporta algo, con todas las pantallas iguales, pasa la puerta: son las pruebas las que tienen que cazarlo.',
             'Un pull request apoyado en otra rama que no es `main` también te espera.',
-            'Los agentes actúan con tu cuenta de GitHub. El 9 de diciembre de 2026 se puso a prueba a una sesión de Claude en la nube: no pudo aprobar, no pudo fusionar con la puerta esperando y no pudo quitar la protección. Se lo impidieron una barrera de Anthropic alrededor de la sesión y la propia protección de `main` en GitHub. Aquella era una sesión de Claude en la nube: una sesión que corra en tu propio Mac usa tu cuenta de GitHub y sí podría poner el estado, y Codex no se ha probado.',
+            'Los agentes actúan con tu cuenta de GitHub. El 9 de diciembre de 2026 se puso a prueba a una sesión de Claude en la nube: no pudo aprobar, no pudo fusionar con la puerta esperando y no pudo quitar la protección. Se lo impidieron una barrera de Anthropic alrededor de la sesión y la propia protección de `main` en GitHub. El 11 de diciembre se puso a prueba igual a una tarea de Codex en la nube, con el mismo resultado: ahí fue GitHub quien se lo negó, porque la aplicación de Codex no tiene ese permiso. Eran una sesión y una tarea en la nube: una sesión que corra en tu propio Mac usa tu cuenta de GitHub y sí podría poner el estado.',
           ],
         },
         {
@@ -700,6 +700,11 @@ export const guide: Guide = {
             {
               title: 'Cada cambio lo lee Codex',
               text: 'En un proyecto preparado para ello, nada se fusiona hasta que Codex ha leído el último commit y no ha encontrado nada. La sesión pide la revisión, corrige lo que encuentre y la pide otra vez, tres veces como mucho. Si no se resuelve, decides tú en una tarjeta: «Fusiónalo así» o «Dile qué hacer». Solo tú puedes pasar por encima del revisor.',
+              status: 'today',
+            },
+            {
+              title: 'Claude revisa lo que escriba Codex',
+              text: 'Un cambio que escribió una tarea de Codex lo lee Claude, nunca el propio Codex. La revisión mira quién abrió el cambio, algo que GitHub apunta y ningún agente puede alterar, y solo cuenta el veredicto del otro agente. Dos rutinas en claude.ai arrancan solas al revisor de Claude, una cuando Codex abre un cambio y otra cuando lo actualiza, también con tu Mac dormido: lee, no ejecuta nada y no cambia nada. Probado el 14 de diciembre de 2026, con el Mac dormido: el veredicto de Claude llegó 44 segundos después de que Codex abriera su cambio, y el cambio se fusionó 88 segundos después de abrirse. Antes, Claude había encontrado un fallo puesto a propósito, y a Codex no le había bastado dar por bueno su propio cambio para fusionarlo. Cada proyecto donde Codex vaya a escribir necesita antes esas rutinas; NaIA todavía no lanza Codex.',
               status: 'today',
             },
             {
@@ -801,24 +806,19 @@ export const guide: Guide = {
           cards: [
             {
               title: 'Codex también escribe código',
-              text: 'El plan le da a Codex el volumen, las tareas `light` y `standard`, y reserva para Claude las `demanding`, lo que toca el diseño y la revisión.',
-              status: 'planned',
-            },
-            {
-              title: 'Claude revisa lo que escriba Codex',
-              text: 'En un proyecto preparado para ello, Codex ya revisa los pull requests de Claude. Cuando Codex también escriba código, Claude revisaría los suyos de la misma forma.',
+              text: 'El plan le da a Codex el volumen, las tareas `light` y `standard`, y reserva para Claude las `demanding`, lo que toca el diseño y la revisión. Probado el 11 de diciembre de 2026: lanzada desde tu Mac, una tarea de Codex sigue sola en la nube con el Mac dormido, abre su pull request desde una rama `codex/…` y lo fusiona cuando todo está en verde. NaIA todavía no la lanza.',
               status: 'planned',
             },
             {
               title: 'Agente, modelo y esfuerzo por lanzamiento',
-              text: 'NaIA propondría los tres según el nivel de la tarea, y tú podrías cambiarlos.',
+              text: 'NaIA propondría los tres según el nivel de la tarea, y tú podrías cambiarlos. Probado el 11 de diciembre de 2026: en Claude, dos mensajes enviados justo después de lanzar cambian el modelo y el esfuerzo de la sesión desde su primer paso; en Codex el modelo se elige al lanzar, y el esfuerzo no se puede elegir.',
               status: 'planned',
             },
           ],
         },
         {
           kind: 'text',
-          text: 'Nada de esto se puede construir antes de hacer tres pruebas con tus cuentas que no se han ejecutado. Son de la fase 0 del plan.',
+          text: 'Las tres pruebas de las que dependía todo esto se ejecutaron el 11 de diciembre de 2026, con tus cuentas y sobre el proyecto de pruebas. Son de la fase 0 del plan.',
         },
         {
           kind: 'table',
@@ -827,7 +827,7 @@ export const guide: Guide = {
             [
               '9',
               'Que una tarea de Codex en la nube sigue cuando el Mac se desconecta, y abre un pull request.',
-              'Sin ejecutar',
+              'Sí. Con su proceso en el Mac cortado a los 13 segundos, abrió su pull request a los 6 minutos y lo fusionó a los 8. Otra lo hizo entera con el Mac dormido. Se puede parar mientras el Mac sigue conectado a ella, y escribirle cuando no está trabajando.',
             ],
             [
               '10',
@@ -837,15 +837,19 @@ export const guide: Guide = {
             [
               '11',
               'Que un comentario que nombra a Codex arranca una tarea de Codex.',
-              'Sin ejecutar',
+              'No, por ahora. Codex contesta al comentario en segundos, también cuando lo escribe una sesión de Claude con el Mac dormido, pero no arranca nada: pide un entorno de su versión antigua, que ya no se puede crear.',
             ],
-            ['12', 'Si un lanzamiento puede elegir su modelo y su esfuerzo.', 'Sin ejecutar'],
+            [
+              '12',
+              'Si un lanzamiento puede elegir su modelo y su esfuerzo.',
+              'Sí para el modelo, en los dos. El esfuerzo, solo en Claude.',
+            ],
           ],
         },
         {
           kind: 'note',
           status: 'limit',
-          text: 'De la prueba 12 ya se sabía una cosa sin ejecutarla: el modelo de una rutina es fijo. Por eso elegir por nivel se hace con una rutina para cada nivel, que ya está construido. Cambiar el modelo en un solo lanzamiento es lo que esa prueba resolvería.',
+          text: 'Lo que las pruebas dejan como límite. Codex solo coge una tarea si algo la lanza desde tu Mac: con el Mac dormido sigue la que ya estaba lanzada, y no empieza la siguiente. A una tarea de Codex solo se le puede escribir cuando ha terminado su turno. Lo que gasta de tu plan de ChatGPT no lo puede leer un programa: lo ves en chatgpt.com. Y la herramienta de Codex cambia cada semana: la orden que se probó tenía dos días.',
         },
       ],
       sources: [
@@ -857,6 +861,7 @@ export const guide: Guide = {
         'docs/review-gate/README.md',
         '.github/workflows/review-gate.yml',
         '.agents/skills/get-it-reviewed/SKILL.md',
+        '.agents/skills/review-a-change/SKILL.md',
         'backend/src/naia/launch.py',
         'backend/src/naia/board.py',
         '.agents/skills/take-the-next-issue/SKILL.md',
@@ -988,6 +993,10 @@ export const guide: Guide = {
               'Conseguir que un agente que no lo escribió revise su pull request, y preguntarte cuando la revisión no se resuelve.',
             ],
             [
+              '`review-a-change`',
+              'Leer un cambio que escribió Codex, como el revisor que no lo escribió, y dejar su veredicto.',
+            ],
+            [
               '`write-an-issue`',
               'Escribir una tarea que una sesión nueva pueda coger sin más contexto.',
             ],
@@ -1018,6 +1027,7 @@ export const guide: Guide = {
         '.agents/skills/ask-the-owner/SKILL.md',
         '.agents/skills/propose-a-plan/SKILL.md',
         '.agents/skills/get-it-reviewed/SKILL.md',
+        '.agents/skills/review-a-change/SKILL.md',
         '.agents/skills/write-an-issue/SKILL.md',
         '.agents/skills/take-the-next-issue/SKILL.md',
         '.agents/skills/change-the-api/SKILL.md',
@@ -1197,7 +1207,7 @@ export const guide: Guide = {
             },
             {
               title: 'Para que se revise cada cambio',
-              text: 'Codex conectado al repositorio, con su revisión de código activada y sin un entorno propio allí; dos archivos de workflow; la skill `get-it-reviewed`; y un `main` que exige el estado `Review`.',
+              text: 'Codex conectado al repositorio, con su revisión de código activada y sin un entorno propio allí; dos archivos de workflow; la skill `get-it-reviewed`; y un `main` que exige el estado `Review`. Donde además vaya a escribir Codex: dos rutinas revisoras en claude.ai y la skill `review-a-change`.',
               status: null,
             },
           ],
@@ -1460,8 +1470,8 @@ export const guide: Guide = {
           rows: [
             [
               '0 · Pruebas con tus cuentas',
-              'Nueve de doce se ejecutaron el 9 y el 10 de diciembre de 2026: qué puede hacer una sesión en GitHub, lanzar con su reclamo, la puerta, las capturas, un mensaje a una sesión, las señales de una sesión, la cola avanzando sola, una sesión que corrige lo que pide un comentario, cómo revisa Codex.',
-              'Las pruebas 9, 11 y 12: dos sobre Codex escribiendo código, y elegir el modelo en cada lanzamiento. La del mensaje a una sesión tras una espera larga está a medias.',
+              'Las doce se ejecutaron entre el 9 y el 11 de diciembre de 2026: qué puede hacer una sesión en GitHub, lanzar con su reclamo, la puerta, las capturas, un mensaje a una sesión, las señales de una sesión, la cola avanzando sola, una sesión que corrige lo que pide un comentario, cómo revisa Codex, Codex escribiendo código lanzado desde el Mac, un comentario que le encargue una tarea, y elegir el modelo en cada lanzamiento.',
+              'La del mensaje a una sesión tras una espera larga está a medias. La del comentario que encarga una tarea a Codex salió que no: se repetirá si Codex cambia.',
             ],
             [
               '1 · La cabina',
@@ -1470,8 +1480,8 @@ export const guide: Guide = {
             ],
             [
               '2 · Más robusta',
-              'Una frase tuya se convierte en tarea («Pedir un cambio»), el reclamo con un código que impide que dos sesiones cojan la misma tarea, tu respuesta a la pregunta de una sesión, escrita en la tarea y enviada a la sesión, y una revisión de Codex que tiene que pasar antes de que un cambio se fusione, en un proyecto preparado para ello.',
-              'Una aprobación que ningún agente pueda falsificar, un aviso cuando una sesión se para, enviar a una sesión cualquier otro mensaje o pararla desde NaIA, y trabajo entregado a Codex mientras el Mac duerme.',
+              'Una frase tuya se convierte en tarea («Pedir un cambio»), el reclamo con un código que impide que dos sesiones cojan la misma tarea, tu respuesta a la pregunta de una sesión, escrita en la tarea y enviada a la sesión, y una revisión que tiene que pasar antes de que un cambio se fusione, hecha por el agente que no lo escribió (Codex para lo que escribe Claude, Claude para lo que escribe Codex), en un proyecto preparado para ello.',
+              'Una aprobación que ningún agente pueda falsificar, un aviso cuando una sesión se para, enviar a una sesión cualquier otro mensaje o pararla desde NaIA, y trabajo entregado a Codex mientras el Mac duerme, que hoy no tiene una vía oficial.',
             ],
             [
               '3 · Varios proyectos',
@@ -1498,11 +1508,11 @@ export const guide: Guide = {
           kind: 'list',
           items: [
             'Listar las sesiones en la nube, o leer qué hace o qué ha escrito una. «Sesiones» enseña solo las que arrancó la propia NaIA.',
-            'Parar una sesión de Claude por programa.',
+            'Parar una sesión de Claude por programa. Una tarea de Codex, solo mientras el Mac sigue conectado a ella.',
             'Recibir un aviso de Claude o de Codex cuando una sesión termina o necesita una respuesta: ninguno lo envía. El propio hook de una sesión puede dejar una marca en GitHub; se probó en la prueba 6 y no está construido en NaIA.',
             'Crear una rutina por programa.',
             'Conservar un permiso duradero para enviar mensajes a las sesiones de Claude: ese inicio de sesión caduca y hay que renovarlo.',
-            'Arrancar una tarea de Codex en la nube sin una máquina que tenga su herramienta en marcha.',
+            'Arrancar una tarea de Codex en la nube sin una máquina que tenga su herramienta en marcha: un comentario en GitHub que lo nombra no arranca nada (prueba 11). Una vez lanzada, la tarea sí sigue sin el Mac.',
           ],
         },
         {
