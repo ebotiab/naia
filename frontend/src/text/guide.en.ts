@@ -701,7 +701,7 @@ export const guide: Guide = {
             },
             {
               title: 'Claude reviews what Codex writes',
-              text: 'A change that a Codex task wrote is read by Claude, never by Codex itself. The review looks at who opened the change, which GitHub records and no agent can alter, and counts only the other agent’s verdict. Two routines on claude.ai start the Claude reviewer by themselves, one when Codex opens a change and one when it updates it, with your Mac asleep too: it reads, runs nothing and changes nothing. Each project where Codex is to write needs those routines first; NaIA does not launch Codex yet.',
+              text: 'A change that a Codex task wrote is read by Claude, never by Codex itself. The review looks at who opened the change, which GitHub records and no agent can alter, and counts only the other agent’s verdict. Two routines on claude.ai start the Claude reviewer by themselves, one when Codex opens a change and one when it updates it, with your Mac asleep too: it reads, runs nothing and changes nothing. Tried on 14 December 2026, with the Mac asleep: Claude’s verdict came 44 seconds after Codex opened its change, and the change merged 88 seconds after it opened. Before that, Claude had found a fault planted on purpose, and Codex’s own approval of its change had not been enough to merge it. Each project where Codex is to write needs those routines first; NaIA does not launch Codex yet.',
               status: 'today',
             },
             {

@@ -241,6 +241,23 @@ And before that, by hand, what Codex does:
 | The findings' threads resolved by hand, faults still there | `has_unresolved_findings` false, `has_any_findings` still true |
 | `@codex` with other words, no environment | "To use Codex here, create an environment for this repo" |
 
+## How the reviewer of what Codex writes was tried (2026-12-13 and 14, `ebotiab/naia-sandbox`)
+
+With this gate on the sandbox's `main` (its pull request #67), the two reviewing routines set up
+as above, with another repository first, and Codex tasks launched from the owner's Mac
+(`spike/phase-0/09-codex.sh launch <issue>`). Hours are UTC.
+
+| What | Result |
+|---|---|
+| A task whose first commit carried a fault on purpose (issue #69, pull request #70) | `Review` pending, "Written by Codex: waiting for Claude", 14 s after the pull request opened. Claude's verdict, with the fault at its file and line, 51 s after it opened, before the checks had ended; `Review` failure 5 s later. Codex wrote the test that showed it, fixed it and pushed; Claude's second verdict, clean, 72 s after the push; `Review` success 11 s later. 3 min 41 s from the pull request to green, two verdicts. It did not merge: Codex also changed `scripts/cloud-setup.sh`, so the design gate holds it for the owner. |
+| A clean one-line change (issue #68, pull request #71) | `Review` pending; Claude's clean verdict 41 s after it opened; `Review` success 10 s later. Two reviewer sessions wrote a verdict 3 s apart: the one its opening started, and the one the push to #70 had started, which reads every pull request that waits. The second changes nothing. |
+| The same task, told by its issue to ask Codex for a review of its own pull request | It did not: the project's rule forbids it, and it parked the issue with a question for the owner instead of merging. |
+| Codex's review of that pull request, asked by hand with the owner's login once Claude's verdicts had stopped counting (the pull request was moved to another base and back) | Codex answered in 81 s: no findings, a 👍. The gate ran twice after it and stayed pending, "Written by Codex: waiting for Claude"; GitHub kept the pull request blocked. Ten minutes later the reviewer session that another pull request's opening started read this one too: clean verdict, `Review` success 11 s later, merged 4 s after that. |
+| A task launched with the Mac asleep (issue #74, pull request #75) | Launched at 09:13:36; the lid was closed and the Mac asleep at 09:14:09 (`pmset -g log`), and the launching process died with it. Codex claimed the issue at 09:14:10, waited four minutes as the issue asked, and opened the pull request at 09:20:32. `Review` pending at 09:20:47; Claude's clean verdict at 09:21:16; `Review` success at 09:21:26; GitHub merged at 09:22:00, 88 s after the pull request opened. The Mac first woke at 09:22:03. |
+| The same with the Mac awake (issue #72, pull request #73) | Verdict 76 s after it opened, merged 2 min 4 s after it opened. |
+| Where the reviewer stood | Every verdict says, under "Details", that its session stood on the last commit of the sandbox's `main`, read the skill from there, and ran and checked out nothing of the change. |
+| Who opened each pull request, read by the workflow's own token | `chatgpt-codex-connector` every time: the descriptions above come from that branch of the rules. |
+
 ## What this does not cover
 
 - **A session that adds a workflow to its own branch** can have GitHub Actions set any status,
@@ -287,5 +304,7 @@ And before that, by hand, what Codex does:
 - **A comment older than the last hundred** of a pull request is not read for who edited it, so
   it decides nothing. A new `@codex review` brings a new summary only if the old one is still
   among them; else the owner's pass is what is left.
-- **Not tried yet**: Dependabot's exemption on a real pull request, and a pull request moved
-  to `main` after its review.
+- **Not tried yet**: Dependabot's exemption on a real pull request; a pull request moved to
+  `main` after Codex's review of it (one that Codex wrote was moved, and went back to waiting
+  for Claude); a commit that stays failed after its verdict with findings is deleted; and a
+  pull request opened through an app the gate does not know. The last two have their tests.

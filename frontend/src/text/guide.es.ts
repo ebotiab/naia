@@ -704,7 +704,7 @@ export const guide: Guide = {
             },
             {
               title: 'Claude revisa lo que escriba Codex',
-              text: 'Un cambio que escribió una tarea de Codex lo lee Claude, nunca el propio Codex. La revisión mira quién abrió el cambio, algo que GitHub apunta y ningún agente puede alterar, y solo cuenta el veredicto del otro agente. Dos rutinas en claude.ai arrancan solas al revisor de Claude, una cuando Codex abre un cambio y otra cuando lo actualiza, también con tu Mac dormido: lee, no ejecuta nada y no cambia nada. Cada proyecto donde Codex vaya a escribir necesita antes esas rutinas; NaIA todavía no lanza Codex.',
+              text: 'Un cambio que escribió una tarea de Codex lo lee Claude, nunca el propio Codex. La revisión mira quién abrió el cambio, algo que GitHub apunta y ningún agente puede alterar, y solo cuenta el veredicto del otro agente. Dos rutinas en claude.ai arrancan solas al revisor de Claude, una cuando Codex abre un cambio y otra cuando lo actualiza, también con tu Mac dormido: lee, no ejecuta nada y no cambia nada. Probado el 14 de diciembre de 2026, con el Mac dormido: el veredicto de Claude llegó 44 segundos después de que Codex abriera su cambio, y el cambio se fusionó 88 segundos después de abrirse. Antes, Claude había encontrado un fallo puesto a propósito, y a Codex no le había bastado dar por bueno su propio cambio para fusionarlo. Cada proyecto donde Codex vaya a escribir necesita antes esas rutinas; NaIA todavía no lanza Codex.',
               status: 'today',
             },
             {
