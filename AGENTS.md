@@ -72,7 +72,11 @@ never use its port.
   "Projects") does its work while NaIA keeps the approvals, with the one trial of it. It is
   how the owner asks for Claude's work for now (his decision of 2026-12-11, in
   `docs/plan.md`), with no code of NaIA's behind it: NaIA starts nothing in a project, and
-  "Ask for a change" and "Launch in Claude" stay as they are.
+  "Ask for a change" and "Launch in Claude" stay as they are. NaIA's own repository has its
+  project since 2026-12-14, with its instructions on that page. That day he also said where
+  NaIA goes from here (`docs/plan.md`): a project already is the place to write and have the
+  work handed out, and NaIA's use is to bring his Claude Code and Codex accounts into one
+  place. A direction, not a task: build or retire nothing for it without an approved issue.
 - `.agents/skills/take-a-request/`: how a session turns the owner's words into tasks.
 - `.agents/skills/ask-the-owner/`: how a session asks him something, in the form NaIA shows as
   a card he answers. `.agents/skills/propose-a-plan/`: how it shows him what it intends to
@@ -216,6 +220,10 @@ never use its port.
   project only.
 - The owner's account settings on claude.ai (his usage, his connectors) cannot be opened
   through Claude in Chrome. Ask him to read or change them himself.
+- Claude in Chrome's clicks and typing did not reach claude.ai's buttons on 2026-12-14: no
+  dialog and no menu opened, by a place on the screen or by the element. Its form tool fills
+  a field, and a script in the page presses a button (find it by part of its text: a label
+  can end in a character that is not seen). Escape closes the whole settings dialog.
 <!-- project:end -->
 
 ## Where things are
