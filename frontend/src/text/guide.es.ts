@@ -1388,7 +1388,7 @@ export const guide: Guide = {
             ],
             [
               'Capturas de antes y después del cambio de un hilo',
-              'Sin probar. Solo las hace el repositorio de NaIA, y ahí no ha trabajado ningún hilo.',
+              'Sin probar. Solo las hace el repositorio de NaIA. El primer cambio de un hilo ahí, el 14 de diciembre de 2026, es la primera prueba, y cómo fue no está apuntado todavía.',
             ],
             ['Un trabajo grande', 'Sin probar.'],
             [
@@ -1415,7 +1415,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: '`docs/projects/README.md` tiene cada paso, las instrucciones tal como se probaron, y la prueba minuto a minuto. El propio repositorio de NaIA tiene su proyecto desde el 14 de diciembre de 2026, montado así y con sus propias instrucciones; todavía no ha trabajado ningún hilo en él.',
+          text: '`docs/projects/README.md` tiene cada paso, las instrucciones tal como se probaron, y la prueba minuto a minuto. El propio repositorio de NaIA tiene su proyecto desde el 14 de diciembre de 2026, montado así y con sus propias instrucciones. Ese mismo día su primer hilo preparó su máquina con esas instrucciones y pasó todas las comprobaciones que debe pasar un cambio (15 pasos, 290 pruebas de navegador) en unos 4 minutos, sin cambiar nada. Sigue sin probar ahí: un cambio hecho por un hilo que pase la revisión y espere tu aprobación con sus capturas. El primero está en marcha, y aquí no se da su resultado por hecho.',
         },
         {
           kind: 'note',

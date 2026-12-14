@@ -101,7 +101,13 @@ the repository's `AGENTS.md` and skills.
 Made on 2026-12-14, at the owner's request and in his Chrome, with the name "NaIA": the
 repository `ebotiab/naia` alone, a new environment `naia` as it is offered, "Your computer"
 "Off", the models it came with, and an initial goal in his words of that day ("What the owner
-decided"). Nothing was asked in it: it has no thread yet.
+decided").
+
+The same day its first thread, "Comprobar arranque del entorno", prepared its machine as
+the instructions below say and passed the whole of `make check` (15 steps, 290 browser tests)
+in about 4 minutes, changing no file. Still not tried: a change made by a thread that passes
+the review and waits for the owner's approval with its pictures. The first such change, which
+corrects these lines, is under way; its result is not recorded here.
 
 The same day, at his request, two other projects were deleted for good: "NaIA app"
 (2026-12-09, where the idea of NaIA began, with no repository) and the trial's,
@@ -110,8 +116,8 @@ threads and its memory, and leaves the branches and pull requests on GitHub as t
 `ebotiab/naia-sandbox#66` is still open, with no thread behind it. The trial's environment,
 `sandbox-prueba`, was not deleted.
 
-Its instructions say more than the trial's. They were not tried: what a thread does with them
-is still to be seen.
+Its instructions say more than the trial's. Their set-up lines were tried by that first thread;
+what a thread does with the rest is still to be seen.
 
 ```text
 This project is NaIA (repository ebotiab/naia): the owner's cockpit to direct AI coding agents across his projects. He decides what gets built and how it looks, and he does not read code. Talk to him in Spanish, in short, plain sentences: the conclusion first, no jargon, one decision at a time, and a small table or diagram when the matter has steps or branches.
@@ -272,7 +278,8 @@ seconds after opening their pull requests, without a word about it in the projec
 - A large job: the trial was two changes of a few lines.
 - Pictures before and after from a thread's pull request. The sandbox's design gate decides by
   the files a change touches and takes no pictures (`ebotiab/naia-sandbox#26` is open). The
-  pictures exist in `ebotiab/naia` only, where no thread has worked.
+  pictures exist in `ebotiab/naia` only. A thread's first change there (2026-12-14) is the first
+  try, and its result is not recorded here.
 - How much of a week's allowance a project takes.
 - A question that needs an issue: the plan before any code (`propose-a-plan`), a question in
   the form NaIA shows as a card (`ask-the-owner`), and a review that does not settle

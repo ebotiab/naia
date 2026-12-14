@@ -187,7 +187,7 @@ Lo que se entiende de tus palabras. Es una dirección, no un encargo: no pediste
 | "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones. | Siguen funcionando. Son esa parte que ya no ves necesaria, pero no has pedido retirarlas: retirarlas sería una tarea, y aprobarla es tuyo. |
 | NaIA como el sitio que une tu cuenta de Claude Code y la de Codex y coordina las dos. | Pasa de "idea para más adelante" a ser el enfoque. Sigue sin ser una tarea: qué se construye para ello está por investigar en `ebotiab/naia#35`, que no has aprobado. |
 | Lo que NaIA ya reúne hoy de los dos. | El tablero y "Te necesita" con los cambios de ambos, tu aprobación de lo visual, y la revisión cruzada: Codex revisa lo que escribe Claude y Claude lo que escribe Codex. |
-| Un proyecto de Claude para el propio repositorio de NaIA. | Creado ese día, a petición tuya, con el nombre "NaIA". Todavía no ha trabajado ningún hilo en él. |
+| Un proyecto de Claude para el propio repositorio de NaIA. | Creado ese día, a petición tuya, con el nombre "NaIA". Ese mismo día su primer hilo preparó su máquina como dicen las instrucciones y pasó `make check` entero (15 pasos, 290 pruebas de navegador) en unos 4 minutos, sin cambiar nada. Sigue sin probar: un cambio hecho por un hilo que pase la revisión y espere tu aprobación con sus capturas. El primero está en marcha; su resultado no se da por hecho. |
 
 `docs/projects/README.md` tiene qué necesita un repositorio, la prueba con sus tiempos y cómo quedó el proyecto de NaIA.
 
