@@ -101,8 +101,14 @@ the repository's `AGENTS.md` and skills.
 Made on 2026-12-14, at the owner's request and in his Chrome, with the name "NaIA": the
 repository `ebotiab/naia` alone, a new environment `naia` as it is offered, "Your computer"
 "Off", the models it came with, and an initial goal in his words of that day ("What the owner
-decided"). Nothing was asked in it: it has no thread yet. An older project of his, "NaIA app"
-(2026-12-09, where the idea of NaIA began, with no repository), was left as it was.
+decided"). Nothing was asked in it: it has no thread yet.
+
+The same day, at his request, two other projects were deleted for good: "NaIA app"
+(2026-12-09, where the idea of NaIA began, with no repository) and the trial's,
+"naia-sandbox prueba" ("The trial", below). Deleting a project removes its conversation, its
+threads and its memory, and leaves the branches and pull requests on GitHub as they are:
+`ebotiab/naia-sandbox#66` is still open, with no thread behind it. The trial's environment,
+`sandbox-prueba`, was not deleted.
 
 Its instructions say more than the trial's. They were not tried: what a thread does with them
 is still to be seen.
@@ -224,7 +230,8 @@ signature line.
 
 ## The trial
 
-On 2026-12-11, in the project "naia-sandbox prueba", set up as section 2 says. It was made in
+On 2026-12-11, in the project "naia-sandbox prueba" (deleted on 2026-12-14: what it showed is
+on this page), set up as section 2 says. It was made in
 the owner's Chrome, at his request. One request was sent in the project's conversation: two
 small changes, each in its own thread and pull request. One was a footer line on the home
 page, with the words "ask me which sentence first"; the other, the app's name in
