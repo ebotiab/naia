@@ -1385,7 +1385,7 @@ export const guide: Guide = {
             ],
             [
               'Before and after pictures of a thread’s change',
-              'Not tried. Only NaIA’s own repository takes them, and no thread has worked there.',
+              'Not tried. Only NaIA’s own repository takes them. The first change a thread made there, on 14 December 2026, is the first try, and how it went is not recorded yet.',
             ],
             ['A large job', 'Not tried.'],
             [
@@ -1412,7 +1412,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: '`docs/projects/README.md` has each step, the instructions as they were tried, and the trial minute by minute. NaIA’s own repository has its project since 14 December 2026, set up this way and with instructions of its own; no thread has worked in it yet.',
+          text: '`docs/projects/README.md` has each step, the instructions as they were tried, and the trial minute by minute. NaIA’s own repository has its project since 14 December 2026, set up this way and with instructions of its own. The same day its first thread prepared its machine with those instructions and passed every check a change must pass (15 steps, 290 browser tests) in about 4 minutes, changing nothing. Still not tried there: a change made by a thread that passes the review and waits for your approval with its pictures. The first one is under way, and its result is not taken for granted here.',
         },
         {
           kind: 'note',
