@@ -65,6 +65,11 @@ task shows as "In progress", without "Launch in Claude", from the moment the ses
 itself. In the seconds before that it still reads "Ready": do not launch a part right after
 another one merged.
 
+The sandbox's queue routine, "NaIA sandbox queue", was deleted on 2026-12-14, at the owner's
+request: it started a session at every merge there, three that day alone, with nobody asking.
+No project has one now. Deleting a routine on claude.ai deletes its past runs too, and may
+delete the chats of the sessions it started.
+
 **Every change is reviewed before it merges** when the project has the review gate
 (`docs/review-gate/`): a session asks the reviewer with the `get-it-reviewed` skill once its
 pull request is open, and a queue's session does the same, since `AGENTS.md` sends it there.

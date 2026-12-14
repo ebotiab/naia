@@ -4,7 +4,7 @@
 import type { Guide } from '../guide/types.ts'
 
 export const guide: Guide = {
-  asOf: 'Esta guía describe NaIA tal como era el 11 de diciembre de 2026.',
+  asOf: 'Esta guía describe NaIA tal como era el 14 de diciembre de 2026.',
   chapters: [
     {
       id: 'overview',
@@ -1415,7 +1415,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: '`docs/projects/README.md` tiene cada paso, las instrucciones tal como se probaron, y la prueba minuto a minuto.',
+          text: '`docs/projects/README.md` tiene cada paso, las instrucciones tal como se probaron, y la prueba minuto a minuto. El propio repositorio de NaIA tiene su proyecto desde el 14 de diciembre de 2026, montado así y con sus propias instrucciones; todavía no ha trabajado ningún hilo en él.',
         },
         {
           kind: 'note',
@@ -1435,11 +1435,11 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'planned',
-          text: 'Cuando Codex pueda escribir código, su trabajo lo pedirás en la propia app de Codex, y aprobarás igual en NaIA. Un proyecto de Claude solo le da trabajo a Claude. Esto espera a una tarea cuyo plan no has aprobado todavía: que Claude revise lo que escribe Codex.',
+          text: 'El trabajo de Codex lo pedirás en la propia app de Codex, y aprobarás igual en NaIA: un proyecto de Claude solo le da trabajo a Claude. Lo que hacía falta antes está hecho desde el 14 de diciembre de 2026, para un proyecto preparado para ello: Claude revisa lo que escribe Codex. Pedirle trabajo a Codex así no se ha probado todavía.',
         },
         {
           kind: 'text',
-          text: 'Para más adelante, una idea tuya: que NaIA sea el único sitio donde pidas las dos cosas, el trabajo de Claude y el de Codex, en vez de sus dos apps. Es algo que investigar, no una tarea, y nada de ello está aprobado. El coordinador propio de ChatGPT, el dot, tampoco se ha probado, y se te preguntará antes de probarlo.',
+          text: 'El 14 de diciembre de 2026, después de probar los proyectos, dijiste hacia dónde va NaIA. Un sitio donde escribir sobre cualquier asunto de un proyecto, con la IA repartiendo el trabajo en sesiones en la nube, es lo que ya te da un proyecto de Claude, así que ya no ves necesario que NaIA sea eso. Lo que NaIA sí puede seguir siendo es el único sitio que reúne tu cuenta de Claude y la de Codex y coordina las dos. Es una dirección, no una tarea: lo que se construya para ello está por investigar, nada de ello está aprobado, y no se retiró nada. El coordinador propio de ChatGPT, el dot, tampoco se ha probado, y se te preguntará antes de probarlo.',
         },
       ],
       sources: [

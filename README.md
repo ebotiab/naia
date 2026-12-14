@@ -91,7 +91,12 @@ approve in NaIA. NaIA starts nothing there. It shows the changes the project's t
 propose, which wait at the same two gates as any other, and not their questions, which stay
 in the project. "Ask for a change" and "Launch in Claude" work as this page says: nothing was
 retired. [docs/projects/](docs/projects/README.md) has what a repository needs, what was
-tried and what was not.
+tried and what was not. NaIA's own repository has its project since 2026-12-14.
+
+That day you also said where NaIA goes from here: a Claude project already is the place to
+write about a project and have the work handed out in the cloud, so NaIA need not be that, and
+what NaIA is for is bringing your Claude Code and Codex accounts into one place. It is a
+direction, not a task yet: [docs/plan.md](docs/plan.md) has your words and what follows.
 
 ### Approve and launch
 

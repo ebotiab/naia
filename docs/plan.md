@@ -171,11 +171,25 @@ Aquí "puerta" es el sitio desde el que pides el trabajo, no las puertas `Design
 | Qué | Estado |
 |---|---|
 | El trabajo de Claude lo pides en el proyecto de Claude del repositorio, y apruebas en NaIA. | Hoy. Probado una vez, en `naia-sandbox`. |
-| El trabajo de Codex lo pedirás en la app de Codex, y aprobarás igual en NaIA. | Planeado. Espera a que Codex pueda escribir código, y eso a `ebotiab/naia#28`, cuyo plan no has aprobado todavía. |
-| NaIA como única entrada para las dos suscripciones. | Una idea para investigar más adelante. No es una tarea y no está aprobada. |
+| El trabajo de Codex lo pedirás en la app de Codex, y aprobarás igual en NaIA. | Planeado. Lo que hacía falta antes, que Claude revise lo que escribe Codex (`ebotiab/naia#28`), está hecho desde el 14 de diciembre de 2026, para un proyecto preparado para ello (`docs/review-gate/README.md`). |
+| NaIA como única entrada para las dos suscripciones. | Una idea para investigar más adelante. No es una tarea y no está aprobada. El 14 de diciembre dijiste más (abajo). |
 | "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones. | Siguen como están: no has pedido retirarlos. |
 
-`docs/projects/README.md` tiene qué necesita un repositorio y la prueba con sus tiempos.
+**Tu enfoque, el 14 de diciembre de 2026**, después de probar los proyectos de Claude, con tus palabras:
+
+> En Claude ahora existen los claude projects en modo beta. Y los estoy probando y me están gustando porque cumplen con lo que en un principio buscaba implementar en NaIA pero ahora ya veo innecesario: tener un sitio donde poder simplemente escribir sobre cualquier asunto relacionada a un proyecto y que fuera la misma IA quien gestionara las sesiones que se crearan (eligiendo el mejor contexto, modelo y modo para ello) para contestar y resolverlo, y todo desde un servidor externo en la nube en vez de desde mi portátil local. Por lo que ahora el enfoque por el que creo que NaIA podría seguir siendo útil sería el de unificar mi cuenta de claude code y codex en una única plataforma y poder coordinar ambos en un mismo lugar.
+
+Lo que se entiende de tus palabras. Es una dirección, no un encargo: no pediste construir ni retirar nada.
+
+| Qué | Estado |
+|---|---|
+| Escribir sobre cualquier asunto de un proyecto y que la IA reparta el trabajo en sesiones en la nube. | Lo hace el proyecto de Claude. En NaIA ya no lo ves necesario, así que no se construye más de eso. |
+| "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones. | Siguen funcionando. Son esa parte que ya no ves necesaria, pero no has pedido retirarlas: retirarlas sería una tarea, y aprobarla es tuyo. |
+| NaIA como el sitio que une tu cuenta de Claude Code y la de Codex y coordina las dos. | Pasa de "idea para más adelante" a ser el enfoque. Sigue sin ser una tarea: qué se construye para ello está por investigar en `ebotiab/naia#35`, que no has aprobado. |
+| Lo que NaIA ya reúne hoy de los dos. | El tablero y "Te necesita" con los cambios de ambos, tu aprobación de lo visual, y la revisión cruzada: Codex revisa lo que escribe Claude y Claude lo que escribe Codex. |
+| Un proyecto de Claude para el propio repositorio de NaIA. | Creado ese día, a petición tuya, con el nombre "NaIA". Todavía no ha trabajado ningún hilo en él. |
+
+`docs/projects/README.md` tiene qué necesita un repositorio, la prueba con sus tiempos y cómo quedó el proyecto de NaIA.
 
 ---
 
