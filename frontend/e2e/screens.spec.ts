@@ -343,7 +343,7 @@ test('an address that is no screen', { tag: '@shot' }, async ({ page }) => {
   await shot(page, 'not-found')
 })
 
-// The guide is nine chapters of words, and the owner reads them in Spanish: every chapter has its
+// The guide is ten chapters of words, and the owner reads them in Spanish: every chapter has its
 // picture in both languages, so that a changed sentence is seen before it is merged.
 const guideProjects = [project('naia', [], { can_ask: true }), project('enver', [])]
 
