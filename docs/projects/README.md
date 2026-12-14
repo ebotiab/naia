@@ -14,8 +14,9 @@ It is how the owner asks for Claude's work for now: his decision of 2026-12-11 (
 owner decided", below). "Ask for a change" and "Launch in Claude" (`docs/launch/`) stay as they
 are. It was tried once, that day, on the throwaway repository `ebotiab/naia-sandbox`, with two
 small changes: read "What this does not cover" before relying on it for more. Since 2026-12-14
-NaIA's own repository has its project ("The project of NaIA's own repository", below); no
-thread has worked in it yet.
+NaIA's own repository has its project ("The project of NaIA's own repository", below): its first
+thread prepared its machine and passed every check that day, and a thread's change there is
+being tried for the first time.
 
 | Piece | Where | What it is for |
 | --- | --- | --- |
