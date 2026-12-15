@@ -158,7 +158,8 @@ async def launch_codex(
             409, "This task was launched a moment ago. Give the task a few minutes to take it."
         )
     code = new_code()
-    action = log.start("launch", project.repo, issue, code, now)
+    # The engine first: a launch cut short stays Codex's on the board and in "Sessions".
+    action = log.start("launch", project.repo, issue, code, now, {"engine": "codex"})
 
     try:
         running = await cli.start(project.repo, prompt(issue, code))

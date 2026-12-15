@@ -90,13 +90,22 @@ class ActionLog:
         connection.execute(_TABLE)
         return connection
 
-    def start(self, kind: Kind, repo: str, number: int, code: str, at: datetime) -> int:
-        """Write down what is about to be done; the id finishes it later."""
+    def start(
+        self,
+        kind: Kind,
+        repo: str,
+        number: int,
+        code: str,
+        at: datetime,
+        detail: dict[str, str] | None = None,
+    ) -> int:
+        """Write down what is about to be done; the id finishes it later. `detail` is what must
+        be known even if the act is cut short (which agent a launch went to)."""
         with closing(self._open()) as connection, connection:
             cursor = connection.execute(
                 "INSERT INTO actions (kind, repo, number, code, outcome, detail, started_at)"
-                " VALUES (?, ?, ?, ?, 'started', '{}', ?)",
-                (kind, repo, number, code, at.isoformat()),
+                " VALUES (?, ?, ?, ?, 'started', ?, ?)",
+                (kind, repo, number, code, json.dumps(detail or {}), at.isoformat()),
             )
             if cursor.lastrowid is None:
                 raise RuntimeError("SQLite gave no id for the new action.")

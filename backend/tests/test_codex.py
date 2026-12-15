@@ -490,3 +490,18 @@ async def test_the_codex_route_launches_nothing_for_anyone_else(
         )
     assert response.status_code == 403
     assert cli.started == []
+
+
+async def test_the_engine_is_written_down_before_the_command_runs(log: ActionLog) -> None:
+    """A launch NaIA was cut short in stays Codex's: the board then points to Codex, not Claude."""
+    seen: list[dict[str, str]] = []
+
+    class Watching(Cli):
+        async def start(self, repo: str, prompt: str) -> Replay:
+            action = log.latest("launch", "o/r", 7)
+            assert action is not None
+            seen.append(dict(action.detail))
+            return await super().start(repo, prompt)
+
+    await launch(Watching(), log)
+    assert seen == [{"engine": "codex"}]
