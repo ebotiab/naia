@@ -4,6 +4,7 @@ import { Link, NavLink, useNavigate, useParams } from 'react-router'
 import { NotFound } from '../NotFound'
 import { useText } from '../text/useText.ts'
 import { Blocks, StatusMark } from './Blocks'
+import { rich } from './rich'
 import { pullOf, sourceUrl } from './sources'
 import type { Chapter, Status } from './types'
 
@@ -97,7 +98,8 @@ export function Guide() {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
           {chapter.lead}
         </h1>
-        <div className="mt-6">
+        <Summary points={chapter.summary} />
+        <div className="mt-8">
           <Blocks blocks={chapter.blocks} />
         </div>
         <Sources chapter={chapter} />
@@ -124,6 +126,32 @@ export function Guide() {
         <p className="mt-6 text-sm text-tide dark:text-haze">{text.guide.asOf}</p>
       </article>
     </div>
+  )
+}
+
+/** The chapter in a few points, numbered, in a box of its own under the heading. */
+function Summary({ points }: { points: string[] }) {
+  const { text } = useText()
+  return (
+    <section
+      aria-label={text.guideSummary}
+      className="mt-6 rounded-2xl border border-kelp/40 bg-kelp/10 p-5 sm:p-6"
+    >
+      <p className="text-sm font-semibold tracking-wide text-kelp uppercase">{text.guideSummary}</p>
+      <ol className="mt-3 grid gap-3">
+        {points.map((point, position) => (
+          <li key={point} className="flex gap-3 text-lg">
+            <span
+              aria-hidden="true"
+              className="grid size-7 shrink-0 place-items-center rounded-full bg-kelp text-sm font-bold text-white"
+            >
+              {position + 1}
+            </span>
+            <span>{rich(point)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 

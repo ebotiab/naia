@@ -249,6 +249,7 @@ export const es: Text = {
     limit: 'Un límite de hoy',
   },
   guideActors: { you: 'Tú', naia: 'NaIA', github: 'GitHub', claude: 'Claude' },
+  guideSummary: 'En resumen',
   guideSources: 'De dónde sale esto',
   guideSourcesNote:
     'Lo que dice este capítulo se escribió a partir de estos archivos del repositorio de NaIA, y se puede comprobar con ellos.',

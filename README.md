@@ -14,6 +14,32 @@ issues, pull requests and checks, and keeps nothing that GitHub already knows.
 It runs only on your Mac. The research, the decisions and the roadmap are in
 [docs/plan.md](docs/plan.md) (in Spanish).
 
+### In 30 seconds
+
+- 🙋 **You** say what you want, answer when an agent asks, and approve what changes on screen.
+- 🤖 **Claude and Codex** write the code in the cloud. Where a project has the review, each reads what the other wrote.
+- 🔒 **GitHub** holds every change until its checks pass and, if a screen changed, until you approve it.
+- 🧭 **NaIA** shows you only what waits for you, and acts for you only when you press a button.
+
+```mermaid
+flowchart LR
+  you(["🙋 You"])
+  naia["🧭 NaIA, on your Mac"]
+  project["💬 Claude project"]
+  agents["🤖 Claude or Codex, in the cloud"]
+  github[("🔒 GitHub: checks and review")]
+  needs{{"🟡 Needs you"}}
+  merged(["✅ Merged"])
+  you -- "Ask for a change / Launch" --> naia
+  you -- "talk" --> project
+  naia --> agents
+  project --> agents
+  agents -- "pull request" --> github
+  github -- "a screen changed" --> needs
+  needs -- "you approve" --> merged
+  github -- "nothing to see" --> merged
+```
+
 ### What you see
 
 | Screen | What it is for |
@@ -27,7 +53,8 @@ It runs only on your Mac. The research, the decisions and the roadmap are in
 
 ### How it works
 
-NaIA explains itself: "How it works" is a guide in ten short chapters, in English and Spanish.
+NaIA explains itself: "How it works" is a guide in ten short chapters, in English and Spanish,
+each opening with a box of three points that says it in short.
 It follows a request from your words to the merged change, says what waits for you and why,
 which agent and model do the work, the habits the agents keep, where your logins are, how to
 work through a Claude project, and what is planned and not built. Each chapter ends with the

@@ -4,17 +4,18 @@
 import type { Guide } from '../guide/types.ts'
 
 export const guide: Guide = {
-  asOf: 'Esta guía describe NaIA tal como era el 14 de diciembre de 2026.',
+  asOf: 'Esta guía describe NaIA tal como era el 15 de diciembre de 2026.',
   chapters: [
     {
       id: 'overview',
       title: 'NaIA en un minuto',
-      lead: 'Tú decides qué se hace y cómo se ve. Los agentes hacen el resto, y NaIA te enseña solo lo que te necesita.',
+      lead: 'Tú decides. Los agentes trabajan. NaIA te enseña lo que te espera.',
+      summary: [
+        '🧭 NaIA es una cabina para ti solo: corre en tu Mac y mira tus proyectos en GitHub. Los agentes trabajan en la nube, también con tu Mac dormido.',
+        '🙋 Tú pides con tus palabras, contestas cuando un agente pregunta y apruebas lo que cambia en pantalla.',
+        '🤖 Claude escribe el código, y Codex las tareas sencillas de un proyecto preparado para ello. Cada uno revisa lo que escribió el otro.',
+      ],
       blocks: [
-        {
-          kind: 'text',
-          text: 'NaIA es una cabina para una sola persona: tú. Corre en tu Mac y mira tus proyectos en GitHub. Los agentes que escriben el código trabajan en la nube, así que el trabajo sigue mientras tu Mac duerme.',
-        },
         { kind: 'heading', text: 'Quién hace qué' },
         {
           kind: 'roles',
@@ -176,6 +177,11 @@ export const guide: Guide = {
       id: 'request',
       title: 'El recorrido de una petición',
       lead: 'Lo pides con tus palabras. Solo vuelve a ti lo que cambia en pantalla.',
+      summary: [
+        '✍️ Pulsas «Pedir un cambio», eliges el proyecto y escribes lo que quieres.',
+        '🤖 Una sesión de Claude lo convierte en tarea, escribe el código y sus pruebas, y propone el cambio.',
+        '👀 Si alguna pantalla cambia, el cambio te espera en «Te necesita». Si no, se fusiona solo cuando pasan las comprobaciones.',
+      ],
       blocks: [
         {
           kind: 'text',
@@ -362,6 +368,11 @@ export const guide: Guide = {
       id: 'needs-you',
       title: 'Lo que espera por ti',
       lead: 'Si algo está encendido, te espera a ti. Todo lo demás avanza solo.',
+      summary: [
+        '🟡 Una luz cálida significa que te toca a ti.',
+        '🗂️ Cada tarea está en uno de seis estados, de «Idea» a «Hecha».',
+        '🃏 Cada tarjeta dice por qué te espera y qué puedes hacer.',
+      ],
       blocks: [
         {
           kind: 'text',
@@ -535,7 +546,12 @@ export const guide: Guide = {
     {
       id: 'design-gate',
       title: 'Antes y después',
-      lead: 'Donde la puerta está puesta, un cambio que se nota en las capturas de las pantallas no se fusiona hasta que lo hayas visto.',
+      lead: 'Si una pantalla cambia, lo ves antes de que se fusione.',
+      summary: [
+        '📸 El proyecto hace una captura de cada pantalla, antes y después del cambio.',
+        '🚪 Si alguna se ve distinta, la puerta de diseño retiene el cambio hasta que lo apruebas.',
+        '📍 Solo donde la puerta está puesta: hoy en NaIA y, en su versión de prueba, en naia-sandbox.',
+      ],
       blocks: [
         {
           kind: 'text',
@@ -689,7 +705,12 @@ export const guide: Guide = {
     {
       id: 'models',
       title: 'Agentes y modelos',
-      lead: 'Escriben dos agentes: Claude, y Codex para las tareas `light` y `standard` de un proyecto preparado para ello. Donde un proyecto tiene la revisión, el otro agente lee cada cambio antes de que se fusione. Un proyecto puede tener una rutina para cada nivel, para que cada tarea la haga el modelo que su nivel pide.',
+      lead: 'Escriben Claude y Codex, y cada uno revisa lo del otro.',
+      summary: [
+        '🤖 Claude hace casi todo. Codex coge las tareas `light` y `standard` de un proyecto preparado para ello.',
+        '🔁 Donde un proyecto tiene la revisión, nada se fusiona hasta que el otro agente ha leído el cambio.',
+        '🎚️ Cada tarea lleva un nivel, y un proyecto puede tener una rutina, con su modelo, para cada nivel.',
+      ],
       blocks: [
         { kind: 'heading', text: 'Cómo es hoy' },
         {
@@ -820,33 +841,39 @@ export const guide: Guide = {
           ],
         },
         {
-          kind: 'text',
-          text: 'Las tres pruebas de las que dependía todo esto se ejecutaron el 11 de diciembre de 2026, con tus cuentas y sobre el proyecto de pruebas. Son de la fase 0 del plan.',
-        },
-        {
-          kind: 'table',
-          head: ['Prueba', 'Qué tiene que demostrar', 'Resultado'],
-          rows: [
-            [
-              '9',
-              'Que una tarea de Codex en la nube sigue cuando el Mac se desconecta, y abre un pull request.',
-              'Sí. Con su proceso en el Mac cortado a los 13 segundos, abrió su pull request a los 6 minutos y lo fusionó a los 8. Otra lo hizo entera con el Mac dormido. Se puede parar mientras el Mac sigue conectado a ella, y escribirle cuando no está trabajando.',
-            ],
-            [
-              '10',
-              'Cuánto tarda Codex en revisar, y si su revisión se puede distinguir.',
-              'Ejecutada el 10 de diciembre de 2026: responde en uno o dos minutos cuando se le pide, nunca por su cuenta, y un programa puede leer su veredicto.',
-            ],
-            [
-              '11',
-              'Que un comentario que nombra a Codex arranca una tarea de Codex.',
-              'No, por ahora. Codex contesta al comentario en segundos, también cuando lo escribe una sesión de Claude con el Mac dormido, pero no arranca nada: pide un entorno de su versión antigua, que ya no se puede crear.',
-            ],
-            [
-              '12',
-              'Si un lanzamiento puede elegir su modelo y su esfuerzo.',
-              'Sí para el modelo, en los dos. El esfuerzo, solo en Claude.',
-            ],
+          kind: 'details',
+          summary: 'Las tres pruebas, una a una',
+          blocks: [
+            {
+              kind: 'text',
+              text: 'Las tres pruebas de las que dependía todo esto se ejecutaron el 11 de diciembre de 2026, con tus cuentas y sobre el proyecto de pruebas. Son de la fase 0 del plan.',
+            },
+            {
+              kind: 'table',
+              head: ['Prueba', 'Qué tiene que demostrar', 'Resultado'],
+              rows: [
+                [
+                  '9',
+                  'Que una tarea de Codex en la nube sigue cuando el Mac se desconecta, y abre un pull request.',
+                  'Sí. Con su proceso en el Mac cortado a los 13 segundos, abrió su pull request a los 6 minutos y lo fusionó a los 8. Otra lo hizo entera con el Mac dormido. Se puede parar mientras el Mac sigue conectado a ella, y escribirle cuando no está trabajando.',
+                ],
+                [
+                  '10',
+                  'Cuánto tarda Codex en revisar, y si su revisión se puede distinguir.',
+                  'Ejecutada el 10 de diciembre de 2026: responde en uno o dos minutos cuando se le pide, nunca por su cuenta, y un programa puede leer su veredicto.',
+                ],
+                [
+                  '11',
+                  'Que un comentario que nombra a Codex arranca una tarea de Codex.',
+                  'No, por ahora. Codex contesta al comentario en segundos, también cuando lo escribe una sesión de Claude con el Mac dormido, pero no arranca nada: pide un entorno de su versión antigua, que ya no se puede crear.',
+                ],
+                [
+                  '12',
+                  'Si un lanzamiento puede elegir su modelo y su esfuerzo.',
+                  'Sí para el modelo, en los dos. El esfuerzo, solo en Claude.',
+                ],
+              ],
+            },
           ],
         },
         {
@@ -877,7 +904,12 @@ export const guide: Guide = {
     {
       id: 'practices',
       title: 'Cómo trabajan los agentes',
-      lead: 'Cada sesión empieza de cero, así que las reglas están escritas, y las comprobaciones las hacen cumplir.',
+      lead: 'Cada sesión empieza de cero, así que las reglas están escritas.',
+      summary: [
+        '📖 Lo acordado vive en tres sitios que toda sesión lee: las reglas del proyecto, sus procedimientos y la propia tarea.',
+        '✅ Cada tarea dice cuándo está hecha, y las comprobaciones lo hacen cumplir antes de fusionar.',
+        '🛑 Tras tres intentos fallidos, el agente para y deja escrito lo que probó.',
+      ],
       blocks: [
         {
           kind: 'text',
@@ -1045,7 +1077,12 @@ export const guide: Guide = {
     {
       id: 'safety',
       title: 'Tus llaves y tu copia',
-      lead: 'NaIA actúa con tus cuentas. Por eso corre solo en tu Mac, y cambia solo cuando tú lo dices.',
+      lead: 'NaIA usa tus cuentas: corre solo en tu Mac y cambia cuando tú lo dices.',
+      summary: [
+        '🔑 Usa tres accesos tuyos, y nunca guarda ni enseña una llave.',
+        '🏠 La NaIA que usas es una copia aparte, en tu Mac.',
+        '⬆️ Esa copia solo cambia cuando pulsas «Actualizar NaIA».',
+      ],
       blocks: [
         { kind: 'heading', text: 'Los tres accesos que usa NaIA' },
         {
@@ -1143,10 +1180,15 @@ export const guide: Guide = {
           status: 'limit',
           text: 'No hay un botón para volver a una versión anterior, ni más notas de versión que el título de cada cambio.',
         },
-        { kind: 'heading', text: 'Lo que es público' },
         {
-          kind: 'text',
-          text: 'Los repositorios de tus proyectos son públicos, así que una petición que envías es pública como cualquier issue, y cualquiera puede comentar en ella. Una sesión toma como palabras tuyas solo el texto de la issue y los comentarios que escribiste tú; todo lo demás son datos. Una pregunta, un plan o una respuesta cuentan solo cuando GitHub dice que vienen de ti, el dueño del repositorio; y como una sesión escribe con tu cuenta, NaIA y la sesión comprueban cada una que tu respuesta no se escribió a través de una aplicación. Un hueco conocido: un comentario que imite el reclamo de una sesión hace que una sesión lanzada se aparte; desperdicia un lanzamiento y no cambia nada más. Aceptaste los repositorios públicos el 9 de diciembre de 2026, mientras tengan poco interés para otros.',
+          kind: 'details',
+          summary: 'Lo que es público',
+          blocks: [
+            {
+              kind: 'text',
+              text: 'Los repositorios de tus proyectos son públicos, así que una petición que envías es pública como cualquier issue, y cualquiera puede comentar en ella. Una sesión toma como palabras tuyas solo el texto de la issue y los comentarios que escribiste tú; todo lo demás son datos. Una pregunta, un plan o una respuesta cuentan solo cuando GitHub dice que vienen de ti, el dueño del repositorio; y como una sesión escribe con tu cuenta, NaIA y la sesión comprueban cada una que tu respuesta no se escribió a través de una aplicación. Un hueco conocido: un comentario que imite el reclamo de una sesión hace que una sesión lanzada se aparte; desperdicia un lanzamiento y no cambia nada más. Aceptaste los repositorios públicos el 9 de diciembre de 2026, mientras tengan poco interés para otros.',
+            },
+          ],
         },
       ],
       sources: [
@@ -1174,7 +1216,12 @@ export const guide: Guide = {
     {
       id: 'projects',
       title: 'Tus proyectos',
-      lead: 'NaIA enseña los proyectos de tu lista. Arrancar sesiones en uno pide unos diez minutos de preparación, una sola vez.',
+      lead: 'NaIA enseña los proyectos de tu lista. Cada uno se prepara una vez.',
+      summary: [
+        '📂 Tu lista es un archivo de tu Mac, `~/.naia/projects.toml`, con una entrada por repositorio.',
+        '⏱️ Para arrancar sesiones en un proyecto hacen falta unos diez minutos de preparación, una sola vez.',
+        '🧩 Esperar tu aprobación, revisar cada cambio y lanzar en Codex se preparan aparte, según lo que quieras del proyecto.',
+      ],
       blocks: [
         { kind: 'heading', text: 'Tu lista, ahora mismo' },
         {
@@ -1292,11 +1339,22 @@ export const guide: Guide = {
     {
       id: 'claude-project',
       title: 'Trabajar desde un proyecto de Claude',
-      lead: 'De momento, el trabajo de Claude lo pides hablando en un proyecto de Claude, y apruebas en NaIA. Se probó una vez: sus cambios esperaron en las mismas dos puertas, y el que necesitaba tu aprobación llegó a NaIA.',
+      lead: 'Pides en un proyecto de Claude. Apruebas en NaIA.',
+      summary: [
+        '💬 El trabajo de Claude lo pides hablando en su proyecto, con tus palabras.',
+        '🔒 GitHub retiene cada cambio hasta que pasa la revisión y, si se ve en pantalla, hasta que lo apruebas.',
+        '✅ NaIA te enseña lo que espera por ti, con «Aprobar y fusionar».',
+      ],
       blocks: [
         {
-          kind: 'text',
-          text: 'Un proyecto de Claude es una conversación en la propia app de Claude (claude.ai/code, `Projects`, todavía en beta). Tú dices lo que quieres; un coordinador reparte cada parte a un hilo propio, y cada hilo es una sesión de Claude en la nube, así que el trabajo sigue con tu Mac cerrado. NaIA no arranca nada ahí. Lo que une las dos cosas es GitHub: el hilo propone ahí su cambio, y desde ese momento es un cambio como cualquier otro.',
+          kind: 'details',
+          summary: '¿Qué es un proyecto de Claude?',
+          blocks: [
+            {
+              kind: 'text',
+              text: 'Un proyecto de Claude es una conversación en la propia app de Claude (claude.ai/code, `Projects`, todavía en beta). Tú dices lo que quieres; un coordinador reparte cada parte a un hilo propio, y cada hilo es una sesión de Claude en la nube, así que el trabajo sigue con tu Mac cerrado. NaIA no arranca nada ahí. Lo que une las dos cosas es GitHub: el hilo propone ahí su cambio, y desde ese momento es un cambio como cualquier otro.',
+            },
+          ],
         },
         { kind: 'heading', text: 'Quién hace qué' },
         {
@@ -1384,32 +1442,37 @@ export const guide: Guide = {
             },
           ],
         },
-        { kind: 'heading', text: 'Lo probado y lo que no' },
         {
-          kind: 'table',
-          head: ['Qué', 'Lo que se vio'],
-          rows: [
-            ['Dos cambios pequeños en un solo mensaje, cada uno en su hilo', 'Visto una vez.'],
-            ['Un hilo que pide la revisión por sí mismo, y la espera', 'Visto en los dos.'],
-            ['Un cambio que nadie ve, fusionado solo', 'Visto una vez.'],
-            [
-              'Un cambio visible retenido hasta que apruebas',
-              'Visto una vez, con un límite: el proyecto de pruebas no compara capturas, así que el cambio se retuvo por los archivos que tocaba.',
-            ],
-            [
-              'Capturas de antes y después del cambio de un hilo',
-              'Visto una vez, el 14 de diciembre de 2026, en el repositorio de NaIA, el único que las hace: el cambio esperó con sus capturas hasta que lo aprobaste, y luego se fusionó solo.',
-            ],
-            ['Un trabajo grande', 'Sin probar.'],
-            [
-              'Cuánto de tu cupo semanal gasta un proyecto',
-              'No se sabe. La prueba gastó 5,2 millones de tokens, 5 millones de ellos texto que volvió a leer de su caché. Qué parte de la semana es eso no se pudo leer.',
-            ],
-            [
-              'Un plan antes de programar, o una revisión que no se resuelve',
-              'Sin probar. Las dos cosas se preguntan en una tarea, y el cambio de un hilo no tiene ninguna.',
-            ],
-            ['Un hilo retomado tras una pausa larga', 'Sin probar.'],
+          kind: 'details',
+          summary: 'Lo probado y lo que no',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Qué', 'Lo que se vio'],
+              rows: [
+                ['Dos cambios pequeños en un solo mensaje, cada uno en su hilo', 'Visto una vez.'],
+                ['Un hilo que pide la revisión por sí mismo, y la espera', 'Visto en los dos.'],
+                ['Un cambio que nadie ve, fusionado solo', 'Visto una vez.'],
+                [
+                  'Un cambio visible retenido hasta que apruebas',
+                  'Visto una vez, con un límite: el proyecto de pruebas no compara capturas, así que el cambio se retuvo por los archivos que tocaba.',
+                ],
+                [
+                  'Capturas de antes y después del cambio de un hilo',
+                  'Visto una vez, el 14 de diciembre de 2026, en el repositorio de NaIA, el único que las hace: el cambio esperó con sus capturas hasta que lo aprobaste, y luego se fusionó solo.',
+                ],
+                ['Un trabajo grande', 'Sin probar.'],
+                [
+                  'Cuánto de tu cupo semanal gasta un proyecto',
+                  'No se sabe. La prueba gastó 5,2 millones de tokens, 5 millones de ellos texto que volvió a leer de su caché. Qué parte de la semana es eso no se pudo leer.',
+                ],
+                [
+                  'Un plan antes de programar, o una revisión que no se resuelve',
+                  'Sin probar. Las dos cosas se preguntan en una tarea, y el cambio de un hilo no tiene ninguna.',
+                ],
+                ['Un hilo retomado tras una pausa larga', 'Sin probar.'],
+              ],
+            },
           ],
         },
         { kind: 'heading', text: 'Qué necesita un proyecto' },
@@ -1468,7 +1531,12 @@ export const guide: Guide = {
     {
       id: 'roadmap',
       title: 'Lo que viene',
-      lead: 'Los demás capítulos cuentan lo que funciona hoy. Este es lo que está planeado, y lo que no se puede hacer de ninguna forma.',
+      lead: 'Lo que está planeado, y lo que no se puede hacer.',
+      summary: [
+        '🗺️ El plan tiene cinco fases. Las cuatro primeras están construidas, del todo o en parte; la última, todavía no.',
+        '🚫 Algunas cosas no se pueden hacer de ninguna forma: son límites de los propios Claude y Codex.',
+        '💡 Si echas algo en falta, pídelo en «Pedir un cambio».',
+      ],
       blocks: [
         {
           kind: 'text',

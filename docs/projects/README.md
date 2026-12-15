@@ -1,5 +1,7 @@
 # Working through a Claude project, with NaIA keeping the approvals
 
+🇪🇸 [Leer en español](README.es.md) · Change this page and its Spanish copy together.
+
 What a repository needs so that a Claude project does its work and NaIA keeps the approvals.
 A Claude project (claude.ai/code, "Projects", a public beta) is a conversation with a
 coordinator that hands each piece of work to a thread of its own; a thread is a cloud session,
@@ -17,6 +19,22 @@ small changes: read "What this does not cover" before relying on it for more. Si
 NaIA's own repository has its project ("The project of NaIA's own repository", below): its first
 thread prepared its machine and passed every check that day, and its first change went through
 the review and the owner's approval with its pictures, and merged.
+
+### In 30 seconds
+
+- 💬 The owner asks for Claude's work by talking in the project. A coordinator hands each piece to a thread, a cloud session.
+- 🔒 A thread's pull request waits at the same two gates as any other: the review and, if a screen changed, the owner's approval.
+- 🧭 NaIA starts nothing in a project. It reads the pull request from GitHub and shows it under "Needs you" when it waits for him.
+
+```mermaid
+flowchart LR
+  owner(["🙋 Owner"]) -- "talks" --> project["💬 Claude project"]
+  project -- "one thread per piece" --> thread["🤖 Thread, in the cloud"]
+  thread -- "pull request" --> gates[("🔒 GitHub: Review and Design")]
+  gates -- "a screen changed" --> naia{{"🧭 NaIA: Needs you"}}
+  naia -- "Approve and merge" --> merged(["✅ Merged"])
+  gates -- "nothing to see" --> merged
+```
 
 | Piece | Where | What it is for |
 | --- | --- | --- |

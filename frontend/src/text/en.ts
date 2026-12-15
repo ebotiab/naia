@@ -265,6 +265,7 @@ export const en = {
     limit: 'A limit today',
   },
   guideActors: { you: 'You', naia: 'NaIA', github: 'GitHub', claude: 'Claude' },
+  guideSummary: 'In short',
   guideSources: 'Where this comes from',
   guideSourcesNote:
     'What this chapter says was written from these files of NaIA’s repository, and can be checked against them.',

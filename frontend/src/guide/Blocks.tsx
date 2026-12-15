@@ -1,7 +1,6 @@
-import type { ReactNode } from 'react'
-
 import { useOverview } from '../overview/useOverview'
 import { useText } from '../text/useText.ts'
+import { rich } from './rich'
 import type { Actor, Block, Card, Fact, Node, Path, Status, Step } from './types'
 
 // How each kind of block of the guide is drawn (src/guide/types.ts). The drawings are made of the
@@ -12,24 +11,6 @@ import type { Actor, Block, Card, Fact, Node, Path, Status, Step } from './types
 const surface = 'border-shoal bg-white dark:border-trench dark:bg-reef'
 const quiet = 'text-tide dark:text-haze'
 const litBox = 'border-beacon bg-beacon/15 dark:bg-beacon/10'
-
-/** A string of the guide, with what stands between backticks set as code. */
-function rich(text: string): ReactNode {
-  return text.split('`').map((part, index) =>
-    index % 2 === 1 ? (
-      // The parts of one sentence never change places: their position names them.
-      // oxlint-disable-next-line react/no-array-index-key
-      <code
-        key={index}
-        className="rounded bg-shoal/60 px-1 py-0.5 text-[0.9em] sm:whitespace-nowrap dark:bg-trench"
-      >
-        {part}
-      </code>
-    ) : (
-      part
-    ),
-  )
-}
 
 /** The dot that says "this one is yours". */
 function Light() {

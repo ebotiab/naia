@@ -51,6 +51,12 @@ export type Chapter = {
   title: string
   /** The conclusion, in one sentence: the chapter's heading. */
   lead: string
+  /**
+   * The chapter in three short points, shown in a box under the heading, each opening with one
+   * emoji that pictures it. Someone who reads only these knows what the chapter says; the blocks
+   * below are for whoever wants more.
+   */
+  summary: string[]
   blocks: Block[]
   /**
    * Where each statement can be checked: files of this repository, from its root, or `pull/<n>`

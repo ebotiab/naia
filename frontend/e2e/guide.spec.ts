@@ -149,3 +149,15 @@ test('no chapter is wider than the screen, in either language', async ({ page })
     }
   }
 })
+
+test('every chapter opens with its points in short, in both languages', async ({ page }) => {
+  await open(page, `/how/${second.id}`)
+  const box = page.getByRole('region', { name: en.guideSummary })
+  await expect(box.getByRole('listitem')).toContainText(second.summary)
+  await page.getByRole('button', { name: 'ES', exact: true }).click()
+  const spanish = es.guide.chapters.find((chapter) => chapter.id === second.id)
+  if (!spanish) throw new Error(`The Spanish guide has no chapter ${second.id}.`)
+  await expect(
+    page.getByRole('region', { name: es.guideSummary }).getByRole('listitem'),
+  ).toContainText(spanish.summary)
+})
