@@ -95,8 +95,10 @@ tried and what was not. NaIA's own repository has its project since 2026-12-14.
 
 That day you also said where NaIA goes from here: a Claude project already is the place to
 write about a project and have the work handed out in the cloud, so NaIA need not be that, and
-what NaIA is for is bringing your Claude Code and Codex accounts into one place. It is a
-direction, not a task yet: [docs/plan.md](docs/plan.md) has your words and what follows.
+what NaIA is for is bringing your Claude Code and Codex accounts into one place. On 2026-12-15
+you chose how: NaIA is where you ask Codex for work and approve both agents' work, and Claude's
+work you keep asking for in its project. Its first piece is "Launch in Codex" (below);
+[docs/plan.md](docs/plan.md) has your words and the tasks that follow.
 
 ### Approve and launch
 

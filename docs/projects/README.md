@@ -215,7 +215,7 @@ His "puertas" are the places he asks for work from, one per subscription, not th
 | What | Where it stands |
 | --- | --- |
 | He asks for Claude's work in the repository's Claude project, and approves in NaIA | Today |
-| He asks for Codex's work in the Codex app, and approves in NaIA | Planned. What had to come first, that Claude reviews what Codex writes (`ebotiab/naia#28`), is built since 2026-12-14, for a project set up for it (`docs/review-gate/README.md`) |
+| He asks for Codex's work in NaIA, and approves in NaIA | Today, since 2026-12-15 (his choice that day, `docs/plan.md`): "Launch in Codex" on a ready `light` or `standard` task (`ebotiab/naia#29`, `docs/launch/README.md`), with Claude reviewing what Codex writes (`docs/review-gate/README.md`). Not tried from NaIA on the sandbox yet. Asking Codex in his own words is `ebotiab/naia#43`, not approved |
 | NaIA as the one place to ask for both subscriptions' work | An idea to look into later. Not a task, not approved (`docs/plan.md`, the open question of that date) |
 | "Ask for a change", "Launch in Claude" and "Sessions" | As they are. He did not ask to retire them |
 
@@ -328,9 +328,9 @@ its design gate is in `ebotiab/enver#156`, not merged. The project being tried t
 visible change with a written instruction, not with a gate. That is a different thing from what
 this page describes.
 
-**Codex.** A Claude project gives work to Claude only. The owner's decision is to ask for
-Codex's work in the Codex app. What had to come first, that Claude reviews what Codex writes
-(`ebotiab/naia#28`), is built since 2026-12-14; asking Codex that way was not tried yet. ChatGPT also has its own coordinator, the dot, which by its pages
+**Codex.** A Claude project gives work to Claude only. Since 2026-12-15 the owner asks for
+Codex's work in NaIA ("Launch in Codex", `docs/launch/README.md`), and Claude reviews what Codex
+writes (`ebotiab/naia#28`). A launch from NaIA was not tried on the sandbox yet. ChatGPT also has its own coordinator, the dot, which by its pages
 can create Codex cloud tasks with the computer off. Nothing there says that a dot watches
 GitHub, follows `AGENTS.md` or opens pull requests by itself. It was not tried, and the owner
 is asked before any trial of it.
