@@ -101,7 +101,9 @@ test('the guide marks what is planned apart from what works today', async ({ pag
   const legend = page.getByRole('list', { name: en.guideLegend })
   await expect(legend.getByText(en.guideYourTurn)).toBeVisible()
   await expect(legend.getByText(en.guideStatus.planned)).toBeVisible()
-  const planned = page.getByRole('listitem').filter({ hasText: 'Agent, model and effort per launch' })
+  const planned = page
+    .getByRole('listitem')
+    .filter({ hasText: 'Agent, model and effort per launch' })
   await expect(planned.getByText(en.guideStatus.planned)).toBeVisible()
   const today = page.getByRole('listitem').filter({ hasText: 'Two agents write' })
   await expect(today.getByText(en.guideStatus.today)).toBeVisible()
