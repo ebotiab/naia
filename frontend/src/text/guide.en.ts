@@ -1173,13 +1173,19 @@ export const guide: Guide = {
           text: 'Why by hand: NaIA runs code that agents wrote, with your logins. A newer version starts running only when you press the button, with what changed one click away, or when `make install` is run again on your Mac.',
         },
         {
-          kind: 'details',
-          summary: 'What is public',
-          blocks: [{ kind: 'heading', text: 'What is public' }],
+          kind: 'note',
+          status: 'limit',
+          text: 'There is no button to go back to an older version, and no release notes beyond the title of each change.',
         },
         {
-          kind: 'text',
-          text: 'Your projects’ repositories are public, so a request you send is public like every issue, and anyone can comment on it. A session takes as your words only the issue’s body and the comments you wrote yourself; everything else is data. A question, a plan or an answer counts only when GitHub says it comes from you, the repository’s owner; and since a session writes with your login, NaIA and the session each check that your answer was not written through an app. One known gap: a comment that imitates a session’s claim makes a launched session step aside; it wastes a launch and changes nothing else. You accepted public repositories on 9 December 2026, for as long as they are of little interest to others.',
+          kind: 'details',
+          summary: 'What is public',
+          blocks: [
+            {
+              kind: 'text',
+              text: 'Your projects’ repositories are public, so a request you send is public like every issue, and anyone can comment on it. A session takes as your words only the issue’s body and the comments you wrote yourself; everything else is data. A question, a plan or an answer counts only when GitHub says it comes from you, the repository’s owner; and since a session writes with your login, NaIA and the session each check that your answer was not written through an app. One known gap: a comment that imitates a session’s claim makes a launched session step aside; it wastes a launch and changes nothing else. You accepted public repositories on 9 December 2026, for as long as they are of little interest to others.',
+            },
+          ],
         },
       ],
       sources: [
@@ -1409,35 +1415,61 @@ export const guide: Guide = {
         },
         { kind: 'heading', text: 'What NaIA sees of it, and what it does not' },
         {
-          kind: 'details',
-          summary: 'Tried, and not tried',
-          blocks: [{ kind: 'heading', text: 'Tried, and not tried' }],
+          kind: 'cards',
+          cards: [
+            {
+              title: 'Its changes',
+              text: 'A change a thread proposes is on the board as Claude’s, with no task behind it: there never was one on GitHub. When it waits for your approval it is under “Needs you”.',
+              status: 'today',
+            },
+            {
+              title: 'Its questions',
+              text: 'A thread asks you in the project and writes nothing on GitHub, so NaIA has nothing to show. You answer in the project.',
+              status: 'limit',
+            },
+            {
+              title: 'Its threads',
+              text: '“Sessions” lists only the sessions NaIA started. A project’s threads are seen in the project.',
+              status: 'limit',
+            },
+            {
+              title: 'Starting it',
+              text: 'NaIA cannot create a project, write in one or read how it is going: Claude offers no way to do it by program. “Ask for a change” does not reach a project.',
+              status: 'limit',
+            },
+          ],
         },
         {
-          kind: 'table',
-          head: ['What', 'What was seen'],
-          rows: [
-            ['Two small changes from one message, each in its own thread', 'Seen once.'],
-            ['A thread asking for the review by itself, and waiting for it', 'Seen in both.'],
-            ['A change nobody sees, merged by itself', 'Seen once.'],
-            [
-              'A visible change held until you approve',
-              'Seen once, with one limit: the test project compares no pictures, so the change was held for the files it touched.',
-            ],
-            [
-              'Before and after pictures of a thread’s change',
-              'Seen once, on 14 December 2026, in NaIA’s own repository, the only one that takes them: the change waited with its pictures until you approved it, and then merged by itself.',
-            ],
-            ['A large job', 'Not tried.'],
-            [
-              'How much of your week’s allowance a project takes',
-              'Not known. The trial used 5.2 million tokens, 5 million of them text it read again from its cache. What share of the week that is could not be read.',
-            ],
-            [
-              'A plan before any code, or a review that does not settle',
-              'Not tried. Both are asked on a task, and a thread’s change has none.',
-            ],
-            ['A thread taken up again after a long pause', 'Not tried.'],
+          kind: 'details',
+          summary: 'Tried, and not tried',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['What', 'What was seen'],
+              rows: [
+                ['Two small changes from one message, each in its own thread', 'Seen once.'],
+                ['A thread asking for the review by itself, and waiting for it', 'Seen in both.'],
+                ['A change nobody sees, merged by itself', 'Seen once.'],
+                [
+                  'A visible change held until you approve',
+                  'Seen once, with one limit: the test project compares no pictures, so the change was held for the files it touched.',
+                ],
+                [
+                  'Before and after pictures of a thread’s change',
+                  'Seen once, on 14 December 2026, in NaIA’s own repository, the only one that takes them: the change waited with its pictures until you approved it, and then merged by itself.',
+                ],
+                ['A large job', 'Not tried.'],
+                [
+                  'How much of your week’s allowance a project takes',
+                  'Not known. The trial used 5.2 million tokens, 5 million of them text it read again from its cache. What share of the week that is could not be read.',
+                ],
+                [
+                  'A plan before any code, or a review that does not settle',
+                  'Not tried. Both are asked on a task, and a thread’s change has none.',
+                ],
+                ['A thread taken up again after a long pause', 'Not tried.'],
+              ],
+            },
           ],
         },
         { kind: 'heading', text: 'What a project needs' },

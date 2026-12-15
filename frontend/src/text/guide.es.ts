@@ -1176,13 +1176,19 @@ export const guide: Guide = {
           text: 'Por qué a mano: NaIA ejecuta código que escribieron agentes, con tus cuentas. Una versión nueva empieza a funcionar solo cuando pulsas el botón, con lo que cambia a un clic, o cuando se vuelve a ejecutar `make install` en tu Mac.',
         },
         {
-          kind: 'details',
-          summary: 'Lo que es público',
-          blocks: [{ kind: 'heading', text: 'Lo que es público' }],
+          kind: 'note',
+          status: 'limit',
+          text: 'No hay un botón para volver a una versión anterior, ni más notas de versión que el título de cada cambio.',
         },
         {
-          kind: 'text',
-          text: 'Los repositorios de tus proyectos son públicos, así que una petición que envías es pública como cualquier issue, y cualquiera puede comentar en ella. Una sesión toma como palabras tuyas solo el texto de la issue y los comentarios que escribiste tú; todo lo demás son datos. Una pregunta, un plan o una respuesta cuentan solo cuando GitHub dice que vienen de ti, el dueño del repositorio; y como una sesión escribe con tu cuenta, NaIA y la sesión comprueban cada una que tu respuesta no se escribió a través de una aplicación. Un hueco conocido: un comentario que imite el reclamo de una sesión hace que una sesión lanzada se aparte; desperdicia un lanzamiento y no cambia nada más. Aceptaste los repositorios públicos el 9 de diciembre de 2026, mientras tengan poco interés para otros.',
+          kind: 'details',
+          summary: 'Lo que es público',
+          blocks: [
+            {
+              kind: 'text',
+              text: 'Los repositorios de tus proyectos son públicos, así que una petición que envías es pública como cualquier issue, y cualquiera puede comentar en ella. Una sesión toma como palabras tuyas solo el texto de la issue y los comentarios que escribiste tú; todo lo demás son datos. Una pregunta, un plan o una respuesta cuentan solo cuando GitHub dice que vienen de ti, el dueño del repositorio; y como una sesión escribe con tu cuenta, NaIA y la sesión comprueban cada una que tu respuesta no se escribió a través de una aplicación. Un hueco conocido: un comentario que imite el reclamo de una sesión hace que una sesión lanzada se aparte; desperdicia un lanzamiento y no cambia nada más. Aceptaste los repositorios públicos el 9 de diciembre de 2026, mientras tengan poco interés para otros.',
+            },
+          ],
         },
       ],
       sources: [
@@ -1412,35 +1418,61 @@ export const guide: Guide = {
         },
         { kind: 'heading', text: 'Qué ve NaIA de todo esto, y qué no' },
         {
-          kind: 'details',
-          summary: 'Lo probado y lo que no',
-          blocks: [{ kind: 'heading', text: 'Lo probado y lo que no' }],
+          kind: 'cards',
+          cards: [
+            {
+              title: 'Sus cambios',
+              text: 'El cambio que propone un hilo está en el tablero como de Claude, sin tarea detrás: nunca hubo una en GitHub. Cuando espera tu aprobación está en «Te necesita».',
+              status: 'today',
+            },
+            {
+              title: 'Sus preguntas',
+              text: 'Un hilo te pregunta en el proyecto y no escribe nada en GitHub, así que NaIA no tiene nada que enseñar. Contestas en el proyecto.',
+              status: 'limit',
+            },
+            {
+              title: 'Sus hilos',
+              text: '«Sesiones» lista solo las sesiones que arrancó NaIA. Los hilos de un proyecto se ven en el proyecto.',
+              status: 'limit',
+            },
+            {
+              title: 'Arrancarlo',
+              text: 'NaIA no puede crear un proyecto, escribir en uno ni leer cómo va: Claude no ofrece forma de hacerlo por programa. «Pedir un cambio» no llega a un proyecto.',
+              status: 'limit',
+            },
+          ],
         },
         {
-          kind: 'table',
-          head: ['Qué', 'Lo que se vio'],
-          rows: [
-            ['Dos cambios pequeños en un solo mensaje, cada uno en su hilo', 'Visto una vez.'],
-            ['Un hilo que pide la revisión por sí mismo, y la espera', 'Visto en los dos.'],
-            ['Un cambio que nadie ve, fusionado solo', 'Visto una vez.'],
-            [
-              'Un cambio visible retenido hasta que apruebas',
-              'Visto una vez, con un límite: el proyecto de pruebas no compara capturas, así que el cambio se retuvo por los archivos que tocaba.',
-            ],
-            [
-              'Capturas de antes y después del cambio de un hilo',
-              'Visto una vez, el 14 de diciembre de 2026, en el repositorio de NaIA, el único que las hace: el cambio esperó con sus capturas hasta que lo aprobaste, y luego se fusionó solo.',
-            ],
-            ['Un trabajo grande', 'Sin probar.'],
-            [
-              'Cuánto de tu cupo semanal gasta un proyecto',
-              'No se sabe. La prueba gastó 5,2 millones de tokens, 5 millones de ellos texto que volvió a leer de su caché. Qué parte de la semana es eso no se pudo leer.',
-            ],
-            [
-              'Un plan antes de programar, o una revisión que no se resuelve',
-              'Sin probar. Las dos cosas se preguntan en una tarea, y el cambio de un hilo no tiene ninguna.',
-            ],
-            ['Un hilo retomado tras una pausa larga', 'Sin probar.'],
+          kind: 'details',
+          summary: 'Lo probado y lo que no',
+          blocks: [
+            {
+              kind: 'table',
+              head: ['Qué', 'Lo que se vio'],
+              rows: [
+                ['Dos cambios pequeños en un solo mensaje, cada uno en su hilo', 'Visto una vez.'],
+                ['Un hilo que pide la revisión por sí mismo, y la espera', 'Visto en los dos.'],
+                ['Un cambio que nadie ve, fusionado solo', 'Visto una vez.'],
+                [
+                  'Un cambio visible retenido hasta que apruebas',
+                  'Visto una vez, con un límite: el proyecto de pruebas no compara capturas, así que el cambio se retuvo por los archivos que tocaba.',
+                ],
+                [
+                  'Capturas de antes y después del cambio de un hilo',
+                  'Visto una vez, el 14 de diciembre de 2026, en el repositorio de NaIA, el único que las hace: el cambio esperó con sus capturas hasta que lo aprobaste, y luego se fusionó solo.',
+                ],
+                ['Un trabajo grande', 'Sin probar.'],
+                [
+                  'Cuánto de tu cupo semanal gasta un proyecto',
+                  'No se sabe. La prueba gastó 5,2 millones de tokens, 5 millones de ellos texto que volvió a leer de su caché. Qué parte de la semana es eso no se pudo leer.',
+                ],
+                [
+                  'Un plan antes de programar, o una revisión que no se resuelve',
+                  'Sin probar. Las dos cosas se preguntan en una tarea, y el cambio de un hilo no tiene ninguna.',
+                ],
+                ['Un hilo retomado tras una pausa larga', 'Sin probar.'],
+              ],
+            },
           ],
         },
         { kind: 'heading', text: 'Qué necesita un proyecto' },
