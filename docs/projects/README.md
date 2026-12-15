@@ -15,8 +15,8 @@ owner decided", below). "Ask for a change" and "Launch in Claude" (`docs/launch/
 are. It was tried once, that day, on the throwaway repository `ebotiab/naia-sandbox`, with two
 small changes: read "What this does not cover" before relying on it for more. Since 2026-12-14
 NaIA's own repository has its project ("The project of NaIA's own repository", below): its first
-thread prepared its machine and passed every check that day, and a thread's change there is
-being tried for the first time.
+thread prepared its machine and passed every check that day, and its first change went through
+the review and the owner's approval with its pictures, and merged.
 
 | Piece | Where | What it is for |
 | --- | --- | --- |
@@ -106,9 +106,28 @@ decided").
 
 The same day its first thread, "Comprobar arranque del entorno", prepared its machine as
 the instructions below say and passed the whole of `make check` (15 steps, 290 browser tests)
-in about 4 minutes, changing no file. Still not tried: a change made by a thread that passes
-the review and waits for the owner's approval with its pictures. The first such change, which
-corrects these lines, is under way; its result is not recorded here.
+in about 4 minutes, changing no file.
+
+Then the first change made by a thread there, `ebotiab/naia#38`, which corrected these lines. It
+went the whole way: the review, a finding fixed, the pictures, the owner's approval in NaIA and
+the merge, with nothing asked of him but that approval.
+
+| Time (UTC) | What happened |
+| --- | --- |
+| 12:58:02 | The owner's request, in the project's conversation |
+| 13:02:50 | #38 opened from `claude/project-thread-t4ze8s` |
+| 13:02:54 | The thread asked for the review, 4 seconds later, as the skill `get-it-reviewed` says |
+| 13:04:30 | Codex found one thing: the introduction of this page still said that no thread had worked here |
+| 13:04:42 | `Review`: failure |
+| 13:04:44 | The thread pushed the fix, and asked for the review again 3 seconds later |
+| 13:06:07 | Codex's verdict on the fix: no findings |
+| 13:06:18 | `Review`: success |
+| 13:07:04 | `Design`: pending, 4 of the guide's screens look different. #38 waited for the owner in NaIA |
+| 13:19:39 | `Design`: success, approved by the owner in NaIA |
+| 13:19:44 | #38 merged by itself, 17 minutes after it opened |
+
+The push of the fix cancelled the browser tests still running on the first commit, so its
+`Frontend` showed red; the tests of the last commit passed. That red is not a fault.
 
 The same day, at his request, two other projects were deleted for good: "NaIA app"
 (2026-12-09, where the idea of NaIA began, with no repository) and the trial's,
@@ -277,10 +296,6 @@ seconds after opening their pull requests, without a word about it in the projec
 **Not tried.**
 
 - A large job: the trial was two changes of a few lines.
-- Pictures before and after from a thread's pull request. The sandbox's design gate decides by
-  the files a change touches and takes no pictures (`ebotiab/naia-sandbox#26` is open). The
-  pictures exist in `ebotiab/naia` only. A thread's first change there (2026-12-14) is the first
-  try, and its result is not recorded here.
 - How much of a week's allowance a project takes.
 - A question that needs an issue: the plan before any code (`propose-a-plan`), a question in
   the form NaIA shows as a card (`ask-the-owner`), and a review that does not settle
@@ -288,7 +303,7 @@ seconds after opening their pull requests, without a word about it in the projec
 - A thread after a long pause.
 - What a thread may do on GitHub by itself: set a status, merge while a gate waits, change what
   `main` requires. A Claude cloud session started by a routine could do none of it; no thread
-  was asked to try. The trial shows only that GitHub held #66 for `Design`.
+  was asked to try. The trial shows only that GitHub held #66 for `Design`, and NaIA's own project #38.
 - A scheduled task inside a project (scheduled tasks, formerly routines, are still a research
   preview). The trial's instructions forbid them.
 
