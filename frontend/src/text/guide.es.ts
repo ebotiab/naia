@@ -1292,12 +1292,19 @@ export const guide: Guide = {
     {
       id: 'claude-project',
       title: 'Trabajar desde un proyecto de Claude',
-      lead: 'De momento, el trabajo de Claude lo pides hablando en un proyecto de Claude, y apruebas en NaIA. Se probó una vez: sus cambios esperaron en las mismas dos puertas, y el que necesitaba tu aprobación llegó a NaIA.',
+      lead: 'Pides en un proyecto de Claude. Apruebas en NaIA.',
+      summary: [
+        '💬 Hablas con Claude en el proyecto, con tus palabras.',
+        '🔒 GitHub retiene cada cambio hasta que pasa la revisión y, si se ve en pantalla, hasta que tú lo apruebas.',
+        '✅ NaIA te enseña lo que espera por ti, con «Aprobar y fusionar».',
+      ],
       blocks: [
-        {
+        { kind: 'details', summary: '¿Qué es un proyecto de Claude?', blocks: [
+{
           kind: 'text',
           text: 'Un proyecto de Claude es una conversación en la propia app de Claude (claude.ai/code, `Projects`, todavía en beta). Tú dices lo que quieres; un coordinador reparte cada parte a un hilo propio, y cada hilo es una sesión de Claude en la nube, así que el trabajo sigue con tu Mac cerrado. NaIA no arranca nada ahí. Lo que une las dos cosas es GitHub: el hilo propone ahí su cambio, y desde ese momento es un cambio como cualquier otro.',
         },
+] },
         { kind: 'heading', text: 'Quién hace qué' },
         {
           kind: 'roles',

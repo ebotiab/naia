@@ -51,6 +51,7 @@ export type Chapter = {
   title: string
   /** The conclusion, in one sentence: the chapter's heading. */
   lead: string
+  summary?: string[]
   blocks: Block[]
   /**
    * Where each statement can be checked: files of this repository, from its root, or `pull/<n>`

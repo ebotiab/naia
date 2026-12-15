@@ -97,6 +97,19 @@ export function Guide() {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
           {chapter.lead}
         </h1>
+        {chapter.summary && (
+          <section className="mt-6 rounded-2xl border border-kelp/40 bg-kelp/10 p-5">
+            <p className="text-sm font-semibold tracking-wide text-kelp uppercase">En resumen</p>
+            <ol className="mt-3 grid gap-3">
+              {chapter.summary.map((line, i) => (
+                <li key={line} className="flex gap-3 text-lg">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-kelp text-sm font-bold text-white">{i + 1}</span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
         <div className="mt-6">
           <Blocks blocks={chapter.blocks} />
         </div>
