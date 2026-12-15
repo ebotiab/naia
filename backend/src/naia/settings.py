@@ -29,6 +29,13 @@ class Settings(BaseSettings):
     claude_cli: Path | None = None
     #: The empty folder that command runs in, so that it loads no project's settings or hooks.
     tell_folder: Path = Path("~/.naia/tell")
+    #: NaIA's own copy of the Codex command (codex.py), apart from the one the owner uses. He
+    #: installs it and signs it in himself (docs/launch/README.md); NaIA only runs it.
+    codex_cli: Path = Path("~/.naia/codex/node_modules/.bin/codex")
+    #: That copy's own home (`CODEX_HOME`): its sign-in and settings, which NaIA never reads.
+    codex_home: Path = Path("~/.naia/codex/home")
+    #: Where NaIA keeps one small folder per project, whose `origin` tells Codex the repository.
+    codex_folders: Path = Path("~/.naia/codex/repos")
     #: Where the visor is served from. A request that changes something must come from one of
     #: these (api/guard.py). `make dev` serves it on port 5173.
     visor_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]

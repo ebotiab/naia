@@ -76,6 +76,18 @@ class ClaudeRoutine(BaseModel):
         return self.keychain if level is None else self.levels.get(level, self.keychain)
 
 
+class CodexSetup(BaseModel):
+    """A project whose ready tasks may be launched in Codex cloud (codex.py).
+
+        [project.codex]
+
+    The table says yes and holds nothing else for now: the task runs on the model Codex uses
+    by default, with NaIA's own copy of the command (settings.py), signed in by the owner.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class Project(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -91,6 +103,8 @@ class Project(BaseModel):
     labels: Labels = Labels()
     #: The routine that starts a Claude cloud session on this repository; None: no launching.
     claude: ClaudeRoutine | None = None
+    #: Present when the project's light and standard tasks may be launched in Codex cloud.
+    codex: CodexSetup | None = None
 
     @model_validator(mode="after")
     def name_from_repo(self) -> Self:
