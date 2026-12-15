@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     #: (api/visor.py) and can bring a newer `main` on the owner's click (version.py). Unset in
     #: `make dev` and in tests: a working copy never updates itself.
     install_folder: Path | None = None
+    #: The installed copy brings a newer `main` by itself, a few minutes after it lands
+    #: (version.py, `catch_up`). Off, it waits for the owner's click. A working copy never does.
+    auto_update: bool = True
 
 
 @lru_cache

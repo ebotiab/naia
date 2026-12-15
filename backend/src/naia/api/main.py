@@ -1,5 +1,7 @@
 """Every route lives under /api, so the visor and the API can share an address."""
 
+import asyncio
+import contextlib
 import secrets
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -25,7 +27,14 @@ from .visor import BUILT, Visor
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # One record per start: tells from when this version serves, even if nobody called it yet.
     logfire.info("api started")
+    # The installed copy keeps up with main by itself (version.py); a working copy does nothing.
+    version: VersionService = app.state.version
+    keeping_up = asyncio.create_task(version.keep_up()) if version.auto else None
     yield
+    if keeping_up is not None:
+        keeping_up.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await keeping_up
 
 
 async def no_store_by_default(request: Request, call_next: RequestResponseEndpoint) -> Response:
@@ -62,7 +71,9 @@ def create_app() -> FastAPI:
     app.state.actions = ActionLog(settings.data_file)
     app.state.overview = OverviewService(settings.projects_file, log=app.state.actions, run=run_gh)
     app.state.shots = ShotStore(settings.shots_folder)
-    app.state.version = VersionService(settings.install_folder, log=app.state.actions)
+    app.state.version = VersionService(
+        settings.install_folder, log=app.state.actions, auto=settings.auto_update
+    )
     # New at every start: what the visor must show to change anything (api/guard.py).
     app.state.owner_token = secrets.token_urlsafe(32)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)

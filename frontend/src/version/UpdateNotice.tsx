@@ -17,8 +17,8 @@ const summary =
 
 /**
  * Above every screen of the copy that stays running on the owner's Mac: a newer NaIA is ready,
- * with what changed and one button. NaIA never updates by itself: it runs code that agents wrote,
- * with the owner's logins, so the new version starts when he says. Nothing on a working copy.
+ * with what changed and one button. The copy brings it by itself within a few minutes (`auto`,
+ * the owner's choice of 2026-12-15); the button brings it now. Nothing on a working copy.
  */
 export function UpdateNotice() {
   const { text, language } = useText()
@@ -54,7 +54,7 @@ export function UpdateNotice() {
       disabled={!token || start.isPending}
       className={`${primary} ml-auto`}
     >
-      {failed ? text.updateRetry : text.update}
+      {failed ? text.updateRetry : version.auto ? text.updateNow : text.update}
     </button>
   )
   const refused = start.isError && (
@@ -91,7 +91,7 @@ export function UpdateNotice() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span aria-hidden="true" className="size-2.5 rounded-full bg-beacon" />
         <h2 id={heading} className="font-semibold">
-          {text.updateReady}
+          {version.auto ? text.updateReadyAuto : text.updateReady}
         </h2>
         {button}
       </div>

@@ -8,7 +8,11 @@
 #
 # - pending, for the owner, when the pull request changes how agents or checks work (the paths in
 #   `control`), when a screen looks different, or when the pictures could not be taken or read;
-# - success when every screen looks the same as on main.
+# - success when every screen looks the same as on main;
+# - success, too, when the only screens that look different are the guide's (`guide_shots`) and
+#   every file it changes is documentation or the guide (`guide_files`): the owner chose on
+#   2026-12-15 that a change to how NaIA explains itself needs no approval of his. The reviewer
+#   still reads it: main requires `Review` as well. A project with no such guide leaves both empty.
 #
 # The owner approves in NaIA, which sets the status to success on that exact commit. A new commit
 # has no status until its own pictures are compared, so an approval never carries over.
@@ -82,6 +86,10 @@ jobs:
           control='^(\.claude/|\.github/|\.agents/|AGENTS\.md$|CLAUDE\.md$|scripts/cloud-setup\.sh$|frontend/e2e/shots\.ts$|frontend/playwright\.config\.ts$)'
           files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate \
             --jq '.[] | .filename, (.previous_filename // empty)')"
+          # This project's guide, "How it works": the screens whose pictures are named `guide-…`, and
+          # the files that make it (with any documentation). Empty in a project with no guide.
+          guide_shots='^guide-'
+          guide_files='^(docs/|frontend/src/guide/|frontend/src/text/|frontend/e2e/guide\.spec\.ts$)|\.md$'
           if grep -qE "$control" <<<"$files"; then
             decide pending "Waiting for the owner: it changes how agents or checks work"
           fi
@@ -96,12 +104,17 @@ jobs:
             decide pending "Waiting for the owner: there are no screenshots to compare"
           fi
           gh api "repos/$REPO/actions/artifacts/$id/zip" > shots.zip
-          # Two numbers come out of the pull request's file, and nothing else: how many screens
-          # were compared and how many of them differ.
+          # Three numbers come out of the pull request's file, and nothing else: how many screens
+          # were compared, how many of them differ, and how many of those are not the guide's.
           counted="$(unzip -p shots.zip manifest.json | head -c 1048576 \
-            | jq -r '"\(.screens | length) \([.screens[] | select(.status != "same")] | length)"' || true)"
-          read -r compared differ <<<"$counted" || true
-          if ! [[ "${compared:-}" =~ ^[0-9]+$ && "${differ:-}" =~ ^[0-9]+$ ]]; then
+            | jq -r --arg guide "$guide_shots" '
+                [.screens[] | select(.status != "same")] as $differ
+                | "\(.screens | length) \($differ | length) \([$differ[]
+                    | select($guide == "" or .status == "removed"
+                        or ((.name | type) != "string") or (.name | test($guide) | not))] | length)"' \
+            || true)"
+          read -r compared differ other <<<"$counted" || true
+          if ! [[ "${compared:-}" =~ ^[0-9]+$ && "${differ:-}" =~ ^[0-9]+$ && "${other:-}" =~ ^[0-9]+$ ]]; then
             decide pending "Waiting for the owner: the list of screenshots could not be read"
           fi
           # No picture at all is not "nothing changed": the tests took none, or put them where
@@ -111,5 +124,9 @@ jobs:
           fi
           if [ "$differ" -eq 0 ]; then
             decide success "Every screen looks the same as on $DEFAULT"
+          fi
+          # Only the guide looks different, and nothing but documentation and the guide changed.
+          if [ -n "$guide_files" ] && [ "$other" -eq 0 ] && ! grep -qvE "$guide_files" <<<"$files"; then
+            decide success "Only the guide looks different"
           fi
           decide pending "Waiting for the owner: $differ of its screens look different"

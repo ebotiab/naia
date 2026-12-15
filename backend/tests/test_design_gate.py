@@ -382,3 +382,75 @@ def test_the_job_fails_on_a_picture_it_would_not_compare(tmp_path: Path, path: s
     done = compare(tmp_path, before={}, after={"desktop/home.png": PNG, path: PNG})
     assert done.returncode != 0
     assert path in done.stdout + done.stderr
+
+
+# The guide: a change whose only difference on screen is the guide passes by itself.
+
+GUIDE_FILES = (
+    "frontend/src/text/guide.es.ts",
+    "frontend/src/guide/Blocks.tsx",
+    "frontend/src/text/es.ts",
+    "frontend/e2e/guide.spec.ts",
+    "docs/plan.md",
+    "README.md",
+)
+
+
+def guide_screens(*statuses: str, name: str = "guide-launch") -> list[dict[str, Any]]:
+    return [
+        {"name": f"{name}{i}", "view": "desktop", "status": status, "before": None, "after": None}
+        for i, status in enumerate(statuses)
+    ]
+
+
+def test_a_change_that_only_changes_the_guide_passes_by_itself(gate: Gate) -> None:
+    gate.files(*GUIDE_FILES)
+    gate.manifest(screens("same") + guide_screens("changed", "added", "same"))
+    assert gate.decide() == ("success", "Only the guide looks different")
+
+
+def test_a_guide_change_that_also_changes_another_screen_waits(gate: Gate) -> None:
+    gate.files(*GUIDE_FILES)
+    gate.manifest(screens("changed") + guide_screens("changed"))
+    assert gate.decide() == ("pending", "Waiting for the owner: 2 of its screens look different")
+
+
+def test_a_screen_that_disappears_is_never_the_guide_alone(gate: Gate) -> None:
+    # Renaming another screen's picture to guide-… removes the old one: that waits.
+    gate.files(*GUIDE_FILES)
+    gate.manifest(screens("removed") + guide_screens("added"))
+    decided = gate.decide()
+    assert decided is not None
+    assert decided[0] == "pending"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "backend/src/naia/api/routes.py",
+        "frontend/src/overview/Board.tsx",
+        "frontend/e2e/screens.spec.ts",
+        "frontend/package.json",
+    ],
+)
+def test_the_guide_passes_alone_only_when_no_other_code_changed(gate: Gate, path: str) -> None:
+    gate.files(*GUIDE_FILES, path)
+    gate.manifest(screens("same") + guide_screens("changed"))
+    assert gate.decide() == ("pending", "Waiting for the owner: 1 of its screens look different")
+
+
+def test_a_guide_change_to_how_agents_work_still_waits(gate: Gate) -> None:
+    gate.files(*GUIDE_FILES, "AGENTS.md")
+    gate.manifest(guide_screens("changed"))
+    decided = gate.decide()
+    assert decided is not None
+    assert decided[0] == "pending"
+    assert "how agents or checks work" in decided[1]
+
+
+def test_a_name_that_only_contains_guide_is_not_the_guide(gate: Gate) -> None:
+    gate.files(*GUIDE_FILES)
+    gate.manifest(guide_screens("changed", name="board-guide-"))
+    decided = gate.decide()
+    assert decided is not None
+    assert decided[0] == "pending"

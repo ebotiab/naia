@@ -2108,6 +2108,11 @@
                 "type": "null"
               }
             ]
+          },
+          "auto": {
+            "type": "boolean",
+            "title": "Auto",
+            "default": false
           }
         },
         "type": "object",

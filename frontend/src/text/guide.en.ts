@@ -33,7 +33,7 @@ export const guide: Guide = {
             {
               actor: 'you',
               title: 'You decide',
-              text: 'You say what you want in your own words, approve what changes on screen, answer when an agent asks or shows you its plan, and choose when NaIA itself updates.',
+              text: 'You say what you want in your own words, approve what changes on screen, and answer when an agent asks or shows you its plan. NaIA keeps itself up to date.',
             },
             {
               actor: 'naia',
@@ -264,7 +264,7 @@ export const guide: Guide = {
           rows: [
             [
               'NaIA',
-              'Nothing changes on your Mac. The copy you use says that a new version is ready, and becomes it when you press “Update NaIA”. Chapter 7 has the detail.',
+              'The copy you use on your Mac brings the new version by itself within about ten minutes, or at once when you press “Update now”. Chapter 7 has the detail.',
             ],
             ['enver', 'Merging deploys: the change goes live by itself.'],
           ],
@@ -582,6 +582,11 @@ export const guide: Guide = {
             {
               when: 'Every screen looks as it does on `main`',
               then: 'It passes. The change merges when its checks do. Nobody approves anything.',
+              lit: false,
+            },
+            {
+              when: 'Only the screens of the guide, “How it works”, look different, and the change touches nothing but documentation and the guide',
+              then: 'It passes too, as you chose on 15 December 2026. The reviewer still reads it before it merges.',
               lit: false,
             },
             {
@@ -1127,13 +1132,13 @@ export const guide: Guide = {
             },
             {
               actor: 'you',
-              title: 'You press the button',
-              text: '“Update NaIA”, one click. No timer and no merge starts an update. The only other way is to run `make install` again on your Mac.',
+              title: 'It updates by itself',
+              text: 'Within about ten minutes, unless NaIA is in the middle of something for you: then it waits for its next look. “Update now” brings it at once, and running `make install` again on your Mac does too.',
             },
             {
               actor: 'naia',
               title: 'NaIA checks and writes it down',
-              text: 'It asks GitHub again and takes only the version you were shown. The update goes into its record before it starts.',
+              text: 'It asks GitHub again and takes only a version that `main` has. The update goes into its record before it starts.',
             },
             {
               actor: 'naia',
@@ -1143,7 +1148,7 @@ export const guide: Guide = {
             {
               actor: 'naia',
               title: 'If a step fails, it goes back',
-              text: 'The copy is put back as it was, NaIA keeps answering, and the notice says what happened, with the detail folded. If going back fails too, or the Mac shuts down in the middle, the notice says so and offers “Try again”.',
+              text: 'The copy is put back as it was, NaIA keeps answering, and the notice says what happened, with the detail folded. If going back fails too, or the Mac shuts down in the middle, the notice says so and offers “Try again”. A version that failed is not tried again by itself; a newer one is.',
             },
           ],
         },
@@ -1170,7 +1175,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'today',
-          text: 'Why by hand: NaIA runs code that agents wrote, with your logins. A newer version starts running only when you press the button, with what changed one click away, or when `make install` is run again on your Mac.',
+          text: 'Why by itself: you chose it on 15 December 2026. Everything on `main` has passed the checks, the reviewer and, for what you see on screen, your own approval. Until then it waited for your click; one setting (`NAIA_AUTO_UPDATE`) puts it back that way: ask an agent.',
         },
         {
           kind: 'note',
@@ -1550,7 +1555,7 @@ export const guide: Guide = {
             ],
             [
               '1 · The cockpit',
-              '“Needs you” with before and after, the board, “Launch in Claude” on the routine that a task’s level names, “Launch in Codex”, the “Sessions” screen, the design gate on NaIA, this guide, NaIA kept running at one address and updated on your click, English and Spanish.',
+              '“Needs you” with before and after, the board, “Launch in Claude” on the routine that a task’s level names, “Launch in Codex”, the “Sessions” screen, the design gate on NaIA, this guide, NaIA kept running at one address and up to date by itself, English and Spanish.',
               'The design gate on enver, and proposing agent and model from the level.',
             ],
             [
