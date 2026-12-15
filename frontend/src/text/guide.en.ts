@@ -53,8 +53,8 @@ export const guide: Guide = {
         },
         {
           kind: 'note',
-          status: 'planned',
-          text: 'Codex is planned as a second agent that writes code: on 11 December 2026 it was tried with your accounts and it can, and NaIA does not offer it yet. Today it only reviews: in a project set up for it, it reads every change before it merges. Every session NaIA starts is Claude’s. Chapter 5 has the detail.',
+          status: 'today',
+          text: 'Codex writes code too, for the simpler tasks: in a project set up for it, a `light` or `standard` task can be launched in Codex from its card. The rest stays with Claude, and each agent reviews what the other wrote. Chapter 5 has the detail.',
         },
         { kind: 'heading', text: 'What you see' },
         {
@@ -166,6 +166,7 @@ export const guide: Guide = {
         'backend/src/naia/shots.py',
         'backend/src/naia/projects.py',
         'backend/src/naia/launch.py',
+        'backend/src/naia/codex.py',
         'frontend/src/overview/useOverview.ts',
         'frontend/src/Frame.tsx',
         'backend/src/naia/sessions.py',
@@ -341,6 +342,7 @@ export const guide: Guide = {
       sources: [
         'backend/src/naia/ask.py',
         'backend/src/naia/launch.py',
+        'backend/src/naia/codex.py',
         'backend/src/naia/board.py',
         'backend/src/naia/reply.py',
         'backend/src/naia/questions.py',
@@ -462,7 +464,7 @@ export const guide: Guide = {
           items: [
             'One column per state, and each task under its own. With more than one project, choose one above the columns, or “All projects”.',
             'A card says the task’s project, its level if it has one, when it last changed and, once its change is open, which agent wrote it. Its title opens it on GitHub.',
-            'A task that is “Ready”, in a project with a routine, has “Launch in Claude”. Press it once: the card then says when it was launched, with “Open the session”, and offers no second button for 30 minutes.',
+            'A task that is “Ready”, in a project with a routine, has “Launch in Claude”. Press it once: the card then says when it was launched, with “Open the session”, and offers no second button for 30 minutes. In a project set up for Codex, a `light` or `standard` task that is neither a request of yours nor one whose plan you asked to see also has “Launch in Codex”. The card then says when it was launched in Codex, with no link to the task: follow it on GitHub.',
             'A request of yours that a session split into parts says how many of them are done.',
             'In a project where every change is reviewed, a card whose change is open says “Waiting for the review.” or “The review found problems.” until the review passes.',
           ],
@@ -470,7 +472,7 @@ export const guide: Guide = {
         { kind: 'heading', text: 'The sessions NaIA started' },
         {
           kind: 'text',
-          text: 'The screen “Sessions” lists the Claude sessions NaIA started, from “Ask for a change” or from “Launch in Claude”: the newest first, 50 at most. Each row has the task, its project, when it was launched, a status, and “Open the session”, which opens it on claude.ai.',
+          text: 'The screen “Sessions” lists the Claude sessions and Codex tasks NaIA started, from “Ask for a change”, “Launch in Claude” or “Launch in Codex”: the newest first, 50 at most. Each row has the task, its project, which agent, when it was launched, a status and, for a Claude session, “Open the session”, which opens it on claude.ai. A Codex task has no link: NaIA does not know its page.',
         },
         {
           kind: 'text',
@@ -500,7 +502,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: 'It lists only what NaIA started. A session that a routine started by itself, such as the one that makes the queue advance, or one you opened on claude.ai, is not there. A launch that Claude refused started nothing, and is not there either.',
+          text: 'It lists only what NaIA started. A session that a routine started by itself, such as the one that makes the queue advance, or one you opened on claude.ai, is not there. A launch that Claude or Codex refused started nothing, and is not there either.',
         },
         {
           kind: 'note',
@@ -514,6 +516,7 @@ export const guide: Guide = {
         'backend/src/naia/overview.py',
         'backend/src/naia/github.py',
         'backend/src/naia/launch.py',
+        'backend/src/naia/codex.py',
         'frontend/src/overview/inbox.ts',
         'frontend/src/overview/DecisionCard.tsx',
         'frontend/src/overview/NeedsYou.tsx',
@@ -683,15 +686,15 @@ export const guide: Guide = {
     {
       id: 'models',
       title: 'Agents and models',
-      lead: 'Today one agent writes, Claude. In a project set up for it another one, Codex, reads each change before it merges. A project can have a routine for each level, so that a task gets the model its level asks for.',
+      lead: 'Two agents write: Claude, and Codex for the `light` and `standard` tasks of a project set up for it. Where a project has the review, the other agent reads each change before it merges. A project can have a routine for each level, so that a task gets the model its level asks for.',
       blocks: [
         { kind: 'heading', text: 'How it is today' },
         {
           kind: 'cards',
           cards: [
             {
-              title: 'One agent: Claude',
-              text: 'Every session NaIA starts is a Claude Code session in the cloud. Codex writes no code: NaIA offers it nowhere.',
+              title: 'Two agents write',
+              text: 'NaIA starts Claude Code sessions in the cloud, and Codex cloud tasks for the `light` and `standard` tasks of a project set up for Codex. A `demanding` task, a request of yours and a task whose plan you asked to see stay with Claude: so far only a Claude session can be told your answers.',
               status: 'today',
             },
             {
@@ -701,7 +704,7 @@ export const guide: Guide = {
             },
             {
               title: 'Claude reviews what Codex writes',
-              text: 'A change that a Codex task wrote is read by Claude, never by Codex itself. The review looks at who opened the change, which GitHub records and no agent can alter, and counts only the other agent’s verdict. Two routines on claude.ai start the Claude reviewer by themselves, one when Codex opens a change and one when it updates it, with your Mac asleep too: it reads, runs nothing and changes nothing. Tried on 14 December 2026, with the Mac asleep: Claude’s verdict came 44 seconds after Codex opened its change, and the change merged 88 seconds after it opened. Before that, Claude had found a fault planted on purpose, and Codex’s own approval of its change had not been enough to merge it. Each project where Codex is to write needs those routines first; NaIA does not launch Codex yet.',
+              text: 'A change that a Codex task wrote is read by Claude, never by Codex itself. The review looks at who opened the change, which GitHub records and no agent can alter, and counts only the other agent’s verdict. Two routines on claude.ai start the Claude reviewer by themselves, one when Codex opens a change and one when it updates it, with your Mac asleep too: it reads, runs nothing and changes nothing. Tried on 14 December 2026, with the Mac asleep: Claude’s verdict came 44 seconds after Codex opened its change, and the change merged 88 seconds after it opened. Before that, Claude had found a fault planted on purpose, and Codex’s own approval of its change had not been enough to merge it. Each project where Codex is to write needs those routines first.',
               status: 'today',
             },
             {
@@ -785,7 +788,7 @@ export const guide: Guide = {
         { kind: 'heading', text: 'How sessions keep out of each other’s way' },
         {
           kind: 'text',
-          text: 'Claude writes and Codex, where a project has it, only reads, so there is nothing to coordinate between them. What coordinates one session with another is GitHub.',
+          text: 'Claude and Codex never take the same task: what coordinates one session with another, of either agent, is GitHub.',
         },
         {
           kind: 'list',
@@ -794,17 +797,17 @@ export const guide: Guide = {
             'A session that NaIA launches claims its task with a comment before it touches anything. A claimed task is taken, whatever its labels say. So is a task someone is assigned to: that is how a session the queue started takes one.',
             'NaIA sends each launch once, with a code the session repeats in its claim, and never sends it again when the answer is in doubt.',
             'Changes to the API go one at a time: a session that finds one open takes a different task.',
-            'A session names its branch `claude/…`. That is how NaIA knows which agent a change comes from.',
+            'A Claude session names its branch `claude/…`, and a Codex task `codex/…`. That is how NaIA knows which agent a change comes from.',
           ],
         },
-        { kind: 'heading', text: 'Planned: Codex, and choosing for one launch' },
+        { kind: 'heading', text: 'Codex writing, and choosing for one launch' },
         {
           kind: 'cards',
           cards: [
             {
               title: 'Codex writes code too',
-              text: 'The plan gives Codex the volume, the `light` and `standard` tasks, and keeps for Claude the `demanding` ones, what touches the design, and the review. Tried on 11 December 2026: launched from your Mac, a Codex task goes on alone in the cloud with the Mac asleep, opens its pull request from a `codex/…` branch and merges it when everything is green. NaIA does not launch it yet.',
-              status: 'planned',
+              text: 'Codex takes the volume, the `light` and `standard` tasks; Claude keeps the `demanding` ones, your requests and the review of what Codex writes. NaIA runs its own copy of Codex on your Mac, apart from yours: it starts the task in the cloud and lets go, and the task goes on alone, with the Mac asleep too, and opens its pull request from a `codex/…` branch. The model is Codex’s default. Tried from a script on 11 December 2026; a launch from NaIA itself is still to be tried on the test project.',
+              status: 'today',
             },
             {
               title: 'Agent, model and effort per launch',
@@ -860,6 +863,7 @@ export const guide: Guide = {
         '.agents/skills/get-it-reviewed/SKILL.md',
         '.agents/skills/review-a-change/SKILL.md',
         'backend/src/naia/launch.py',
+        'backend/src/naia/codex.py',
         'backend/src/naia/board.py',
         '.agents/skills/take-the-next-issue/SKILL.md',
         '.agents/skills/take-a-request/SKILL.md',
@@ -1146,6 +1150,7 @@ export const guide: Guide = {
         'backend/src/naia/api/guard.py',
         'backend/src/naia/api/main.py',
         'backend/src/naia/launch.py',
+        'backend/src/naia/codex.py',
         'backend/src/naia/version.py',
         'backend/src/naia/github.py',
         'backend/src/naia/tell.py',
@@ -1205,6 +1210,11 @@ export const guide: Guide = {
             {
               title: 'To have every change reviewed',
               text: 'Codex connected to the repository, with its code review on and no environment of its own there; two workflow files; the `get-it-reviewed` skill; and a `main` that requires the status `Review`. Where Codex is to write as well: two reviewing routines on claude.ai and the `review-a-change` skill.',
+              status: null,
+            },
+            {
+              title: 'To launch in Codex',
+              text: 'The review above, with the part for Codex writing; NaIA’s own copy of Codex on your Mac, installed and signed in once with the commands in `docs/launch/README.md`; and an empty `[project.codex]` under the project in the list. Its ready `light` and `standard` tasks then get “Launch in Codex”.',
               status: null,
             },
           ],
@@ -1472,8 +1482,8 @@ export const guide: Guide = {
             ],
             [
               '1 · The cockpit',
-              '“Needs you” with before and after, the board, “Launch in Claude” on the routine that a task’s level names, the “Sessions” screen, the design gate on NaIA, this guide, NaIA kept running at one address and updated on your click, English and Spanish.',
-              'The design gate on enver, launching in Codex, and proposing agent and model from the level.',
+              '“Needs you” with before and after, the board, “Launch in Claude” on the routine that a task’s level names, “Launch in Codex”, the “Sessions” screen, the design gate on NaIA, this guide, NaIA kept running at one address and updated on your click, English and Spanish.',
+              'The design gate on enver, and proposing agent and model from the level.',
             ],
             [
               '2 · Sturdier',

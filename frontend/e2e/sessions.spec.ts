@@ -60,3 +60,22 @@ test('when NaIA does not answer, the screen says so', async ({ page }) => {
   await page.goto('/sessions')
   await expect(page.getByRole('alert')).toHaveText(en.unavailable)
 })
+
+test("a task launched in Codex says it is Codex's, and where to follow it", async ({ page }) => {
+  await mockApi(page, {
+    ...base,
+    'GET /api/sessions': {
+      json: [
+        session(12, { title: 'Show the week', engine: 'codex', session_url: null }),
+        session(7, { title: 'Weekly summary' }),
+      ],
+    },
+  })
+  await page.goto('/sessions')
+  const rows = page.getByRole('listitem')
+  await expect(rows.nth(0)).toContainText(en.engineName.codex)
+  await expect(rows.nth(0)).toContainText(en.codexNoPage)
+  await expect(rows.nth(0).getByRole('link', { name: en.openSession })).toHaveCount(0)
+  await expect(rows.nth(1)).toContainText(en.engineName.claude)
+  await expect(rows.nth(1).getByRole('link', { name: en.openSession })).toBeVisible()
+})

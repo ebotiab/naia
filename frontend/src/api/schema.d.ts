@@ -124,7 +124,7 @@ export interface paths {
         };
         /**
          * Sessions
-         * @description The Claude sessions NaIA launched, newest first, with whether each is still working.
+         * @description The Claude sessions and Codex tasks NaIA launched, newest first, with whether each is still working.
          *
          *     The status is read off each session's task on the board, from GitHub. Links to the owner's
          *     sessions: only the visor's own page may read them.
@@ -178,6 +178,30 @@ export interface paths {
          *     no routine; 502 when Claude refused or did not answer. `detail` is one plain sentence.
          */
         post: operations["launch_api_launch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/launch-codex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Launch In Codex
+         * @description Start a Codex cloud task on an approved light or standard issue that nobody took.
+         *
+         *     409 when the task is not waiting to be started, was launched a moment ago, is not one Codex
+         *     takes, the project is not set up for Codex, or NaIA's copy of Codex cannot launch; 502 when
+         *     Codex refused the task or NaIA cannot tell whether it started. `detail` is one plain sentence.
+         */
+        post: operations["launch_in_codex_api_launch_codex_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -431,6 +455,12 @@ export interface components {
              * @enum {string}
              */
             outcome: "started" | "done" | "failed" | "unknown";
+            /**
+             * Engine
+             * @default claude
+             * @enum {string}
+             */
+            engine: "claude" | "codex";
         };
         /** Link */
         Link: {
@@ -587,6 +617,12 @@ export interface components {
             /** Session Url */
             session_url: string | null;
             /**
+             * Engine
+             * @default claude
+             * @enum {string}
+             */
+            engine: "claude" | "codex";
+            /**
              * Status
              * @enum {string}
              */
@@ -637,6 +673,11 @@ export interface components {
             engine: ("claude" | "codex") | null;
             /** Level */
             level?: ("light" | "standard" | "demanding") | null;
+            /**
+             * Owner First
+             * @default false
+             */
+            owner_first: boolean;
             issue: components["schemas"]["Link"] | null;
             pull: components["schemas"]["Link"] | null;
             /** Head */
@@ -664,6 +705,11 @@ export interface components {
              * @default false
              */
             can_launch: boolean;
+            /**
+             * Can Launch Codex
+             * @default false
+             */
+            can_launch_codex: boolean;
             launched?: components["schemas"]["Launched"] | null;
             told?: components["schemas"]["Told"] | null;
             /** Session Url */
@@ -978,6 +1024,42 @@ export interface operations {
         };
     };
     launch_api_launch_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-naia-token"?: string;
+                origin?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Launch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Launched"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_in_codex_api_launch_codex_post: {
         parameters: {
             query?: never;
             header?: {

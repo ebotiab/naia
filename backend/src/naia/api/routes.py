@@ -13,6 +13,7 @@ from .. import __version__
 from ..actions import ActionLog, Launched, Told
 from ..approve import ActionProblem, Approved, approve_design
 from ..ask import MOST, Asked, ask_claude
+from ..codex import Cli, LocalCodex, launch_codex
 from ..github import GitHubProblem, Runner, run_gh
 from ..launch import SecretReader, fire_claude, launch_claude, read_keychain
 from ..observability import deployed_commit
@@ -85,6 +86,11 @@ async def get_fire_client() -> AsyncGenerator[httpx.AsyncClient]:
     """The HTTP client of one launch. It follows no redirect: the token goes to one address."""
     async with httpx.AsyncClient(follow_redirects=False) as client:
         yield client
+
+
+def get_codex() -> Cli:
+    """NaIA's own copy of Codex; tests put a stand-in in its place. The real one never runs there."""
+    return LocalCodex()
 
 
 def get_sender() -> Sender:
@@ -218,7 +224,7 @@ async def sessions(
     service: Annotated[OverviewService, Depends(get_overview_service)],
     log: Annotated[ActionLog, Depends(get_action_log)],
 ) -> list[SessionView]:
-    """The Claude sessions NaIA launched, newest first, with whether each is still working.
+    """The Claude sessions and Codex tasks NaIA launched, newest first, with whether each is still working.
 
     The status is read off each session's task on the board, from GitHub. Links to the owner's
     sessions: only the visor's own page may read them.
@@ -283,6 +289,36 @@ async def launch(
         )
     except ActionProblem as problem:
         raise HTTPException(problem.status, problem.message) from problem
+
+
+@router.post("/launch-codex", tags=["actions"], dependencies=[Depends(require_owner)])
+async def launch_in_codex(
+    body: Launch,
+    service: Annotated[OverviewService, Depends(get_overview_service)],
+    log: Annotated[ActionLog, Depends(get_action_log)],
+    cli: Annotated[Cli, Depends(get_codex)],
+) -> Launched:
+    """Start a Codex cloud task on an approved light or standard issue that nobody took.
+
+    409 when the task is not waiting to be started, was launched a moment ago, is not one Codex
+    takes, the project is not set up for Codex, or NaIA's copy of Codex cannot launch; 502 when
+    Codex refused the task or NaIA cannot tell whether it started. `detail` is one plain sentence.
+    """
+    project = _project(service, body.repo)
+    try:
+        return await launch_codex(
+            project,
+            body.issue,
+            fetch=service.fresh,
+            cli=cli,
+            log=log,
+            clock=service.clock,
+            new_code=lambda: secrets.token_hex(4),
+        )
+    except ActionProblem as problem:
+        raise HTTPException(problem.status, problem.message) from problem
+    finally:
+        service.forget(body.repo)
 
 
 @router.post("/ask", tags=["actions"], dependencies=[Depends(require_owner)])

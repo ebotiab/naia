@@ -14,7 +14,7 @@ const projects = overview([
 ])
 const asked = {
   issue: { number: 31, url: 'https://github.com/ebotiab/naia/issues/31' },
-  launched: { at: '2026-12-10T10:00:00Z', session_url: SESSION, outcome: 'done' },
+  launched: { at: '2026-12-10T10:00:00Z', session_url: SESSION, outcome: 'done', engine: 'claude' },
   problem: null,
 }
 const base: Answers = {

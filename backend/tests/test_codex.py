@@ -7,13 +7,17 @@ import signal
 import stat
 from pathlib import Path
 
+import httpx
 import pytest
 
 from naia import codex
 from naia.actions import ActionLog
+from naia.api.main import create_app
+from naia.api.routes import get_codex, get_overview_service
 from naia.approve import ActionProblem
 from naia.codex import CodexMissing, LocalCodex, launch_codex, offers_codex, prompt, version_of
 from naia.github import Issue, Snapshot
+from naia.overview import OverviewService
 from naia.projects import CodexSetup, Project, load_projects
 from naia.settings import Settings
 
@@ -141,7 +145,12 @@ async def test_a_launch_records_the_thread_and_lets_the_process_go_without_sigin
 ) -> None:
     cli = Cli("launch-let-go.jsonl")
     launched = await launch(cli, log)
-    assert (launched.at, launched.session_url, launched.outcome) == (NOW, None, "done")
+    assert (launched.at, launched.session_url, launched.outcome, launched.engine) == (
+        NOW,
+        None,
+        "done",
+        "codex",
+    )
     action = log.latest("launch", "o/r", 7)
     assert action is not None
     assert (action.code, action.outcome) == ("9f2c11aa", "done")
@@ -287,9 +296,10 @@ async def test_a_task_that_is_not_ready_is_not_launched(log: ActionLog) -> None:
 
 
 def test_offers_codex_only_where_the_project_has_it() -> None:
-    assert offers_codex(PROJECT, "standard", {"approved"})
-    assert not offers_codex(Project(repo="o/r"), "standard", {"approved"})
-    assert not offers_codex(PROJECT, None, {"approved"})
+    assert offers_codex(PROJECT, "standard", owner_first=False)
+    assert not offers_codex(PROJECT, "standard", owner_first=True)
+    assert not offers_codex(Project(repo="o/r"), "standard", owner_first=False)
+    assert not offers_codex(PROJECT, None, owner_first=False)
 
 
 def test_versions_are_read_from_what_the_command_prints() -> None:
@@ -385,3 +395,113 @@ async def test_a_command_that_cannot_be_started_is_a_failed_launch(log: ActionLo
         "failed",
         {"engine": "codex", "problem": "PermissionError"},
     )
+
+
+# Through HTTP, and what the overview and "Sessions" then show.
+
+
+def app_with(cli: Cli, tmp_path: Path, given: Snapshot = READY, codex_table: bool = True):
+    projects = tmp_path / "projects.toml"
+    table = "\n[project.codex]\n" if codex_table else ""
+    projects.write_text(f'[[project]]\nrepo = "o/r"\n{table}', encoding="utf-8")
+    app = create_app()
+
+    async def fetch(repo: str) -> Snapshot:
+        return given
+
+    service = OverviewService(projects, fetch, clock=lambda: NOW, log=app.state.actions)
+    app.dependency_overrides[get_overview_service] = lambda: service
+    app.dependency_overrides[get_codex] = lambda: cli
+    return app
+
+
+def http(app) -> httpx.AsyncClient:
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1")
+
+
+async def owner(client: httpx.AsyncClient) -> dict[str, str]:
+    return {"X-NaIA-Token": (await client.get("/api/session")).json()["token"]}
+
+
+async def test_the_route_launches_in_codex_and_the_board_and_sessions_show_it(
+    tmp_path: Path,
+) -> None:
+    cli = Cli()
+    async with http(app_with(cli, tmp_path)) as client:
+        before = (await client.get("/api/overview")).json()["projects"][0]["tasks"][0]
+        response = await client.post(
+            "/api/launch-codex", json={"repo": "o/r", "issue": 7}, headers=await owner(client)
+        )
+        after = (await client.get("/api/overview")).json()["projects"][0]["tasks"][0]
+        (session,) = (await client.get("/api/sessions")).json()
+    assert (before["can_launch"], before["can_launch_codex"]) == (False, True)
+    assert response.status_code == 200
+    assert response.json() == {
+        "at": "2026-12-15T12:00:00Z",
+        "session_url": None,
+        "outcome": "done",
+        "engine": "codex",
+    }
+    assert after["launched"] == response.json()
+    assert after["can_launch_codex"] is False
+    assert (session["engine"], session["session_url"], session["status"]) == (
+        "codex",
+        None,
+        "working",
+    )
+
+
+@pytest.mark.parametrize(
+    "labels",
+    [
+        ("approved", "level:demanding"),
+        ("approved", "level:standard", "request"),
+        ("approved", "level:light", "plan-first"),
+    ],
+)
+async def test_the_board_offers_no_codex_and_the_route_refuses_what_needs_claude(
+    tmp_path: Path, labels: tuple[str, ...]
+) -> None:
+    cli = Cli()
+    async with http(app_with(cli, tmp_path, given=snapshot(*labels))) as client:
+        task = (await client.get("/api/overview")).json()["projects"][0]["tasks"][0]
+        response = await client.post(
+            "/api/launch-codex", json={"repo": "o/r", "issue": 7}, headers=await owner(client)
+        )
+    assert task["can_launch_codex"] is False
+    assert response.status_code == 409
+    assert cli.started == []
+
+
+async def test_a_project_without_codex_offers_no_codex(tmp_path: Path) -> None:
+    async with http(app_with(Cli(), tmp_path, codex_table=False)) as client:
+        task = (await client.get("/api/overview")).json()["projects"][0]["tasks"][0]
+    assert (task["state"], task["can_launch_codex"]) == ("ready", False)
+
+
+@pytest.mark.parametrize("headers", [{}, {"X-NaIA-Token": "guessed"}])
+async def test_the_codex_route_launches_nothing_for_anyone_else(
+    tmp_path: Path, headers: dict[str, str]
+) -> None:
+    cli = Cli()
+    async with http(app_with(cli, tmp_path)) as client:
+        response = await client.post(
+            "/api/launch-codex", json={"repo": "o/r", "issue": 7}, headers=headers
+        )
+    assert response.status_code == 403
+    assert cli.started == []
+
+
+async def test_the_engine_is_written_down_before_the_command_runs(log: ActionLog) -> None:
+    """A launch NaIA was cut short in stays Codex's: the board then points to Codex, not Claude."""
+    seen: list[dict[str, str]] = []
+
+    class Watching(Cli):
+        async def start(self, repo: str, prompt: str) -> Replay:
+            action = log.latest("launch", "o/r", 7)
+            assert action is not None
+            seen.append(dict(action.detail))
+            return await super().start(repo, prompt)
+
+    await launch(Watching(), log)
+    assert seen == [{"engine": "codex"}]

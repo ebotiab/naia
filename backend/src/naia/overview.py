@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from .actions import ActionLog, Launched, Told
 from .board import Task, derive_tasks, in_order
+from .codex import offers_codex
 from .github import (
     CODEX_APP,
     GitHubProblem,
@@ -268,15 +269,21 @@ class OverviewService:
                 return task.model_copy(update={"state": "needs_you", "reason": "unmerged"})
         if task.question is not None and task.issue is not None:
             return OverviewService._answered(log, project, task, now)
-        if project.claude is None or task.state != "ready" or task.issue is None:
+        codex = offers_codex(project, task.level, owner_first=task.owner_first)
+        if (project.claude is None and not codex) or task.state != "ready" or task.issue is None:
             return task
         latest = log.latest("launch", project.repo, task.issue.number)
         if latest is None or latest.outcome == "failed" or now - latest.started_at >= LAUNCH_WINDOW:
-            return task.model_copy(update={"can_launch": True})
+            return task.model_copy(
+                update={"can_launch": project.claude is not None, "can_launch_codex": codex}
+            )
         # A line still `started` after its request ended means NaIA was cut short: it cannot tell.
         outcome = "unknown" if latest.outcome == "started" else latest.outcome
         launched = Launched(
-            at=latest.started_at, session_url=latest.detail.get("session_url"), outcome=outcome
+            at=latest.started_at,
+            session_url=latest.detail.get("session_url"),
+            outcome=outcome,
+            engine="codex" if latest.detail.get("engine") == "codex" else "claude",
         )
         return task.model_copy(update={"launched": launched})
 

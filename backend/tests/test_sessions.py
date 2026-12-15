@@ -157,6 +157,7 @@ async def test_the_launches_are_listed_newest_first_with_their_task(tmp_path: Pa
         "title": "Task 2",
         "launched_at": "2026-12-10T11:30:00Z",
         "session_url": "https://claude.ai/code/s2",
+        "engine": "claude",
         "status": "working",
     }
     assert (oldest["issue"]["number"], oldest["title"], oldest["status"]) == (

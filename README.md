@@ -8,7 +8,7 @@ The template never changes them, so `copier update` cannot conflict there ("Temp
 <!-- project:start -->
 NaIA shows, for each of your projects, what the agents are doing and what is waiting for you.
 You decide what gets built and how it looks; Claude Code writes the code in cloud sessions that
-keep working while your Mac sleeps (Codex writes no code yet: in a project set up for it, it reads each change before it merges). GitHub is the source of truth: NaIA reads
+keep working while your Mac sleeps, and Codex takes the light and standard tasks of a project set up for it (in such a project each agent reads what the other wrote before it merges). GitHub is the source of truth: NaIA reads
 issues, pull requests and checks, and keeps nothing that GitHub already knows.
 
 It runs only on your Mac. The research, the decisions and the roadmap are in
@@ -19,8 +19,8 @@ It runs only on your Mac. The research, the decisions and the roadmap are in
 | Screen | What it is for |
 | --- | --- |
 | **Needs you** | The first screen: only what waits for you. A visible change to approve, a session's question or plan to answer, a review that was not settled, a change that stopped moving. When nothing does, it says so. |
-| **Board** | Every task of every project under its state, from an idea to done. A task that is ready has "Launch in Claude". |
-| **Sessions** | The Claude sessions NaIA started, newest first: the task of each, whether it is still working, and a link to open it on claude.ai. |
+| **Board** | Every task of every project under its state, from an idea to done. A task that is ready has "Launch in Claude", and "Launch in Codex" where its project is set up for Codex. |
+| **Sessions** | The Claude sessions and Codex tasks NaIA started, newest first: the task and agent of each, whether it is still working, and, for a Claude session, a link to open it on claude.ai. |
 | **How it works** | A guide to NaIA itself (below). |
 
 "Ask for a change" is on every screen, and every screen reads in English or in Spanish.
@@ -118,14 +118,23 @@ direction, not a task yet: [docs/plan.md](docs/plan.md) has your words and what 
   the routine that takes each level, and a task starts on the one its level names; its card on
   the board says the level ("Simple", "Standard", "Delicate"). A request, and a task with no
   level, start on the main routine.
+- **Launch in Codex.** In a project set up for it, a ready `light` or `standard` task that is
+  neither a request of yours nor `plan-first` also has "Launch in Codex". NaIA runs its own copy
+  of Codex on your Mac, apart from the one you use, which starts the task in Codex cloud and lets
+  go: the task goes on alone and opens its pull request from a `codex/` branch. Install that copy
+  and sign it in once, then add an empty `[project.codex]` under the project
+  ([docs/launch/](docs/launch/README.md#launching-in-codex) has the commands and what the
+  repository needs). NaIA checks the copy before each launch and says in one sentence what to do
+  when it is missing, too old or signed out.
 
 NaIA writes each request, launch, answer, approval and update in `~/.naia/naia.db`, before and
 after it happens.
 
 ### See the sessions
 
-"Sessions" lists the Claude sessions NaIA started, from "Ask for a change" or from "Launch in
-Claude", newest first, each with "Open the session". Claude offers no way to ask what a session
+"Sessions" lists the Claude sessions and Codex tasks NaIA started, from "Ask for a change",
+"Launch in Claude" or "Launch in Codex", newest first, each Claude session with "Open the
+session" (NaIA does not know a Codex task's page: follow it on its task). Claude offers no way to ask what a session
 is doing, so its status is read off its task on GitHub: "Working", "Finished", "Needs you" when
 its task stopped, "Unknown" when NaIA cannot tell. A session NaIA did not start is not listed.
 

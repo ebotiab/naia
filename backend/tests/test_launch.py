@@ -364,6 +364,7 @@ async def test_the_route_launches_and_the_overview_shows_it(tmp_path: Path) -> N
         "at": "2026-12-09T15:00:00Z",
         "session_url": SESSION_URL,
         "outcome": "done",
+        "engine": "claude",
     }
     assert after["launched"] == response.json()
     assert after["can_launch"] is False

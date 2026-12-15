@@ -1,4 +1,4 @@
-"""The sessions NaIA launched, and whether each is still at work.
+"""The sessions NaIA launched, Claude's and Codex's, and whether each is still at work.
 
 NaIA's record (actions.py) knows what it launched, on which issue, when, and the session's page.
 Whether a session still works is not asked of Claude: it is read off the task on the board, which
@@ -33,8 +33,10 @@ class SessionView(BaseModel):
     #: The task's title, when the board has the task; None when it left the board.
     title: str | None
     launched_at: datetime
-    #: The session's page on claude.ai, when the launch answered with one.
+    #: The session's page on claude.ai, when the launch answered with one. A Codex task has none.
     session_url: str | None
+    #: Who works on it: a Claude session or a Codex cloud task.
+    engine: Literal["claude", "codex"] = "claude"
     status: Status
 
 
@@ -89,6 +91,7 @@ def _view(launch: Action, overview: Overview, now: datetime) -> SessionView:
         title=task.title if task is not None else None,
         launched_at=launch.started_at,
         session_url=launch.detail.get("session_url"),
+        engine="codex" if launch.detail.get("engine") == "codex" else "claude",
         status=status,
     )
 

@@ -73,6 +73,9 @@ class Task(BaseModel):
     #: How much model it needs, from its issue's `level:` label; None when it carries none. A
     #: project with a routine per level starts the task on that level's (launch.py).
     level: Level | None = None
+    #: His own request, or a task whose plan he asked to see: its session must hear from him
+    #: before it builds. Only Claude is told his answers so far, so only Claude is offered it.
+    owner_first: bool = False
     issue: Link | None
     pull: Link | None
     #: The commit the pull request stands on; None without one. Approving names this commit.
@@ -96,6 +99,9 @@ class Task(BaseModel):
     #: The ones below are not GitHub's: the overview adds them from the project and NaIA's record.
     #: Ready, in a project with a routine, and not launched a moment ago.
     can_launch: bool = False
+    #: Ready, light or standard, not his request or plan-first, in a project set up for Codex,
+    #: and not launched a moment ago (codex.py).
+    can_launch_codex: bool = False
     #: The latest launch of this issue, while it is recent.
     launched: Launched | None = None
     #: The latest time the session was told that the owner answered this question.
@@ -287,6 +293,11 @@ def _level(labels: list[str]) -> Level | None:
     return next((level for level in reversed(_LEVELS) if level in named), None)
 
 
+def _owner_first(labels: list[str], project: Project) -> bool:
+    held = {project.labels.request.casefold(), project.labels.plan.casefold()}
+    return any(label.casefold() in held for label in labels)
+
+
 def _task(
     project: Project,
     state: State,
@@ -309,6 +320,7 @@ def _task(
         reason=reason,
         engine=engine,
         level=_level(issue.labels) if issue else None,
+        owner_first=issue is not None and _owner_first(issue.labels, project),
         issue=Link(number=issue.number, url=issue.url) if issue else None,
         pull=Link(number=pull.number, url=pull.url) if pull else None,
         head=pull.head if pull else None,

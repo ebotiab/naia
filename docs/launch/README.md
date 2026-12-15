@@ -243,3 +243,72 @@ sandbox does not have them):
 | 11:46:22 | Its pull request merged |
 
 Still untried: a plan for work split into parts, and a part that carries `Plan approved:`.
+
+## Launching in Codex
+
+A project can also have "Launch in Codex" on its ready `light` and `standard` tasks. NaIA's side
+is `backend/src/naia/codex.py`. Codex is never offered for a `demanding` task, a request
+(`request`) or a `plan-first` task: those need the owner's answer, which only a Claude session
+can be told so far (#31).
+
+| Piece | Where | What it is for |
+| --- | --- | --- |
+| NaIA's own copy of Codex | `~/.naia/codex/` on the owner's Mac | The `codex` command NaIA runs, apart from the one he uses, with its own sign-in |
+| `[project.codex]` | `~/.naia/projects.toml` | An empty table under the project: its presence is the yes |
+| The review for Codex writing | The repository and claude.ai | Claude reads what Codex writes: the two reviewing routines and the `review-a-change` skill ([docs/review-gate/](../review-gate/README.md)) |
+| Codex cloud on the repository | chatgpt.com/codex | The owner's ChatGPT account must reach the repository, as for any Codex cloud task |
+
+### NaIA's own copy of Codex
+
+NaIA does not install it and never reads its sign-in: the owner puts it there once, from
+Terminal (Node is already on the Mac for NaIA's visor):
+
+```sh
+npm install --prefix ~/.naia/codex @openai/codex
+mkdir -p ~/.naia/codex/home
+CODEX_HOME=~/.naia/codex/home ~/.naia/codex/node_modules/.bin/codex login
+```
+
+The last command opens the browser to sign in with ChatGPT. To update the copy later, run the
+first command again. The places are settings (`NAIA_CODEX_CLI`, `NAIA_CODEX_HOME`,
+`NAIA_CODEX_FOLDERS` in `backend/.env.example`).
+
+Before each launch NaIA runs `codex --version` (0.175.0 or newer: the first with
+`exec --cloud`) and `codex login status`. When the copy is missing, too old or signed out it
+says so in one sentence, and nothing is sent.
+
+### What a launch does
+
+1. NaIA keeps one small folder per project, `~/.naia/codex/repos/<owner>/<name>`, with nothing
+   but `git init` and an `origin` pointing at the repository: that is how Codex knows which
+   repository the task is for (phase 0, check 9). It makes it itself.
+2. It writes the launch down (`launch`, with a new code), then runs, in that folder, with its
+   input closed and the copy's own `CODEX_HOME`:
+
+   ```sh
+   codex exec --cloud --json "<prompt>"
+   ```
+
+   The prompt holds the issue's number and the code only: claim the issue first with
+   `<!-- naia:claim launch=<code> engine=codex -->`, yield to an earlier claim, do the issue as
+   `AGENTS.md` says on a branch `codex/<name>-<issue>`, and end the pull request's description
+   with `<!-- naia: engine=codex launch=<code> -->`.
+3. It reads the first lines: `thread.started` gives the thread's id, `turn.started` follows.
+   Then it waits up to 15 seconds for a first sign of work or a refusal, and ends the process
+   with SIGTERM (SIGKILL if it lingers). Never SIGINT: that stops the task. The task goes on in
+   the cloud, with the Mac asleep too.
+
+| What the command printed | Recorded | The owner reads |
+| --- | --- | --- |
+| `thread.started`, `turn.started`, then work or quiet | `done`, with the thread's id | When it was launched in Codex |
+| `turn.failed` (a model Codex lacks, for example) | `failed`, with Codex's reason | "Codex did not take the task:" and the reason. He can press again |
+| No `thread.started` within 60 seconds, an `error` after it, or the command ended before the turn | `unknown` | That NaIA cannot tell whether the task started, and to look at chatgpt.com/codex. No second launch for 30 minutes |
+
+What the task does afterwards is read from GitHub, as for Claude: its claim, its pull request
+from `codex/`, and Claude's review. "Sessions" lists it as Codex's, without a link: NaIA does
+not know the task's page on chatgpt.com.
+
+**Not tried yet from NaIA itself.** Check 9 of phase 0 launched the same command from a script
+on 2026-12-11. The trial from a working copy of NaIA, on `ebotiab/naia-sandbox` (one press on a
+ready task, and its pull request arriving from a `codex/` branch with the launch's code in its
+closing mark), is the owner's step from his Mac, and its times go here when it is run.

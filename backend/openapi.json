@@ -236,7 +236,7 @@
           "overview"
         ],
         "summary": "Sessions",
-        "description": "The Claude sessions NaIA launched, newest first, with whether each is still working.\n\nThe status is read off each session's task on the board, from GitHub. Links to the owner's\nsessions: only the visor's own page may read them.",
+        "description": "The Claude sessions and Codex tasks NaIA launched, newest first, with whether each is still working.\n\nThe status is read off each session's task on the board, from GitHub. Links to the owner's\nsessions: only the visor's own page may read them.",
         "operationId": "sessions_api_sessions_get",
         "parameters": [
           {
@@ -378,6 +378,76 @@
         "summary": "Launch",
         "description": "Start a Claude cloud session on an approved issue that nobody took.\n\n409 when the task is not waiting to be started, was launched a moment ago, or the project has\nno routine; 502 when Claude refused or did not answer. `detail` is one plain sentence.",
         "operationId": "launch_api_launch_post",
+        "parameters": [
+          {
+            "name": "x-naia-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Naia-Token"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Launch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Launched"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/launch-codex": {
+      "post": {
+        "tags": [
+          "actions"
+        ],
+        "summary": "Launch In Codex",
+        "description": "Start a Codex cloud task on an approved light or standard issue that nobody took.\n\n409 when the task is not waiting to be started, was launched a moment ago, is not one Codex\ntakes, the project is not set up for Codex, or NaIA's copy of Codex cannot launch; 502 when\nCodex refused the task or NaIA cannot tell whether it started. `detail` is one plain sentence.",
+        "operationId": "launch_in_codex_api_launch_codex_post",
         "parameters": [
           {
             "name": "x-naia-token",
@@ -1132,6 +1202,15 @@
               "unknown"
             ],
             "title": "Outcome"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "codex"
+            ],
+            "title": "Engine",
+            "default": "claude"
           }
         },
         "type": "object",
@@ -1527,6 +1606,15 @@
             ],
             "title": "Session Url"
           },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "codex"
+            ],
+            "title": "Engine",
+            "default": "claude"
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -1661,6 +1749,11 @@
             ],
             "title": "Level"
           },
+          "owner_first": {
+            "type": "boolean",
+            "title": "Owner First",
+            "default": false
+          },
           "issue": {
             "anyOf": [
               {
@@ -1754,6 +1847,11 @@
           "can_launch": {
             "type": "boolean",
             "title": "Can Launch",
+            "default": false
+          },
+          "can_launch_codex": {
+            "type": "boolean",
+            "title": "Can Launch Codex",
             "default": false
           },
           "launched": {

@@ -11,6 +11,7 @@ export function session(number: number, fields: Partial<SessionView> = {}): Sess
     title: `Task ${number}`,
     launched_at: '2026-12-09T14:30:00Z',
     session_url: `https://claude.ai/code/session_${number}`,
+    engine: 'claude',
     status: 'working',
     ...fields,
   }
