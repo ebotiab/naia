@@ -22,7 +22,7 @@ export const guide: Guide = {
             {
               actor: 'you',
               title: 'Tú decides',
-              text: 'Dices lo que quieres con tus palabras, apruebas lo que cambia en pantalla, respondes cuando un agente pregunta o te enseña su plan, y eliges cuándo se actualiza la propia NaIA.',
+              text: 'Dices lo que quieres con tus palabras, apruebas lo que cambia en pantalla, y respondes cuando un agente pregunta o te enseña su plan. NaIA se mantiene al día sola.',
             },
             {
               actor: 'naia',
@@ -257,7 +257,7 @@ export const guide: Guide = {
           rows: [
             [
               'NaIA',
-              'En tu Mac no cambia nada. La copia que usas avisa de que hay una versión nueva, y pasa a serlo cuando pulsas «Actualizar NaIA». El capítulo 7 lo explica.',
+              'La copia que usas en tu Mac trae la versión nueva sola en unos diez minutos, o al momento si pulsas «Actualizar ya». El capítulo 7 lo explica.',
             ],
             ['enver', 'Fusionar despliega: el cambio se publica solo.'],
           ],
@@ -569,6 +569,11 @@ export const guide: Guide = {
             {
               when: 'Todas las pantallas se ven como en `main`',
               then: 'Pasa. El cambio se fusiona cuando pasan sus comprobaciones. Nadie aprueba nada.',
+              lit: false,
+            },
+            {
+              when: 'Solo se ven distintas las pantallas de la guía, «Cómo funciona», y el cambio no toca más que documentación y la guía',
+              then: 'También pasa, como elegiste el 15 de diciembre de 2026. El revisor lo lee igualmente antes de fusionarlo.',
               lit: false,
             },
             {
@@ -1093,13 +1098,13 @@ export const guide: Guide = {
             },
             {
               actor: 'you',
-              title: 'Pulsas el botón',
-              text: '«Actualizar NaIA», un clic. Ni un temporizador ni una fusión empiezan una actualización. La única otra forma es volver a ejecutar `make install` en tu Mac.',
+              title: 'Se actualiza sola',
+              text: 'En unos diez minutos, salvo que NaIA esté a mitad de algo para ti: entonces espera a su siguiente vistazo. «Actualizar ya» la trae al momento, y volver a ejecutar `make install` en tu Mac también.',
             },
             {
               actor: 'naia',
               title: 'NaIA comprueba y lo anota',
-              text: 'Vuelve a preguntar a GitHub y solo acepta la versión que se te enseñó. La actualización queda en su registro antes de empezar.',
+              text: 'Vuelve a preguntar a GitHub y solo acepta una versión que `main` tenga. La actualización queda en su registro antes de empezar.',
             },
             {
               actor: 'naia',
@@ -1109,7 +1114,7 @@ export const guide: Guide = {
             {
               actor: 'naia',
               title: 'Si un paso falla, vuelve atrás',
-              text: 'La copia se deja como estaba, NaIA sigue respondiendo, y el aviso dice qué pasó, con el detalle plegado. Si volver atrás también falla, o el Mac se apaga a la mitad, el aviso lo dice y ofrece «Volver a intentar».',
+              text: 'La copia se deja como estaba, NaIA sigue respondiendo, y el aviso dice qué pasó, con el detalle plegado. Si volver atrás también falla, o el Mac se apaga a la mitad, el aviso lo dice y ofrece «Volver a intentar». Una versión que falló no se reintenta sola; una más nueva, sí.',
             },
           ],
         },
@@ -1136,7 +1141,7 @@ export const guide: Guide = {
         {
           kind: 'note',
           status: 'today',
-          text: 'Por qué a mano: NaIA ejecuta código que escribieron agentes, con tus cuentas. Una versión nueva empieza a funcionar solo cuando pulsas el botón, con lo que cambia a un clic, o cuando se vuelve a ejecutar `make install` en tu Mac.',
+          text: 'Por qué sola: lo elegiste el 15 de diciembre de 2026. Todo lo que llega a `main` ha pasado las comprobaciones, el revisor y, si cambia lo que ves en pantalla, tu propia aprobación. Hasta entonces esperaba a tu clic; un ajuste (`NAIA_AUTO_UPDATE`) lo devuelve a como era: pídeselo a un agente.',
         },
         {
           kind: 'note',
@@ -1485,7 +1490,7 @@ export const guide: Guide = {
             ],
             [
               '1 · La cabina',
-              '«Te necesita» con el antes y el después, el tablero, «Lanzar en Claude» en la rutina que marca el nivel de la tarea, «Lanzar en Codex», la pantalla «Sesiones», la puerta de diseño en NaIA, esta guía, NaIA siempre en marcha en una dirección y actualizada cuando tú pulsas, inglés y español.',
+              '«Te necesita» con el antes y el después, el tablero, «Lanzar en Claude» en la rutina que marca el nivel de la tarea, «Lanzar en Codex», la pantalla «Sesiones», la puerta de diseño en NaIA, esta guía, NaIA siempre en marcha en una dirección y al día sola, inglés y español.',
               'La puerta de diseño en enver, y proponer agente y modelo según el nivel.',
             ],
             [

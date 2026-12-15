@@ -2,9 +2,14 @@
 
 Only the copy that `make install` keeps running has a version to speak of (`install_folder` in
 settings.py): a git checkout of `main`, apart from every working copy. NaIA looks at its `origin`
-now and then and tells the visor which commits are newer. It never brings them by itself: NaIA
-runs code that agents wrote, with the owner's logins, so a newer version starts only when he
-presses Update, at the commit he was shown.
+now and then and tells the visor which commits are newer.
+
+It brings them by itself (`catch_up`, every few minutes), as the owner chose on 2026-12-15:
+everything on `main` passed the checks, the reviewer and, for what he sees on screen, his own
+approval. It does so only when `auto_update` is on (settings.py), never twice for a commit
+whose update failed or was cut short (that one is his to look at), and never while NaIA is in
+the middle of something it does for him. He can still press Update himself, at the commit he
+was shown.
 
 An update is written in the record before it starts and after it ends (actions.py), like an
 approval. It changes the checkout, installs that commit's packages and builds its visor, and only
@@ -39,6 +44,9 @@ CHECK_EVERY = timedelta(minutes=10)
 MOST = 20
 #: What an update is written under in the record: it belongs to no project.
 RECORD = ("update", "naia", 0)
+#: An action of NaIA's older than this that never finished was cut short; a younger one may be
+#: on its way, and restarting NaIA under it would leave it in doubt.
+IN_FLIGHT = timedelta(minutes=10)
 #: How much of a failed step's output is kept for "Details".
 KEPT_OUTPUT = 2000
 
@@ -90,6 +98,8 @@ class Version(BaseModel):
     #: What `main` has since, newest first.
     newer: list[Change] = []
     update: Update | None = None
+    #: NaIA brings what `main` has by itself, in a few minutes (`catch_up`).
+    auto: bool = False
 
 
 async def run_command(args: list[str], cwd: Path) -> str:
@@ -153,8 +163,10 @@ class VersionService:
         run: Run = run_command,
         clock: Callable[[], datetime] = _utc_now,
         restart: Callable[[], None] = restart_self,
+        auto: bool = False,
     ) -> None:
         self._folder = folder.expanduser() if folder is not None else None
+        self._auto = auto and folder is not None
         self._log = log
         self._run = run
         self._clock = clock
@@ -166,6 +178,11 @@ class VersionService:
         self._start = secrets.token_hex(4)
         #: The update that is running; tests wait for it.
         self.working: asyncio.Task[None] | None = None
+
+    @property
+    def auto(self) -> bool:
+        """Whether this copy brings what `main` has by itself."""
+        return self._auto
 
     async def version(self) -> Version:
         folder = self._folder
@@ -183,7 +200,41 @@ class VersionService:
             start=self._start,
             newer=self._newer,
             update=self._last_update(commit),
+            auto=self._auto,
         )
+
+    async def catch_up(self) -> str | None:
+        """Start bringing the newest commit of `main` when nothing stops it; that commit, or None.
+
+        It asks GitHub no more often than the visor does (CHECK_EVERY).
+        """
+        if not self._auto or self._busy():
+            return None
+        version = await self.version()
+        if not version.newer:
+            return None
+        newest = version.newer[0].sha
+        if version.update is not None and version.update.to == newest:
+            # It failed, or was cut short, on this very commit: the owner looks at that one. A
+            # newer commit (a fix, perhaps) is tried.
+            return None
+        if self._log.unfinished_since(self._clock() - IN_FLIGHT):
+            return None
+        try:
+            await self.update(newest)
+        except ActionProblem as problem:
+            logfire.info("NaIA did not update itself: {why}", why=problem.message, to=newest)
+            return None
+        return newest
+
+    async def keep_up(self) -> None:
+        """Run `catch_up` every few minutes for as long as NaIA runs."""
+        while True:
+            await asyncio.sleep(CHECK_EVERY.total_seconds())
+            try:
+                await self.catch_up()
+            except Exception:
+                logfire.exception("NaIA could not look for a newer version")
 
     async def update(self, to: str) -> Version:
         """Start bringing `to`, a commit the owner was shown; a 409 says why not."""

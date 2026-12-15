@@ -19,6 +19,8 @@ export const es: Text = {
 
   // The notice that a newer NaIA is ready (the copy that stays running on this Mac).
   updateReady: 'Hay una versión nueva de NaIA.',
+  updateReadyAuto: 'Hay una versión nueva de NaIA. Se pone sola en unos minutos.',
+  updateNow: 'Actualizar ya',
   updateWhat: 'Qué cambia',
   update: 'Actualizar NaIA',
   updating: 'Actualizando NaIA. Vuelve solo en un minuto.',

@@ -52,8 +52,8 @@ make install   # once: NaIA stays at http://localhost:6242, from login on
 
 That address is the one to keep. It is a copy of `main` of its own (`~/.naia/app`), apart from
 any folder you or an agent work in. When `main` has something newer, NaIA says so above every
-screen, with what changed; it becomes that version when you press "Update NaIA", and never by
-itself. `make uninstall` stops it. `make dev` is for working on NaIA, and runs beside it.
+screen, with what changed, and becomes that version by itself within about ten minutes ("Update
+now" does it at once; `NAIA_AUTO_UPDATE=false` makes it wait for your click). `make uninstall` stops it. `make dev` is for working on NaIA, and runs beside it.
 
 ### Ask for a change
 

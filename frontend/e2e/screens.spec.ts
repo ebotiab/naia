@@ -336,13 +336,14 @@ test('the notice of a new version', { tag: '@shot' }, async ({ page }) => {
     start: 'first',
     newer: [{ sha: 'c'.repeat(40), title: '✨ Show the week', at: '2026-12-09T14:00:00Z' }],
     update: null,
+    auto: true,
   }
   await mockApi(page, {
     'GET /api/overview': { json: overview([]) },
     'GET /api/version': { json: version },
   })
   await page.goto('/')
-  const notice = page.getByRole('region', { name: en.updateReady })
+  const notice = page.getByRole('region', { name: en.updateReadyAuto })
   await notice.getByText(en.updateWhat).click()
   await expect(notice.getByText('✨ Show the week')).toBeVisible()
   await shot(page, 'update-ready')

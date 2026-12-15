@@ -146,12 +146,17 @@ never use its port.
 - An issue with a `naia:claim` comment is taken, whatever its labels say: never take it from the
   queue, and never start a second session on it. An issue someone is assigned to is taken too
   (a session the queue started assigns itself): the board shows it "In progress".
-- NaIA never updates itself. A newer `main` starts running only when the owner presses "Update
-  NaIA" (`POST /api/update`, at the commit he was shown) or runs `make install`. Nothing else may
-  change `~/.naia/app`: no timer, no hook, no merge.
+- The installed copy brings the newest `main` by itself (`version.py`, `catch_up`, the owner's
+  decision of 2026-12-15), within about ten minutes of it landing, or at once when he presses
+  "Update now" (`POST /api/update`). It never retries a commit whose update failed or was cut
+  short, and waits while another action of NaIA's is under way. `NAIA_AUTO_UPDATE=false` turns it
+  off. Nothing else may change `~/.naia/app`: no hook, no workflow, no other timer.
 - NaIA has its own design gate (`docs/design-gate/`): `main` requires the status `Design`, so a
   pull request that changes a screen, or a control path, waits for the owner's approval in NaIA
-  and is not merged on green. A complete pull request with green checks ends the task there. A
+  and is not merged on green. The one exception (his decision of 2026-12-15): when the only
+  screens that differ are the guide's (`guide-…` pictures) and every file it changes is
+  documentation or the guide (`guide_files` in the gate), `Design` passes by itself; `Review`
+  still applies. A complete pull request with green checks ends the task there. A
   new screen or state gets its picture in `frontend/e2e/screens.spec.ts`, where the clock is held
   still. `.github/workflows/shots.yml`, `design-gate.yml` and `frontend/e2e/shots.ts` are copies
   of the files in `docs/design-gate/`: change both together.
@@ -391,7 +396,7 @@ its level, stop and say so on the issue instead of pushing through.
   `gh pr merge --squash`. In every case, pass `--subject "$pr_title"` with the final PR title
   as described in `ship-a-change`. This holds only while `main` requires those checks (README, "Deploy"): the
   `ship-a-change` skill looks before marking and, on an unprotected `main`, waits for the CI itself.
-- **Merging deploys nothing.** NaIA runs only on the owner's Mac (`make dev`). A merge to `main` does not change the copy that is running: the owner updates it himself, after looking at what changed ("Deploy").
+- **Merging reaches the owner's Mac.** NaIA runs only there. Within about ten minutes of a merge to `main`, the installed copy brings it by itself ("Deploy").
 - **There is no production to check.** A task ends when its pull request is merged with the checks green. The `look-at-production` skill and `naia obs` come from the template and have nothing to look at here.
 - **Tests.** Every new rule or route gets a pytest test; every visible behaviour of the visor a
   Playwright test (mocking `/api`); plain logic a unit test next to it. Before finishing a
@@ -487,9 +492,11 @@ pass `--data commit_style=plain` on that update to retain the previous plain sty
 
 There is none. NaIA is a local app: the API listens on 127.0.0.1 and refuses any other `Host`
 (`api/main.py`, `LOCAL_HOSTS`), and it acts with the owner's own logins (the `gh` CLI now, the
-coding agents' CLIs later). Because it runs code that agents wrote, with those logins, **updating
-the running copy is the owner's explicit action**, never a side effect of a merge. Never add a
-deploy target, a public address or an account system without the owner's go-ahead.
+coding agents' CLIs later). It runs code that agents wrote, with those logins, and since
+2026-12-15 the installed copy brings what lands on `main` by itself (the owner's decision): what
+lands there has passed the checks, the reviewer and, for what he sees, his approval. Keep it that
+way: never weaken a gate to make something land. Never add a deploy target, a public address or
+an account system without the owner's go-ahead.
 
 ## Template updates
 

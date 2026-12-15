@@ -794,6 +794,11 @@ export interface components {
              */
             newer: components["schemas"]["Change"][];
             update?: components["schemas"]["Update"] | null;
+            /**
+             * Auto
+             * @default false
+             */
+            auto: boolean;
         };
         /** Wish */
         Wish: {

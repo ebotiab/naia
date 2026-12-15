@@ -4,7 +4,7 @@ import { expect, mockApi, test, type Answers } from './api.ts'
 import { overview } from './overview.ts'
 
 // The notice that a newer NaIA is ready, on the copy that stays running on the owner's Mac. It
-// brings the new version only when he presses Update.
+// brings the new version when he presses Update, or by itself within minutes when `auto` is on.
 
 type Version = components['schemas']['Version']
 
@@ -18,7 +18,15 @@ const newer: Version['newer'] = [
 ]
 
 function version(fields: Partial<Version> = {}): Version {
-  return { installed: true, commit: OLD, start: 'first', newer: [], update: null, ...fields }
+  return {
+    installed: true,
+    commit: OLD,
+    start: 'first',
+    newer: [],
+    update: null,
+    auto: false,
+    ...fields,
+  }
 }
 
 const base: Answers = {
@@ -51,6 +59,14 @@ test('says a new version is ready, and what changed when asked', async ({ page }
   await expect(notice.getByText('🐛 Fix the board')).toBeVisible()
   // A title is written by an agent: it is shown as the text it is.
   await expect(notice.getByText('✨ Show the week <b>in bold</b>')).toBeVisible()
+})
+
+test('says that a copy that keeps up by itself will update soon', async ({ page }) => {
+  await mockApi(page, { ...base, 'GET /api/version': { json: version({ newer, auto: true }) } })
+  await page.goto('/board')
+  const notice = page.getByRole('region', { name: en.updateReadyAuto })
+  await expect(notice.getByRole('button', { name: en.updateNow })).toBeVisible()
+  await expect(notice.getByRole('button', { name: en.update, exact: true })).toHaveCount(0)
 })
 
 test('Update brings the newest version shown, and loads it when NaIA is back', async ({ page }) => {

@@ -78,6 +78,16 @@ is refused: the card then says why, and the change can still be opened on GitHub
 | had no screen compared at all (no test took a picture, or none where the job looks) | pending | the owner, after a look on GitHub |
 | does not go into the main branch (it is stacked on another branch) | pending | the owner |
 | leaves every screen as it is on main | success | nobody: it merges when its checks pass |
+| changes only the guide's screens (pictures named `guide-…`), and no file but documentation and the guide | success | nobody: it merges when its checks, `Review` among them, pass |
+
+**The guide passes by itself.** The owner chose this on 2026-12-15: a change to how NaIA explains
+itself needs no approval of his, while the reviewer still reads it (`main` requires `Review`).
+Two lines at the top of the gate's script say what "the guide" is: `guide_shots`, a pattern for
+the names of its pictures, and `guide_files`, a pattern every changed file must match (here
+`docs/`, any `.md`, `frontend/src/guide/`, `frontend/src/text/` and
+`frontend/e2e/guide.spec.ts`). A picture that disappears never counts as the guide's, so renaming
+another screen's picture to `guide-…` waits. A project with no such guide sets both to empty.
+A control path still waits, whatever else is true.
 
 The owner's approval is the same status set to `success` on the commit he saw. A commit pushed
 afterwards has no status until its own pictures are compared.

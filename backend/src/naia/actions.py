@@ -142,6 +142,16 @@ class ActionLog:
             ).fetchall()
         return [_action(row) for row in rows]
 
+    def unfinished_since(self, at: datetime) -> list[Action]:
+        """The actions started at or after `at` that have not finished yet, newest first."""
+        with closing(self._open()) as connection:
+            rows = connection.execute(
+                "SELECT id, kind, repo, number, code, outcome, detail, started_at, finished_at"
+                " FROM actions WHERE outcome = 'started' AND started_at >= ? ORDER BY id DESC",
+                (at.isoformat(),),
+            ).fetchall()
+        return [_action(row) for row in rows]
+
 
 def _action(row: tuple[Any, ...]) -> Action:
     return Action(

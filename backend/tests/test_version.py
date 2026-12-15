@@ -80,9 +80,9 @@ def log(tmp_path: Path) -> ActionLog:
     return ActionLog(tmp_path / "naia.db")
 
 
-def installed(mac: Mac, log: ActionLog, tmp_path: Path) -> VersionService:
+def installed(mac: Mac, log: ActionLog, tmp_path: Path, *, auto: bool = False) -> VersionService:
     return VersionService(
-        tmp_path / "app", log=log, run=mac.run, clock=mac.clock, restart=mac.restart
+        tmp_path / "app", log=log, run=mac.run, clock=mac.clock, restart=mac.restart, auto=auto
     )
 
 
@@ -549,6 +549,7 @@ async def test_the_route_says_a_working_copy_is_not_installed() -> None:
         "start": None,
         "newer": [],
         "update": None,
+        "auto": False,
     }
 
 
@@ -609,3 +610,136 @@ async def test_the_route_takes_a_whole_commit_and_nothing_else(
         response = await client.post("/api/update", json={"to": to}, headers=await owner(client))
     assert response.status_code == 422
     assert mac.calls == []
+
+
+# Keeping up by itself: the owner chose on 2026-12-15 that his NaIA brings main as it lands.
+
+
+async def test_it_brings_the_newest_version_of_main_by_itself(
+    log: ActionLog, tmp_path: Path
+) -> None:
+    mac = Mac()
+    service = installed(mac, log, tmp_path, auto=True)
+    assert (await service.version()).auto is True
+    assert await service.catch_up() == NEW
+    await settled(service)
+    assert mac.head == NEW
+    assert mac.restarts == 1
+    written = log.latest("update", "naia", 0)
+    assert written is not None
+    assert (written.code, written.outcome) == (NEW, "done")
+
+
+async def test_without_auto_it_waits_for_the_owner(log: ActionLog, tmp_path: Path) -> None:
+    mac = Mac()
+    service = installed(mac, log, tmp_path)
+    assert (await service.version()).auto is False
+    assert await service.catch_up() is None
+    assert mac.ran("git checkout") == []
+
+
+async def test_a_working_copy_never_catches_up(log: ActionLog) -> None:
+    mac = Mac()
+    service = VersionService(
+        None, log=log, run=mac.run, clock=mac.clock, restart=mac.restart, auto=True
+    )
+    assert await service.catch_up() is None
+    assert (await service.version()).auto is False
+    assert mac.calls == []
+
+
+async def test_nothing_newer_is_nothing_to_do(log: ActionLog, tmp_path: Path) -> None:
+    mac = Mac()
+    mac.newer = []
+    assert await installed(mac, log, tmp_path, auto=True).catch_up() is None
+    assert mac.ran("git checkout") == []
+
+
+async def test_a_version_that_failed_is_not_tried_again_by_itself(
+    log: ActionLog, tmp_path: Path
+) -> None:
+    mac = Mac()
+    mac.broken = {"npm ci"}
+    service = installed(mac, log, tmp_path, auto=True)
+    assert await service.catch_up() == NEW
+    await settled(service)
+    mac.broken = set()
+    mac.now += timedelta(minutes=11)
+    assert await service.catch_up() is None
+    assert mac.head == OLD
+    # A newer commit on main (a fix, perhaps) is tried.
+    mac.newer = [(NOWHERE, "🐛 Fix the build"), *mac.newer]
+    mac.now += timedelta(minutes=11)
+    assert await service.catch_up() == NOWHERE
+    await settled(service)
+    assert mac.head == NOWHERE
+
+
+async def test_an_update_cut_short_is_left_to_the_owner(log: ActionLog, tmp_path: Path) -> None:
+    log.start("update", "naia", 0, NEW, START)
+    mac = Mac()
+    assert await installed(mac, log, tmp_path, auto=True).catch_up() is None
+    assert mac.ran("git checkout") == []
+
+
+async def test_it_waits_while_naia_is_doing_something_for_the_owner(
+    log: ActionLog, tmp_path: Path
+) -> None:
+    # A restart in the middle of an approval would leave it in doubt.
+    log.start("approve", "o/r", 7, "abc", START)
+    mac = Mac()
+    service = installed(mac, log, tmp_path, auto=True)
+    assert await service.catch_up() is None
+    # An action that was cut short long ago is not one in progress.
+    mac.now += timedelta(minutes=30)
+    assert await service.catch_up() == NEW
+
+
+async def test_it_does_not_start_a_second_update(log: ActionLog, tmp_path: Path) -> None:
+    mac = Mac()
+    mac.gate = asyncio.Event()
+    service = installed(mac, log, tmp_path, auto=True)
+    assert await service.catch_up() == NEW
+    assert await service.catch_up() is None
+    mac.gate.set()
+    await settled(service)
+    assert mac.ran("git checkout") == [f"git checkout --quiet --detach {NEW}"]
+
+
+async def test_it_keeps_looking_for_as_long_as_naia_runs(
+    log: ActionLog, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("naia.version.CHECK_EVERY", timedelta(0))
+    mac = Mac()
+    restarted = asyncio.Event()
+
+    def restart() -> None:
+        mac.restart()
+        restarted.set()
+
+    service = VersionService(
+        tmp_path / "app", log=log, run=mac.run, clock=mac.clock, restart=restart, auto=True
+    )
+    keeping = asyncio.create_task(service.keep_up())
+    async with asyncio.timeout(5):
+        await restarted.wait()
+    keeping.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await keeping
+    assert mac.head == NEW
+
+
+def test_the_installed_copy_keeps_up_unless_told_not_to(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from naia.settings import get_settings
+
+    monkeypatch.setenv("NAIA_INSTALL_FOLDER", str(tmp_path / "app"))
+    get_settings.cache_clear()
+    try:
+        assert create_app().state.version.auto is True
+        monkeypatch.setenv("NAIA_AUTO_UPDATE", "false")
+        get_settings.cache_clear()
+        assert create_app().state.version.auto is False
+    finally:
+        get_settings.cache_clear()
