@@ -1439,7 +1439,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: 'El 14 de diciembre de 2026, después de probar los proyectos, dijiste hacia dónde va NaIA. Un sitio donde escribir sobre cualquier asunto de un proyecto, con la IA repartiendo el trabajo en sesiones en la nube, es lo que ya te da un proyecto de Claude, así que ya no ves necesario que NaIA sea eso. Lo que NaIA sí puede seguir siendo es el único sitio que reúne tu cuenta de Claude y la de Codex y coordina las dos. Es una dirección, no una tarea: lo que se construya para ello está por investigar, nada de ello está aprobado, y no se retiró nada. El coordinador propio de ChatGPT, el dot, tampoco se ha probado, y se te preguntará antes de probarlo.',
+          text: 'El 14 de diciembre de 2026, después de probar los proyectos, dijiste hacia dónde va NaIA. Un sitio donde escribir sobre cualquier asunto de un proyecto, con la IA repartiendo el trabajo en sesiones en la nube, es lo que ya te da un proyecto de Claude, así que ya no ves necesario que NaIA sea eso. Lo que NaIA sí puede seguir siendo es el único sitio que reúne tu cuenta de Claude y la de Codex y coordina las dos. Se investigó el 15 de diciembre de 2026 y elegiste el camino: NaIA será el sitio donde pides trabajo a Codex, ves lo que hacen los dos, contestas las preguntas de Codex y apruebas; a Claude le seguirás pidiendo en su proyecto, cuyos hilos NaIA no puede leer. Nada de ello está construido ni aprobado, y no se retiró nada. El coordinador propio de ChatGPT, el dot, tampoco se ha probado, y se te preguntará antes de probarlo.',
         },
       ],
       sources: [
