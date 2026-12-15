@@ -5,6 +5,23 @@ a change in his own words ("Ask for a change"), and answer from NaIA what a sess
 NaIA's side is `backend/src/naia/launch.py`, `ask.py`, `reply.py` and `tell.py`; this is the
 project's side. It takes about ten minutes, once per project.
 
+### In 30 seconds
+
+- 🧰 Set up once per project, in about ten minutes: a routine on claude.ai, its address and token in the Keychain, an entry in `~/.naia/projects.toml`, and the labels and skills in the repository.
+- 🚀 Then the owner can press "Launch in Claude" on a ready task, or write "Ask for a change", and NaIA starts a cloud session.
+- 💬 When a session asks him something, he answers in NaIA, and NaIA tells the session.
+- 🤖 A `light` or `standard` task of a project set up for Codex also has "Launch in Codex" ("Launching in Codex", below).
+
+```mermaid
+flowchart LR
+  owner(["🙋 Owner"]) -- "Launch / Ask for a change" --> naia["🧭 NaIA, on the Mac"]
+  naia -- "routine address + token from the Keychain" --> routine["☁️ Routine on claude.ai"]
+  routine --> session["🤖 Claude session"]
+  naia -- "codex exec --cloud" --> codex["🤖 Codex task"]
+  session -- "question on the issue" --> naia
+  naia -- "his answer" --> session
+```
+
 | Piece | Where | What it is for |
 | --- | --- | --- |
 | The routine | claude.ai/code/routines | The saved prompt a session starts from, and the address that starts it |

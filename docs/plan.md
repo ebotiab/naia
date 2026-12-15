@@ -2,6 +2,25 @@
 
 Fecha: 2026-12-09. Estado: plan aprobado el 2026-12-09. A 11 de diciembre de 2026 se han ejecutado las doce comprobaciones de la fase 0 (`spike/phase-0/results.md`; la 5 a medias, la 11 con resultado negativo) y se han construido partes de las fases 1 y 2; la guía «Cómo funciona» de NaIA dice qué existe hoy y qué sigue planeado.
 
+## En 30 segundos
+
+- 🧭 **Qué es NaIA.** Una cabina en tu Mac, sobre GitHub: te enseña lo que espera por ti en todos tus proyectos y actúa solo cuando pulsas.
+- 🤖 **Quién trabaja.** Claude Code y Codex, en la nube, con tus suscripciones. Cada uno revisa lo que escribió el otro.
+- 🙋 **Qué haces tú.** Decides qué se hace y cómo se ve: pides, contestas y apruebas lo que cambia en pantalla.
+- 📍 **Hacia dónde va** (15 de diciembre de 2026). El trabajo de Claude lo pides en su proyecto de Claude; el de Codex, en NaIA. NaIA es el sitio que reúne las dos cuentas (sección 4, «Tu decisión»).
+
+```mermaid
+flowchart LR
+  f0["0 · Pruebas con tus cuentas<br/>✅ hechas"]
+  f1["1 · La cabina<br/>✅ casi toda"]
+  f2["2 · Más robusta<br/>🟡 en parte"]
+  f3["3 · Varios proyectos<br/>🟡 en parte"]
+  f4["4 · Siempre encendida<br/>⬜ sin empezar"]
+  f0 --> f1 --> f2 --> f3 --> f4
+```
+
+La guía «Cómo funciona» de NaIA, capítulo 10, dice qué falta de cada fase. Lo que sigue es la investigación completa.
+
 ## Contexto
 
 Quieres una app personal para dirigir varios proyectos de vibe coding: tú decides qué se hace y el diseño; los agentes programan todo y te interrumpen lo mínimo. El trabajo debe seguir con el portátil suspendido, así que los agentes corren en sesiones cloud de Claude Code y de Codex. Desde NaIA ves proyectos y sesiones, mandas tareas, las paras y revisas resultados.

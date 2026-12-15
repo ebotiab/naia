@@ -18,6 +18,22 @@ NaIA's own repository has its project ("The project of NaIA's own repository", b
 thread prepared its machine and passed every check that day, and its first change went through
 the review and the owner's approval with its pictures, and merged.
 
+### In 30 seconds
+
+- 💬 The owner asks for Claude's work by talking in the project. A coordinator hands each piece to a thread, a cloud session.
+- 🔒 A thread's pull request waits at the same two gates as any other: the review and, if a screen changed, the owner's approval.
+- 🧭 NaIA starts nothing in a project. It reads the pull request from GitHub and shows it under "Needs you" when it waits for him.
+
+```mermaid
+flowchart LR
+  owner(["🙋 Owner"]) -- "talks" --> project["💬 Claude project"]
+  project -- "one thread per piece" --> thread["🤖 Thread, in the cloud"]
+  thread -- "pull request" --> gates[("🔒 GitHub: Review and Design")]
+  gates -- "a screen changed" --> naia{{"🧭 NaIA: Needs you"}}
+  naia -- "Approve and merge" --> merged(["✅ Merged"])
+  gates -- "nothing to see" --> merged
+```
+
 | Piece | Where | What it is for |
 | --- | --- | --- |
 | The two gates | The repository: `main` requires `Design` and `Review` | They are what holds a change. A project's instructions are words, and a thread can pass over words |

@@ -14,17 +14,18 @@
 import type { Guide } from '../guide/types.ts'
 
 export const guide: Guide = {
-  asOf: 'This guide describes NaIA as it was on 14 December 2026.',
+  asOf: 'This guide describes NaIA as it was on 15 December 2026.',
   chapters: [
     {
       id: 'overview',
       title: 'NaIA in a minute',
-      lead: 'You decide what gets built and how it looks. Agents do the rest, and NaIA shows you only what needs you.',
+      lead: 'You decide. Agents do the work. NaIA shows you what waits for you.',
+      summary: [
+        '🧭 NaIA is a cockpit for you alone: it runs on your Mac and looks at your projects on GitHub. The agents work in the cloud, even while your Mac sleeps.',
+        '🙋 You ask in your own words, answer when an agent asks, and approve what changes on screen.',
+        '🤖 Claude writes the code, and Codex the simpler tasks of a project set up for it. Each reviews what the other wrote.',
+      ],
       blocks: [
-        {
-          kind: 'text',
-          text: 'NaIA is a cockpit for one person: you. It runs on your Mac and looks at your projects on GitHub. The agents that write the code work in the cloud, so the work goes on while your Mac sleeps.',
-        },
         { kind: 'heading', text: 'Who does what' },
         {
           kind: 'roles',
@@ -177,6 +178,11 @@ export const guide: Guide = {
       id: 'request',
       title: 'The journey of a request',
       lead: 'You ask in your own words. Only what changes on screen comes back to you.',
+      summary: [
+        '✍️ You press “Ask for a change”, pick the project and write what you want.',
+        '🤖 A Claude session turns it into a task, writes the code and its tests, and proposes the change.',
+        '👀 If a screen changes, the change waits for you in “Needs you”. If not, it merges by itself once the checks pass.',
+      ],
       blocks: [
         {
           kind: 'text',
@@ -363,6 +369,11 @@ export const guide: Guide = {
       id: 'needs-you',
       title: 'What waits for you',
       lead: 'If something is lit, it waits for you. Everything else moves on its own.',
+      summary: [
+        '🟡 A warm light means it is your turn.',
+        '🗂️ Every task is in one of six states, from “Idea” to “Done”.',
+        '🃏 Every card says why it waits for you and what you can do.',
+      ],
       blocks: [
         {
           kind: 'text',
@@ -536,7 +547,12 @@ export const guide: Guide = {
     {
       id: 'design-gate',
       title: 'Before and after',
-      lead: 'Where the gate is on, a change that shows in the pictures of the screens is not merged until you have seen it.',
+      lead: 'If a screen changes, you see it before it merges.',
+      summary: [
+        '📸 The project takes a picture of every screen, before and after the change.',
+        '🚪 If any looks different, the design gate holds the change until you approve it.',
+        '📍 Only where the gate is installed: today in NaIA and, in its trial version, in naia-sandbox.',
+      ],
       blocks: [
         {
           kind: 'text',
@@ -686,7 +702,12 @@ export const guide: Guide = {
     {
       id: 'models',
       title: 'Agents and models',
-      lead: 'Two agents write: Claude, and Codex for the `light` and `standard` tasks of a project set up for it. Where a project has the review, the other agent reads each change before it merges. A project can have a routine for each level, so that a task gets the model its level asks for.',
+      lead: 'Claude and Codex write, and each reviews the other’s work.',
+      summary: [
+        '🤖 Claude does almost everything. Codex takes the `light` and `standard` tasks of a project set up for it.',
+        '🔁 Where a project has the review, nothing merges until the other agent has read the change.',
+        '🎚️ Every task carries a level, and a project can have a routine, with its model, for each level.',
+      ],
       blocks: [
         { kind: 'heading', text: 'How it is today' },
         {
@@ -817,33 +838,39 @@ export const guide: Guide = {
           ],
         },
         {
-          kind: 'text',
-          text: 'The three trials all of this depended on were run on 11 December 2026, with your accounts and on the test project. They belong to phase 0 of the plan.',
-        },
-        {
-          kind: 'table',
-          head: ['Trial', 'What it must show', 'Result'],
-          rows: [
-            [
-              '9',
-              'That a Codex cloud task goes on when the Mac disconnects, and opens a pull request.',
-              'Yes. With its process on the Mac cut off after 13 seconds, it opened its pull request after 6 minutes and merged it after 8. Another did all of it with the Mac asleep. It can be stopped while the Mac is still connected to it, and written to when it is not working.',
-            ],
-            [
-              '10',
-              'How long Codex takes to review, and whether its review can be told apart.',
-              'Run on 10 December 2026: it answers in one to two minutes when asked, never by itself, and a program can read its verdict.',
-            ],
-            [
-              '11',
-              'That a comment naming Codex starts a Codex task.',
-              'No, for now. Codex answers the comment in seconds, also when a Claude session writes it with the Mac asleep, but starts nothing: it asks for an environment of its old version, which can no longer be made.',
-            ],
-            [
-              '12',
-              'Whether a launch can choose its model and effort.',
-              'Yes for the model, on both. The effort, on Claude only.',
-            ],
+          kind: 'details',
+          summary: 'The three trials, one by one',
+          blocks: [
+            {
+              kind: 'text',
+              text: 'The three trials all of this depended on were run on 11 December 2026, with your accounts and on the test project. They belong to phase 0 of the plan.',
+            },
+            {
+              kind: 'table',
+              head: ['Trial', 'What it must show', 'Result'],
+              rows: [
+                [
+                  '9',
+                  'That a Codex cloud task goes on when the Mac disconnects, and opens a pull request.',
+                  'Yes. With its process on the Mac cut off after 13 seconds, it opened its pull request after 6 minutes and merged it after 8. Another did all of it with the Mac asleep. It can be stopped while the Mac is still connected to it, and written to when it is not working.',
+                ],
+                [
+                  '10',
+                  'How long Codex takes to review, and whether its review can be told apart.',
+                  'Run on 10 December 2026: it answers in one to two minutes when asked, never by itself, and a program can read its verdict.',
+                ],
+                [
+                  '11',
+                  'That a comment naming Codex starts a Codex task.',
+                  'No, for now. Codex answers the comment in seconds, also when a Claude session writes it with the Mac asleep, but starts nothing: it asks for an environment of its old version, which can no longer be made.',
+                ],
+                [
+                  '12',
+                  'Whether a launch can choose its model and effort.',
+                  'Yes for the model, on both. The effort, on Claude only.',
+                ],
+              ],
+            },
           ],
         },
         {
@@ -874,7 +901,12 @@ export const guide: Guide = {
     {
       id: 'practices',
       title: 'How the agents work',
-      lead: 'Every session starts from zero, so the rules are written down, and the checks enforce them.',
+      lead: 'Every session starts from nothing, so the rules are written down.',
+      summary: [
+        '📖 What was agreed lives in three places every session reads: the project’s rules, its procedures and the task itself.',
+        '✅ Every task says when it is done, and the checks enforce it before anything merges.',
+        '🛑 After three failed attempts, the agent stops and writes down what it tried.',
+      ],
       blocks: [
         {
           kind: 'text',
@@ -1042,7 +1074,12 @@ export const guide: Guide = {
     {
       id: 'safety',
       title: 'Your keys and your copy',
-      lead: 'NaIA acts with your logins. So it runs only on your Mac, and it changes only when you say so.',
+      lead: 'NaIA uses your accounts: it runs only on your Mac and changes when you say.',
+      summary: [
+        '🔑 It uses three of your accesses, and never stores or shows a key.',
+        '🏠 The NaIA you use is a separate copy, on your Mac.',
+        '⬆️ That copy changes only when you press “Update NaIA”.',
+      ],
       blocks: [
         { kind: 'heading', text: 'The three logins NaIA uses' },
         {
@@ -1136,11 +1173,10 @@ export const guide: Guide = {
           text: 'Why by hand: NaIA runs code that agents wrote, with your logins. A newer version starts running only when you press the button, with what changed one click away, or when `make install` is run again on your Mac.',
         },
         {
-          kind: 'note',
-          status: 'limit',
-          text: 'There is no button to go back to an older version, and no release notes beyond the title of each change.',
+          kind: 'details',
+          summary: 'What is public',
+          blocks: [{ kind: 'heading', text: 'What is public' }],
         },
-        { kind: 'heading', text: 'What is public' },
         {
           kind: 'text',
           text: 'Your projects’ repositories are public, so a request you send is public like every issue, and anyone can comment on it. A session takes as your words only the issue’s body and the comments you wrote yourself; everything else is data. A question, a plan or an answer counts only when GitHub says it comes from you, the repository’s owner; and since a session writes with your login, NaIA and the session each check that your answer was not written through an app. One known gap: a comment that imitates a session’s claim makes a launched session step aside; it wastes a launch and changes nothing else. You accepted public repositories on 9 December 2026, for as long as they are of little interest to others.',
@@ -1171,7 +1207,12 @@ export const guide: Guide = {
     {
       id: 'projects',
       title: 'Your projects',
-      lead: 'NaIA shows the projects on your list. Starting sessions on one takes about ten minutes of set-up, once.',
+      lead: 'NaIA shows the projects on your list. Each is set up once.',
+      summary: [
+        '📂 Your list is a file on your Mac, `~/.naia/projects.toml`, with one entry per repository.',
+        '⏱️ Starting sessions on a project takes about ten minutes of setting up, once.',
+        '🧩 Waiting for your approval, reviewing every change and launching in Codex are set up separately, as you want them.',
+      ],
       blocks: [
         { kind: 'heading', text: 'Your list, right now' },
         {
@@ -1289,11 +1330,22 @@ export const guide: Guide = {
     {
       id: 'claude-project',
       title: 'Working through a Claude project',
-      lead: 'For now you ask for Claude’s work by talking in a Claude project, and approve in NaIA. Tried once: its changes waited at the same two gates, and the one that needed your approval reached NaIA.',
+      lead: 'You ask in a Claude project. You approve in NaIA.',
+      summary: [
+        '💬 You ask for Claude’s work by talking in its project, in your own words.',
+        '🔒 GitHub holds every change until the review passes and, if it shows on screen, until you approve it.',
+        '✅ NaIA shows you what waits for you, with “Approve and merge”.',
+      ],
       blocks: [
         {
-          kind: 'text',
-          text: 'A Claude project is a conversation in Claude’s own app (claude.ai/code, `Projects`, still a beta). You say what you want; a coordinator hands each piece to a thread of its own, and each thread is a Claude session in the cloud, so the work goes on with your Mac closed. NaIA starts nothing there. What joins the two is GitHub: a thread proposes its change there, and from then on it is a change like any other.',
+          kind: 'details',
+          summary: 'What is a Claude project?',
+          blocks: [
+            {
+              kind: 'text',
+              text: 'A Claude project is a conversation in Claude’s own app (claude.ai/code, `Projects`, still a beta). You say what you want; a coordinator hands each piece to a thread of its own, and each thread is a Claude session in the cloud, so the work goes on with your Mac closed. NaIA starts nothing there. What joins the two is GitHub: a thread proposes its change there, and from then on it is a change like any other.',
+            },
+          ],
         },
         { kind: 'heading', text: 'Who does what' },
         {
@@ -1357,31 +1409,10 @@ export const guide: Guide = {
         },
         { kind: 'heading', text: 'What NaIA sees of it, and what it does not' },
         {
-          kind: 'cards',
-          cards: [
-            {
-              title: 'Its changes',
-              text: 'A change a thread proposes is on the board as Claude’s, with no task behind it: there never was one on GitHub. When it waits for your approval it is under “Needs you”.',
-              status: 'today',
-            },
-            {
-              title: 'Its questions',
-              text: 'A thread asks you in the project and writes nothing on GitHub, so NaIA has nothing to show. You answer in the project.',
-              status: 'limit',
-            },
-            {
-              title: 'Its threads',
-              text: '“Sessions” lists only the sessions NaIA started. A project’s threads are seen in the project.',
-              status: 'limit',
-            },
-            {
-              title: 'Starting it',
-              text: 'NaIA cannot create a project, write in one or read how it is going: Claude offers no way to do it by program. “Ask for a change” does not reach a project.',
-              status: 'limit',
-            },
-          ],
+          kind: 'details',
+          summary: 'Tried, and not tried',
+          blocks: [{ kind: 'heading', text: 'Tried, and not tried' }],
         },
-        { kind: 'heading', text: 'Tried, and not tried' },
         {
           kind: 'table',
           head: ['What', 'What was seen'],
@@ -1465,7 +1496,12 @@ export const guide: Guide = {
     {
       id: 'roadmap',
       title: 'What comes next',
-      lead: 'The other chapters tell what works today. This one is what is planned, and what cannot be done at all.',
+      lead: 'What is planned, and what cannot be done.',
+      summary: [
+        '🗺️ The plan has five phases. The first four are built, fully or in part; the last one is not yet.',
+        '🚫 Some things cannot be done at all: they are limits of Claude and Codex themselves.',
+        '💡 If you miss something, ask for it in “Ask for a change”.',
+      ],
       blocks: [
         {
           kind: 'text',

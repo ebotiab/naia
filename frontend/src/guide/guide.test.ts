@@ -38,6 +38,7 @@ function skeleton(guide: Guide) {
   return guide.chapters.map((chapter) => ({
     id: chapter.id,
     sources: chapter.sources,
+    summary: chapter.summary.length,
     blocks: chapter.blocks.map(bare),
   }))
 }
@@ -100,6 +101,21 @@ describe('the guide', () => {
   it('has the same chapters, blocks and sources in both languages', () => {
     expect(skeleton(es.guide)).toEqual(skeleton(en.guide))
   })
+
+  it.each(Object.entries(LANGUAGES))(
+    'opens every chapter with a short heading and three short points, in %s',
+    (_, text) => {
+      const wrong = text.guide.chapters.flatMap((chapter) => [
+        ...(chapter.lead.length > 80 ? [`${chapter.id}: the heading is long`] : []),
+        ...(chapter.summary.length === 3 ? [] : [`${chapter.id}: not three points`]),
+        ...chapter.summary
+          .filter((point) => point.length > 160 || !/^\p{Extended_Pictographic}\S* /u.test(point))
+          .map((point) => `${chapter.id}: ${point}`),
+      ])
+      // Each point is short and opens with the picture of what it says, then a space.
+      expect(wrong).toEqual([])
+    },
+  )
 
   it('gives each chapter an address of its own', () => {
     const ids = en.guide.chapters.map((chapter) => chapter.id)
