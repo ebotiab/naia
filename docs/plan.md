@@ -172,7 +172,7 @@ Aquí "puerta" es el sitio desde el que pides el trabajo, no las puertas `Design
 |---|---|
 | El trabajo de Claude lo pides en el proyecto de Claude del repositorio, y apruebas en NaIA. | Hoy. Probado una vez, en `naia-sandbox`. |
 | El trabajo de Codex lo pedirás en la app de Codex, y aprobarás igual en NaIA. | Planeado. Lo que hacía falta antes, que Claude revise lo que escribe Codex (`ebotiab/naia#28`), está hecho desde el 14 de diciembre de 2026, para un proyecto preparado para ello (`docs/review-gate/README.md`). |
-| NaIA como única entrada para las dos suscripciones. | Una idea para investigar más adelante. No es una tarea y no está aprobada. El 14 de diciembre dijiste más (abajo). |
+| NaIA como única entrada para las dos suscripciones. | Una idea para investigar más adelante. El 14 de diciembre dijiste más y el 15 se investigó (abajo). |
 | "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones. | Siguen como están: no has pedido retirarlos. |
 
 **Tu enfoque, el 14 de diciembre de 2026**, después de probar los proyectos de Claude, con tus palabras:
@@ -185,11 +185,72 @@ Lo que se entiende de tus palabras. Es una dirección, no un encargo: no pediste
 |---|---|
 | Escribir sobre cualquier asunto de un proyecto y que la IA reparta el trabajo en sesiones en la nube. | Lo hace el proyecto de Claude. En NaIA ya no lo ves necesario, así que no se construye más de eso. |
 | "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones. | Siguen funcionando. Son esa parte que ya no ves necesaria, pero no has pedido retirarlas: retirarlas sería una tarea, y aprobarla es tuyo. |
-| NaIA como el sitio que une tu cuenta de Claude Code y la de Codex y coordina las dos. | Pasa de "idea para más adelante" a ser el enfoque. Sigue sin ser una tarea: qué se construye para ello está por investigar en `ebotiab/naia#35`, que no has aprobado. |
+| NaIA como el sitio que une tu cuenta de Claude Code y la de Codex y coordina las dos. | Pasa de "idea para más adelante" a ser el enfoque. Se investigó el 15 de diciembre (abajo) y elegiste «NaIA para Codex». Construirlo sigue sin estar aprobado. |
 | Lo que NaIA ya reúne hoy de los dos. | El tablero y "Te necesita" con los cambios de ambos, tu aprobación de lo visual, y la revisión cruzada: Codex revisa lo que escribe Claude y Claude lo que escribe Codex. |
 | Un proyecto de Claude para el propio repositorio de NaIA. | Creado ese día, a petición tuya, con el nombre "NaIA". Ese mismo día su primer hilo preparó su máquina como dicen las instrucciones y pasó `make check` entero (15 pasos, 290 pruebas de navegador) en unos 4 minutos, sin cambiar nada. Después, el primer cambio de un hilo ahí (`ebotiab/naia#38`) hizo el camino entero: pidió la revisión 4 segundos después de abrirse, Codex encontró una frase vieja, el hilo la corrigió y la segunda revisión salió limpia a los 3 minutos y medio de abrirse. Luego esperó tu aprobación con las capturas de 4 pantallas, la diste en NaIA y se fusionó solo, 17 minutos después de abrirse. |
 
 `docs/projects/README.md` tiene qué necesita un repositorio, la prueba con sus tiempos y cómo quedó el proyecto de NaIA.
+
+### NaIA como el sitio que une Claude Code y Codex (investigación del 15 de diciembre de 2026, `ebotiab/naia#35`)
+
+Pediste la investigación de `ebotiab/naia#35` con un cambio: NaIA ya no tiene que ser el sitio donde escribes las peticiones y se reparten las sesiones, porque eso te lo da el proyecto de Claude. Lo que falta es unir a los dos motores: pedirle trabajo a Codex, ver en un sitio lo que hacen ambos, y que sus preguntas y tus respuestas pasen por ahí. No se escribió código ni se lanzó ninguna sesión.
+
+Leyenda: **Probado** (con qué y qué salió) · **Deducido** · **No se sabe**.
+
+| # | Punto | Lo que se sabe |
+|---|---|---|
+| 1 | Pedir | Ya no hay una caja que elija motor. A Claude le pides en su proyecto; en NaIA, «Pedir un cambio» pasaría a pedir solo a Codex. La regla del 9 de diciembre (Codex hace `light` y `standard`; Claude, `demanding` y lo que toca el diseño) se cumple por dónde escribes: si la sesión de Codex ve que lo pedido es `demanding`, se para y te lo dice como pregunta, y lo pides en el proyecto. **Deducido.** Darle a Codex una petición necesita que pueda recibir tus respuestas (`ebotiab/naia#31`): `take-a-request` puede tener que preguntarte. |
+| 2 | Lanzar Codex | `codex exec --cloud --json` desde el Mac: la tarea sigue sola, con el Mac dormido, y abre su PR (**Probado** el 11 dic, comprobación 9). La versión publicada el 15 dic, 0.177.4, sigue teniendo `exec --cloud` y trae una orden nueva, `codex queue --thread <id> --message <texto>`, para dejar un mensaje a una sesión (**Probado**: su ayuda, leída instalada aparte en una máquina de prueba, sin iniciar sesión). Si `queue` llega a un hilo en la nube que está trabajando, lo que hoy `resume` rechaza: **No se sabe**. Las páginas oficiales de OpenAI no se pudieron leer ese día: la red del hilo no las abre. |
+| 3 | Lanzar Claude | Con el cambio, NaIA no lanza a Claude: lo pides en el proyecto. Probar si una tarea programada dentro de un proyecto acepta el disparador por API ya no hace falta, y no se probó. |
+| 4 | Con el Mac apagado | Claude: pides, contestas y ves todo en el proyecto, también desde el móvil (**Probado** en los hilos de este proyecto). Codex: pedir y contestar desde NaIA necesita el Mac encendido unos segundos; con el Mac apagado usas la app de Codex, y eso no pasa por NaIA (**Deducido**). Un dot de ChatGPT que lance a Codex sin el Mac: sin probar, y es una pregunta aparte. |
+| 5 | Preguntas y respuestas | Codex: la tarea escribe la pregunta en su issue (`ask-the-owner`), NaIA te la enseña como tarjeta y tu respuesta le llega con `resume` cuando el hilo no trabaja (`ebotiab/naia#31`). Que una tarea de Codex pregunte, espere y siga tras tu respuesta: **No se sabe**, nunca se ha probado. Claude: las preguntas de los hilos te llegan solo en el proyecto; NaIA no las ve porque no hay forma oficial de leerlas (**Probado** el 11 dic en `naia-sandbox`). |
+| 6 | Lo que cuesta mantenerlo | Ver la tabla de abajo. |
+
+| Pieza | Sobre qué se apoya | Cómo está esa base | Qué se rompe primero | Cómo se entera NaIA |
+|---|---|---|---|---|
+| Lanzar Codex | `codex exec --cloud` | Solo en las notas de versión; cinco versiones del 9 al 15 de diciembre | Que cambie o desaparezca la orden o su salida JSON | Comprueba la versión antes de lanzar; un lanzamiento sin `thread.started` queda como «no se sabe» |
+| Responder a Codex | `codex exec --cloud resume` (o `codex queue`) | Igual | Que un hilo ocupado rechace el mensaje | La orden sale con error; NaIA te dice que lo intentes en un momento |
+| Ver lo de los dos | La API de GitHub y quién abrió cada PR (`performed_via_github_app`) | Estable y documentada | Poco probable | Las pruebas con respuestas grabadas |
+| Aprobar diseño y revisión cruzada | Estados de GitHub, `@codex review`, la rutina revisora de Claude | Estados: estables. Revisión de Codex: documentada. Rutinas: «research preview» | La rutina revisora | `Review` se queda pendiente y el PR sale en «Te necesita» |
+| Lanzar Claude y avisarle («Pedir un cambio», «Lanzar en Claude») | `/fire` de una rutina y `claude --cloud` | «Research preview»; el acceso de la CLI caduca cada 30 días | El acceso caducado | Hoy, el aviso del envío. Con la recomendación esta pieza se deja de usar |
+
+**Recomendación: NaIA para Codex, el proyecto para Claude.** NaIA es donde pides a Codex, donde ves el trabajo de los dos y donde apruebas; a Claude le pides en su proyecto. No es la puerta única de la tarea 35: con lo oficial de hoy no lo puede ser, porque los hilos de Claude no se pueden leer desde fuera.
+
+| Qué haces | NaIA para Codex (recomendada) | Dos puertas (la otra opción) |
+|---|---|---|
+| Pedir a Claude | En el proyecto | En el proyecto |
+| Pedir a Codex | En NaIA, Mac encendido; si está apagado, en la app de Codex | En la app de Codex |
+| Ver lo de los dos | En NaIA | En NaIA |
+| Preguntas de Codex | Tarjeta en NaIA, Mac encendido | En la app de Codex; NaIA no las ve |
+| Preguntas de Claude | En el proyecto | En el proyecto |
+| Lo que hay que construir | `ebotiab/naia#29`, `#30` (más pequeña), `#31`, `#32` y la caja «Pedir a Codex» (`ebotiab/naia#43`) | Nada |
+| Lo que hay que mantener | El adaptador de Codex, que es la pieza más inestable | Nada nuevo |
+
+Lo que tendrías que hacer a mano: una vez, iniciar sesión con tu cuenta de ChatGPT en una copia aparte de Codex en el Mac, como en la comprobación 9; tu Codex no se toca.
+
+**Qué sobra y qué perderías.** No pediste retirar nada; esto es lo que se perdería si lo pides:
+
+| Parte | Con la recomendación | Qué perderías |
+|---|---|---|
+| «Pedir un cambio» | Pasa a ser «Pedir a Codex» | Que lo que pides a Claude quede en un issue y su plan te llegue como tarjeta en NaIA |
+| «Lanzar en Claude» | Sobra | Mandar a Claude un issue aprobado con un toque; en el proyecto escribes «haz el issue N» |
+| «Sesiones» | Se queda para las de Codex | Nada importante: hace falta para contestar a Codex |
+
+Retirar la parte de Claude también quita el acceso de la CLI de Claude que caduca cada 30 días y el token de la rutina en el Llavero.
+
+**La prueba más pequeña que podría tumbar la recomendación**, en `naia-sandbox` y con tu permiso, porque gasta cupo de Codex: una tarea de Codex que te pregunte, aparque su issue, reciba tu respuesta con `resume` (o `queue`) y siga hasta su PR. Si no sigue, Codex solo puede hacer tareas que no preguntan, y «Pedir a Codex» no tiene sentido.
+
+**Tu decisión, el 15 de diciembre de 2026**: elegiste «NaIA para Codex». Qué pasa con cada tarea:
+
+| Tarea | Queda |
+|---|---|
+| `ebotiab/naia#29` Lanzar en Codex | Sigue, y es la primera. Cambia: el botón ya no va junto a «Lanzar en Claude» como su pareja. |
+| `ebotiab/naia#30` Motor, modelo y esfuerzo por nivel | Cambia: queda solo el modelo de Codex según el nivel; el motor lo decide dónde pides y la parte de Claude sobra. |
+| `ebotiab/naia#31` Contar a Codex tu respuesta | Sigue, y es la que prueba la recomendación. |
+| `ebotiab/naia#32` Lanzar varias antes de dormir el Mac | Sigue, solo para Codex, después de #29 y #30. |
+| `ebotiab/naia#43` Pedir a Codex | Nueva, sin aprobar. |
+
+Nada de esto está aprobado para construir: cada tarea es tuya de aprobar.
 
 ---
 
@@ -341,4 +402,4 @@ Respondidas el 2026-12-09; las respuestas están en la tabla de decisiones del p
 
 ### Pregunta abierta desde el 11 de diciembre de 2026
 
-**¿Puede NaIA ser la única entrada para las dos suscripciones?** La idea es tuya: pedir desde NaIA el trabajo de Claude y el de Codex, como hoy lo haces desde sus dos apps, y así tener un solo sitio en vez de dos. Es algo que investigar más adelante: no es una tarea y no está aprobada. Lo que se sabe ese día: NaIA ya arranca sesiones de Claude con una rutina ("Pedir un cambio", "Lanzar en Claude"), pero no puede crear un proyecto de Claude, escribir en uno ni leer su estado, porque Claude no ofrece forma de hacerlo por programa (sección 4).
+**¿Puede NaIA ser la única entrada para las dos suscripciones?** La idea es tuya: pedir desde NaIA el trabajo de Claude y el de Codex, como hoy lo haces desde sus dos apps, y así tener un solo sitio en vez de dos. Es algo que investigar más adelante: no es una tarea y no está aprobada. Lo que se sabe ese día: NaIA ya arranca sesiones de Claude con una rutina ("Pedir un cambio", "Lanzar en Claude"), pero no puede crear un proyecto de Claude, escribir en uno ni leer su estado, porque Claude no ofrece forma de hacerlo por programa (sección 4). Investigada el 15 de diciembre de 2026 (sección 4, "NaIA como el sitio que une Claude Code y Codex"): elegiste que NaIA sea el sitio de Codex y el proyecto, el de Claude.

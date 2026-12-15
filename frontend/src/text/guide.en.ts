@@ -1436,7 +1436,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: 'On 14 December 2026, after trying projects, you said where NaIA goes from here. A place to write about anything in a project, with the AI handing the work to sessions in the cloud, is what a Claude project already gives you, so you no longer see the need for NaIA to be that. What NaIA can still be is the one place that brings your Claude and Codex accounts together and coordinates both. It is a direction, not a task: what gets built for it is still to be looked into, nothing of it is approved, and nothing was retired. ChatGPT’s own coordinator, the dot, has not been tried either, and you will be asked before any trial of it.',
+          text: 'On 14 December 2026, after trying projects, you said where NaIA goes from here. A place to write about anything in a project, with the AI handing the work to sessions in the cloud, is what a Claude project already gives you, so you no longer see the need for NaIA to be that. What NaIA can still be is the one place that brings your Claude and Codex accounts together and coordinates both. It was looked into on 15 December 2026 and you chose the way: NaIA will be where you ask Codex for work, see what both do, answer Codex’s questions and approve; you will keep asking Claude in its project, whose threads NaIA cannot read. None of it is built or approved, and nothing was retired. ChatGPT’s own coordinator, the dot, has not been tried either, and you will be asked before any trial of it.',
         },
       ],
       sources: [
