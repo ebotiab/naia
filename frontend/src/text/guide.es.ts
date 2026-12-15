@@ -1377,7 +1377,7 @@ export const guide: Guide = {
         { kind: 'heading', text: 'Lo probado y lo que no' },
         {
           kind: 'table',
-          head: ['Qué', 'El 11 de diciembre de 2026'],
+          head: ['Qué', 'Lo que se vio'],
           rows: [
             ['Dos cambios pequeños en un solo mensaje, cada uno en su hilo', 'Visto una vez.'],
             ['Un hilo que pide la revisión por sí mismo, y la espera', 'Visto en los dos.'],
@@ -1388,7 +1388,7 @@ export const guide: Guide = {
             ],
             [
               'Capturas de antes y después del cambio de un hilo',
-              'Sin probar. Solo las hace el repositorio de NaIA. El primer cambio de un hilo ahí, el 14 de diciembre de 2026, es la primera prueba, y cómo fue no está apuntado todavía.',
+              'Visto una vez, el 14 de diciembre de 2026, en el repositorio de NaIA, el único que las hace: el cambio esperó con sus capturas hasta que lo aprobaste, y luego se fusionó solo.',
             ],
             ['Un trabajo grande', 'Sin probar.'],
             [
@@ -1415,7 +1415,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: '`docs/projects/README.md` tiene cada paso, las instrucciones tal como se probaron, y la prueba minuto a minuto. El propio repositorio de NaIA tiene su proyecto desde el 14 de diciembre de 2026, montado así y con sus propias instrucciones. Ese mismo día su primer hilo preparó su máquina con esas instrucciones y pasó todas las comprobaciones que debe pasar un cambio (15 pasos, 290 pruebas de navegador) en unos 4 minutos, sin cambiar nada. Sigue sin probar ahí: un cambio hecho por un hilo que pase la revisión y espere tu aprobación con sus capturas. El primero está en marcha, y aquí no se da su resultado por hecho.',
+          text: '`docs/projects/README.md` tiene cada paso, las instrucciones tal como se probaron, y la prueba minuto a minuto. El propio repositorio de NaIA tiene su proyecto desde el 14 de diciembre de 2026, montado así y con sus propias instrucciones. Ese mismo día su primer hilo preparó su máquina con esas instrucciones y pasó todas las comprobaciones que debe pasar un cambio (15 pasos, 290 pruebas de navegador) en unos 4 minutos, sin cambiar nada. Su primer cambio hizo el camino entero: pidió la revisión 4 segundos después de abrirse, Codex encontró una frase vieja, el hilo la corrigió y la segunda revisión salió limpia. Luego esperó tu aprobación con sus capturas, y se fusionó solo en cuanto la diste, 17 minutos después de abrirse.',
         },
         {
           kind: 'note',

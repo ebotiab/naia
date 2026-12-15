@@ -1374,7 +1374,7 @@ export const guide: Guide = {
         { kind: 'heading', text: 'Tried, and not tried' },
         {
           kind: 'table',
-          head: ['What', 'On 11 December 2026'],
+          head: ['What', 'What was seen'],
           rows: [
             ['Two small changes from one message, each in its own thread', 'Seen once.'],
             ['A thread asking for the review by itself, and waiting for it', 'Seen in both.'],
@@ -1385,7 +1385,7 @@ export const guide: Guide = {
             ],
             [
               'Before and after pictures of a thread’s change',
-              'Not tried. Only NaIA’s own repository takes them. The first change a thread made there, on 14 December 2026, is the first try, and how it went is not recorded yet.',
+              'Seen once, on 14 December 2026, in NaIA’s own repository, the only one that takes them: the change waited with its pictures until you approved it, and then merged by itself.',
             ],
             ['A large job', 'Not tried.'],
             [
@@ -1412,7 +1412,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: '`docs/projects/README.md` has each step, the instructions as they were tried, and the trial minute by minute. NaIA’s own repository has its project since 14 December 2026, set up this way and with instructions of its own. The same day its first thread prepared its machine with those instructions and passed every check a change must pass (15 steps, 290 browser tests) in about 4 minutes, changing nothing. Still not tried there: a change made by a thread that passes the review and waits for your approval with its pictures. The first one is under way, and its result is not taken for granted here.',
+          text: '`docs/projects/README.md` has each step, the instructions as they were tried, and the trial minute by minute. NaIA’s own repository has its project since 14 December 2026, set up this way and with instructions of its own. The same day its first thread prepared its machine with those instructions and passed every check a change must pass (15 steps, 290 browser tests) in about 4 minutes, changing nothing. Its first change went the whole way: it asked for the review 4 seconds after opening, Codex found one old sentence, the thread fixed it and the second review came back clean. It then waited for your approval with its pictures, and merged by itself once you gave it, 17 minutes after opening.',
         },
         {
           kind: 'note',
