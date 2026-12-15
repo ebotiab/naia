@@ -22,7 +22,7 @@ Decisiones que ya has tomado (9 dic 2026):
 | Proyectos a dirigir | NaIA, enver, Oniel y el artículo y biografía de tu abuelo (`abuelo-enrique`). |
 | Repos públicos | Aceptados por ahora: no se tratan como riesgo mientras tengan poco interés para terceros. |
 | Cómo te habla NaIA | Además de interrumpirte poco, lo que tengas que saber o decidir se presenta claro, breve, ameno y visual: nada de texto denso y técnico. Si el asunto es complejo, con un diagrama o una imagen. Decidir debe ser rápido y sencillo. |
-| Dónde pides el trabajo (11 dic 2026) | De momento, lo más simple: pides el trabajo de cada motor en su propia app y apruebas en NaIA. Hoy eso es el trabajo de Claude, en el proyecto de Claude del repositorio. Cuando Codex pueda escribir código, el suyo lo pedirás en la app de Codex. "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones siguen como están. Que NaIA sea la única entrada para las dos suscripciones queda como idea para investigar más adelante (sección 4 y "Preguntas que quedan para ti"). |
+| Dónde pides el trabajo (11 dic 2026) | De momento, lo más simple: pides el trabajo de cada motor en su propia app y apruebas en NaIA. Hoy eso es el trabajo de Claude, en el proyecto de Claude del repositorio. El 15 de diciembre cambiaste esto para Codex: su trabajo lo pides en NaIA (sección 4, «Tu decisión»). "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones siguen como están. Que NaIA sea la única entrada para las dos suscripciones queda como idea para investigar más adelante (sección 4 y "Preguntas que quedan para ti"). |
 
 **Conclusión de la investigación.** Ninguno de los dos proveedores ofrece una API para listar, leer o parar sesiones cloud de suscripción, pero sí vías oficiales para crearlas y enviarles mensajes. Por eso NaIA no debe ser un "cliente de sesiones", sino una **cabina sobre GitHub**: GitHub es la fuente de verdad (issues, etiquetas, PRs, checks, despliegues) y los proveedores son motores que se lanzan y se dirigen con adaptadores finos.
 
@@ -171,7 +171,7 @@ Aquí "puerta" es el sitio desde el que pides el trabajo, no las puertas `Design
 | Qué | Estado |
 |---|---|
 | El trabajo de Claude lo pides en el proyecto de Claude del repositorio, y apruebas en NaIA. | Hoy. Probado una vez, en `naia-sandbox`. |
-| El trabajo de Codex lo pedirás en la app de Codex, y aprobarás igual en NaIA. | Planeado. Lo que hacía falta antes, que Claude revise lo que escribe Codex (`ebotiab/naia#28`), está hecho desde el 14 de diciembre de 2026, para un proyecto preparado para ello (`docs/review-gate/README.md`). |
+| El trabajo de Codex lo pides en NaIA, y apruebas en NaIA. | Hoy, desde el 15 de diciembre de 2026 (tu decisión de ese día, abajo): «Lanzar en Codex» en una tarea `light` o `standard` lista (`ebotiab/naia#29`, `docs/launch/README.md`), y Claude revisa lo que escribe Codex (`docs/review-gate/README.md`). Falta tu prueba desde NaIA en `naia-sandbox`. Pedir a Codex con tus palabras es `ebotiab/naia#43`, sin aprobar. |
 | NaIA como única entrada para las dos suscripciones. | Una idea para investigar más adelante. El 14 de diciembre dijiste más y el 15 se investigó (abajo). |
 | "Pedir un cambio", "Lanzar en Claude" y la lista de sesiones. | Siguen como están: no has pedido retirarlos. |
 

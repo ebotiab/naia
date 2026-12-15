@@ -1441,12 +1441,12 @@ export const guide: Guide = {
         },
         {
           kind: 'note',
-          status: 'planned',
-          text: 'Codex’s work you will ask for in Codex’s own app, and still approve in NaIA: a Claude project gives work to Claude only. What had to come first is built since 14 December 2026, for a project set up for it: Claude reviews what Codex writes. Asking Codex that way has not been tried yet.',
+          status: 'today',
+          text: 'Codex’s work you ask for in NaIA, since 15 December 2026: a ready `light` or `standard` task of a project set up for it has “Launch in Codex”, and Claude reviews what Codex writes. A Claude project gives work to Claude only. A launch from NaIA has not been tried on the test project yet: that trial is yours, from your Mac.',
         },
         {
           kind: 'text',
-          text: 'On 14 December 2026, after trying projects, you said where NaIA goes from here. A place to write about anything in a project, with the AI handing the work to sessions in the cloud, is what a Claude project already gives you, so you no longer see the need for NaIA to be that. What NaIA can still be is the one place that brings your Claude and Codex accounts together and coordinates both. It was looked into on 15 December 2026 and you chose the way: NaIA will be where you ask Codex for work, see what both do, answer Codex’s questions and approve; you will keep asking Claude in its project, whose threads NaIA cannot read. None of it is built or approved, and nothing was retired. ChatGPT’s own coordinator, the dot, has not been tried either, and you will be asked before any trial of it.',
+          text: 'On 14 December 2026, after trying projects, you said where NaIA goes from here. A place to write about anything in a project, with the AI handing the work to sessions in the cloud, is what a Claude project already gives you, so you no longer see the need for NaIA to be that. What NaIA can still be is the one place that brings your Claude and Codex accounts together and coordinates both. It was looked into on 15 December 2026 and you chose the way: NaIA will be where you ask Codex for work, see what both do, answer Codex’s questions and approve; you will keep asking Claude in its project, whose threads NaIA cannot read. Its first piece, “Launch in Codex”, was built that day; the rest (asking Codex in your own words, answering its questions) is not built or approved yet, and nothing was retired. ChatGPT’s own coordinator, the dot, has not been tried either, and you will be asked before any trial of it.',
         },
       ],
       sources: [
