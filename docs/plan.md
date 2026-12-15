@@ -244,7 +244,7 @@ Retirar la parte de Claude también quita el acceso de la CLI de Claude que cadu
 
 | Tarea | Queda |
 |---|---|
-| `ebotiab/naia#29` Lanzar en Codex | Sigue, y es la primera. Cambia: el botón ya no va junto a «Lanzar en Claude» como su pareja. |
+| `ebotiab/naia#29` Lanzar en Codex | Sigue, y es la primera. Cambia: el botón ya no va junto a «Lanzar en Claude» como su pareja. Construida el 15 de diciembre (pull requests #45 y #46): mientras «Lanzar en Claude» exista, los dos botones salen juntos en un proyecto que tiene los dos. La prueba desde NaIA en `naia-sandbox` queda para ti, desde tu Mac. |
 | `ebotiab/naia#30` Motor, modelo y esfuerzo por nivel | Cambia: queda solo el modelo de Codex según el nivel; el motor lo decide dónde pides y la parte de Claude sobra. |
 | `ebotiab/naia#31` Contar a Codex tu respuesta | Sigue, y es la que prueba la recomendación. |
 | `ebotiab/naia#32` Lanzar varias antes de dormir el Mac | Sigue, solo para Codex, después de #29 y #30. |
