@@ -208,12 +208,15 @@ export const es: Text = {
   launchedWhen: (when: string) => `Lanzada ${when}.`,
   launchUnknown: 'NaIA no sabe si llegó a empezar. Míralo en claude.ai/code.',
   openSession: 'Abrir la sesión',
+  launchCodex: 'Lanzar en Codex',
+  launchedCodexWhen: (when: string) => `Lanzada en Codex ${when}.`,
+  launchCodexUnknown: 'NaIA no sabe si llegó a empezar. Míralo en chatgpt.com/codex.',
   issue: (number: number) => `Issue n.º ${number}`,
   pull: (number: number) => `Pull request n.º ${number}`,
 
   sessionsHeading: 'Sesiones',
   sessionsNote:
-    'Las sesiones de Claude que NaIA ha lanzado, la más reciente primero. Lo que hace cada una sale de GitHub.',
+    'Las sesiones de Claude y las tareas de Codex que NaIA ha lanzado, la más reciente primero. Lo que hace cada una sale de GitHub.',
   noSessions: 'NaIA todavía no ha lanzado ninguna sesión.',
   sessionStatus: {
     working: 'Trabajando',
@@ -223,6 +226,8 @@ export const es: Text = {
   },
   sessionTask: (issue: number) => `Tarea n.º ${issue}`,
   noSessionPage: 'Sin enlace a la sesión.',
+  engineName: { claude: 'Claude', codex: 'Codex' },
+  codexNoPage: 'Síguela en su tarea.',
 
   projectProblem: (project: string) => `No se ha podido leer ${project}.`,
   truncated: (project: string) => `${project}: solo se muestran las tareas más recientes.`,

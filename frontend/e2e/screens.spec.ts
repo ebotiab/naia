@@ -42,7 +42,14 @@ const pictures = {
 const projects = [
   project('naia-sandbox', [
     waiting,
-    task({ id: 's1', state: 'ready', title: 'Add an endpoint', level: 'light' }),
+    task({
+      id: 's1',
+      state: 'ready',
+      title: 'Add an endpoint',
+      level: 'light',
+      can_launch: true,
+      can_launch_codex: true,
+    }),
     task({ id: 's2', state: 'in_progress', title: 'Count the stops', engine: 'claude' }),
     task({
       id: 's4',
@@ -262,7 +269,12 @@ test('the sessions NaIA launched', { tag: '@shot' }, async ({ page }) => {
     'GET /api/sessions': {
       json: [
         session(21, { title: 'Count the stops', launched_at: '2026-12-09T15:40:00Z' }),
-        session(14, { title: 'Add an endpoint', status: 'finished' }),
+        session(14, {
+          title: 'Add an endpoint',
+          status: 'finished',
+          engine: 'codex',
+          session_url: null,
+        }),
         session(9, {
           project: 'enver',
           repo: 'ebotiab/enver',

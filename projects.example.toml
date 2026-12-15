@@ -20,6 +20,11 @@ keychain = "naia-spike"
 # light = "naia-spike-daily"
 # standard = "naia-spike-daily"
 
+# Optional: lets you launch this project's light and standard tasks in Codex cloud, with NaIA's
+# own copy of Codex (docs/launch/README.md says how to install it and sign it in). The table
+# holds nothing: its presence is the yes.
+# [project.codex]
+
 # A project with its own label names says which is which. Everything here is optional:
 # `name` is what NaIA calls the project, `gate` the commit status that holds a visible change
 # until you approve it (default "Design"), and `review` the one that holds every change until

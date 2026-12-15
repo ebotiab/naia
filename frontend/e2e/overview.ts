@@ -31,6 +31,8 @@ export function task(fields: Partial<Task> & Pick<Task, 'state'>): Task {
     findings: [],
     question: null,
     can_launch: false,
+    can_launch_codex: false,
+    owner_first: false,
     launched: null,
     told: null,
     session_url: null,

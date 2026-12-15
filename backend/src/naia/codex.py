@@ -139,7 +139,7 @@ async def launch_codex(
     )
     if task is None or task.state != "ready":
         raise ActionProblem(409, "This task is not waiting to be started.")
-    if not offers_codex(project, task.level, _labels(snapshot, issue)):
+    if not offers_codex(project, task.level, owner_first=task.owner_first):
         raise ActionProblem(
             409, "Codex takes only light and standard tasks: launch this one in Claude."
         )
@@ -177,7 +177,7 @@ async def launch_codex(
     detail = {"engine": "codex"} | ({"thread_id": thread} if thread else {})
     if outcome == "done":
         log.finish(action, "done", detail, clock())
-        return Launched(at=now, session_url=None, outcome="done")
+        return Launched(at=now, session_url=None, outcome="done", engine="codex")
     log.finish(action, outcome, detail | ({"problem": said} if said else {}), clock())
     if outcome == "failed":
         raise ActionProblem(502, f"Codex did not take the task: {said}")
@@ -187,17 +187,11 @@ async def launch_codex(
     )
 
 
-def offers_codex(project: Project, level: Level | None, labels: set[str]) -> bool:
+def offers_codex(project: Project, level: Level | None, *, owner_first: bool) -> bool:
     """Whether a ready task may go to Codex: a light or standard one that is neither his own
     request nor one whose plan he asked to see. Those need his answer, which a Codex task
     cannot be told yet."""
-    held = {project.labels.request.casefold(), project.labels.plan.casefold()}
-    return project.codex is not None and level in LEVELS and not labels & held
-
-
-def _labels(snapshot: Snapshot, number: int) -> set[str]:
-    issue = next((issue for issue in snapshot.issues if issue.number == number), None)
-    return set() if issue is None else {label.casefold() for label in issue.labels}
+    return project.codex is not None and level in LEVELS and not owner_first
 
 
 async def _ready(cli: Cli, repo: str) -> None:

@@ -59,6 +59,8 @@ class Launched(BaseModel):
     #: The session's page on claude.ai, when the launch answered with one.
     session_url: str | None
     outcome: Outcome
+    #: Who was started: a Claude session or a Codex cloud task.
+    engine: Literal["claude", "codex"] = "claude"
 
 
 #: What came of telling a session that the owner answered (tell.py).

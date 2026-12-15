@@ -104,6 +104,7 @@ test('a task that waits to be started is launched in Claude with one press', asy
     at: twoMinutesAgo(),
     session_url: SESSION_URL,
     outcome: 'done' as const,
+    engine: 'claude' as const,
   }
   let after = false
   const api = await mockApi(page, {
@@ -158,7 +159,7 @@ test('a launch NaIA lost track of says so instead of offering another', async ({
     id: 'r',
     state: 'ready',
     title: 'Document the thing',
-    launched: { at: twoMinutesAgo(), session_url: null, outcome: 'unknown' },
+    launched: { at: twoMinutesAgo(), session_url: null, outcome: 'unknown', engine: 'claude' },
   })
   await mockApi(page, {
     ...SESSION,
@@ -242,4 +243,81 @@ test('a task says where the review of its change stands', async ({ page }) => {
   await expect(cards.filter({ hasText: 'Has problems' })).toContainText(en.reviewProblems)
   await expect(cards.filter({ hasText: 'Passed it' })).not.toContainText(en.reviewWaiting)
   await expect(cards.filter({ hasText: 'Passed it' })).not.toContainText(en.reviewProblems)
+})
+
+test('a light task of a project set up for Codex can be launched in Codex', async ({ page }) => {
+  const ready = task({
+    id: 'r',
+    state: 'ready',
+    title: 'Document the thing',
+    level: 'light',
+    can_launch: true,
+    can_launch_codex: true,
+  })
+  const plain = task({
+    id: 'p',
+    repo: 'ebotiab/enver',
+    state: 'ready',
+    title: 'No Codex here',
+    level: 'light',
+    can_launch: true,
+  })
+  const launched = {
+    at: twoMinutesAgo(),
+    session_url: null,
+    outcome: 'done' as const,
+    engine: 'codex' as const,
+  }
+  let after = false
+  const api = await mockApi(page, {
+    ...SESSION,
+    'GET /api/overview': () => ({
+      json: overview([
+        project('naia-sandbox', [
+          after ? { ...ready, can_launch: false, can_launch_codex: false, launched } : ready,
+        ]),
+        project('enver', [plain]),
+      ]),
+    }),
+    'POST /api/launch-codex': () => {
+      after = true
+      return { json: launched }
+    },
+  })
+  await page.goto('/board')
+  const other = page.getByRole('listitem').filter({ hasText: 'No Codex here' })
+  await expect(other.getByRole('button', { name: en.launch })).toBeVisible()
+  await expect(other.getByRole('button', { name: en.launchCodex })).toHaveCount(0)
+
+  const card = page.getByRole('listitem').filter({ hasText: 'Document the thing' })
+  await card.getByRole('button', { name: en.launchCodex }).click()
+  await expect(card).toContainText(en.launchedCodexWhen('2 min ago'))
+  await expect(card.getByRole('button')).toHaveCount(0)
+  expect(api.sent('POST /api/launch-codex')).toEqual([{ repo: 'ebotiab/naia-sandbox', issue: 7 }])
+  expect(api.sent('POST /api/launch')).toEqual([])
+})
+
+test('a Codex launch NaIA lost track of points to Codex, and a refusal says why', async ({
+  page,
+}) => {
+  const detail = "NaIA's copy of Codex is not signed in: sign it in as docs/launch/README.md says."
+  const lost = task({
+    id: 'l',
+    state: 'ready',
+    title: 'Lost track',
+    launched: { at: twoMinutesAgo(), session_url: null, outcome: 'unknown', engine: 'codex' },
+  })
+  const ready = task({ id: 'r', state: 'ready', title: 'Refused here', can_launch_codex: true })
+  await mockApi(page, {
+    ...SESSION,
+    'GET /api/overview': { json: overview([project('naia-sandbox', [lost, ready])]) },
+    'POST /api/launch-codex': { status: 409, json: { detail } },
+  })
+  await page.goto('/board')
+  const card = page.getByRole('listitem').filter({ hasText: 'Lost track' })
+  await expect(card).toContainText(en.launchCodexUnknown)
+  await expect(card.getByRole('button')).toHaveCount(0)
+  const refused = page.getByRole('listitem').filter({ hasText: 'Refused here' })
+  await refused.getByRole('button', { name: en.launchCodex }).click()
+  await expect(refused.getByRole('alert')).toHaveText(detail)
 })

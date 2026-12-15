@@ -20,6 +20,8 @@ function task(id: string, fields: Partial<Task> = {}): Task {
     automatic: false,
     findings: [],
     can_launch: false,
+    can_launch_codex: false,
+    owner_first: false,
     launched: null,
     ...fields,
   }

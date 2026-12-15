@@ -68,7 +68,8 @@ never use its port.
   the gate: `.github/workflows/review-gate.yml` and `review-nudge.yml` are copies of the two
   files in that folder, and that test fails when they differ: change both together.
 - `docs/launch/`: what a project needs so that NaIA can start sessions on it, with the routine's
-  saved prompt. Change `launch.py`, `ask.py`, `reply.py`, `tell.py` and that README together.
+  saved prompt, and what NaIA's own copy of Codex needs. Change `launch.py`, `codex.py`, `ask.py`,
+  `reply.py`, `tell.py` and that README together.
 - `docs/projects/`: what a repository needs so that a Claude project (claude.ai/code,
   "Projects") does its work while NaIA keeps the approvals, with the one trial of it. It is
   how the owner asks for Claude's work for now (his decision of 2026-12-11, in

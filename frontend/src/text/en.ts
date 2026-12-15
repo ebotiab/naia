@@ -222,13 +222,16 @@ export const en = {
   launchedWhen: (when: string) => `Launched ${when}.`,
   launchUnknown: 'NaIA cannot tell whether it started. Look at claude.ai/code.',
   openSession: 'Open the session',
+  launchCodex: 'Launch in Codex',
+  launchedCodexWhen: (when: string) => `Launched in Codex ${when}.`,
+  launchCodexUnknown: 'NaIA cannot tell whether it started. Look at chatgpt.com/codex.',
   issue: (number: number) => `Issue #${number}`,
   pull: (number: number) => `Pull request #${number}`,
 
   // Sessions.
   sessionsHeading: 'Sessions',
   sessionsNote:
-    'The Claude sessions NaIA started, newest first. What each is doing comes from GitHub.',
+    'The Claude sessions and Codex tasks NaIA started, newest first. What each is doing comes from GitHub.',
   noSessions: 'NaIA has not started any session yet.',
   sessionStatus: {
     working: 'Working',
@@ -238,6 +241,8 @@ export const en = {
   },
   sessionTask: (issue: number) => `Task #${issue}`,
   noSessionPage: 'No link to the session.',
+  engineName: { claude: 'Claude', codex: 'Codex' },
+  codexNoPage: 'Follow it on its task.',
 
   // Notices.
   projectProblem: (project: string) => `${project} could not be read.`,

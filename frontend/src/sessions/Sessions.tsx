@@ -18,8 +18,9 @@ const DOT: Record<Status, string> = {
 const EVERY = 30_000
 
 /**
- * The Claude sessions NaIA launched, newest first (GET /api/sessions): the project and task of
- * each, whether it is still working (read off its task on GitHub), and its page on claude.ai.
+ * The Claude sessions and Codex tasks NaIA launched, newest first (GET /api/sessions): the
+ * project, task and agent of each, whether it is still working (read off its task on GitHub),
+ * and its page on claude.ai. A Codex task has no page NaIA knows: it is followed on its task.
  */
 export function Sessions() {
   const { text, language } = useText()
@@ -55,6 +56,7 @@ export function Sessions() {
                 </a>
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-tide dark:text-haze">
                   <span>{session.project}</span>
+                  <span>{text.engineName[session.engine]}</span>
                   <span>{formatWhen(session.launched_at, language)}</span>
                 </p>
               </div>
@@ -76,7 +78,9 @@ export function Sessions() {
                     {text.openSession}
                   </a>
                 ) : (
-                  <span className="text-xs text-tide dark:text-haze">{text.noSessionPage}</span>
+                  <span className="text-xs text-tide dark:text-haze">
+                    {session.engine === 'codex' ? text.codexNoPage : text.noSessionPage}
+                  </span>
                 )}
               </div>
             </li>
