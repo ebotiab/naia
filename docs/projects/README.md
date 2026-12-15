@@ -1,5 +1,7 @@
 # Working through a Claude project, with NaIA keeping the approvals
 
+🇪🇸 [Leer en español](README.es.md) · Change this page and its Spanish copy together.
+
 What a repository needs so that a Claude project does its work and NaIA keeps the approvals.
 A Claude project (claude.ai/code, "Projects", a public beta) is a conversation with a
 coordinator that hands each piece of work to a thread of its own; a thread is a cloud session,

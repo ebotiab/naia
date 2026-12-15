@@ -1,5 +1,7 @@
 # Starting sessions on a project from NaIA
 
+🇪🇸 [Leer en español](README.es.md) · Change this page and its Spanish copy together.
+
 What a project needs so that the owner can press "Launch in Claude" on a task of it, ask for
 a change in his own words ("Ask for a change"), and answer from NaIA what a session asks him.
 NaIA's side is `backend/src/naia/launch.py`, `ask.py`, `reply.py` and `tell.py`; this is the
