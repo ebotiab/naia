@@ -755,11 +755,16 @@ export const guide: Guide = {
               'Sonnet 5.5, medium effort',
               'Written down when the routine was tried, on 9 December 2026.',
             ],
+            [
+              'The two that review what Codex writes, on naia-sandbox',
+              'Fable 5.2',
+              'Read in your account on 23 December 2026.',
+            ],
           ],
         },
         {
           kind: 'text',
-          text: 'To change the model, edit the routine at claude.ai/code/routines. Nothing changes in NaIA.',
+          text: 'On 23 December 2026 you chose Opus 5.6 for all of Claude’s work, demanding tasks included: Fable is no longer needed. Your Claude project for NaIA already has it. A routine keeps its own model until it is changed at claude.ai/code/routines; nothing changes in NaIA.',
         },
         { kind: 'heading', text: 'Where Codex reviews, on 10 December 2026' },
         {
@@ -804,7 +809,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: 'The levels name tiers, not models: model names age within months.',
+          text: 'The levels name tiers, not models: model names age within months. For Claude, all three tiers are Opus 5.6 today; the level still says how much effort goes in, and whether you read a plan first.',
         },
         {
           kind: 'note',

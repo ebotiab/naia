@@ -758,11 +758,16 @@ export const guide: Guide = {
               'Sonnet 5.5, esfuerzo medio',
               'Quedó anotado cuando se probó la rutina, el 9 de diciembre de 2026.',
             ],
+            [
+              'Las dos que revisan lo que escribe Codex, en naia-sandbox',
+              'Fable 5.2',
+              'Leído en tu cuenta el 23 de diciembre de 2026.',
+            ],
           ],
         },
         {
           kind: 'text',
-          text: 'Para cambiar el modelo, edita la rutina en claude.ai/code/routines. En NaIA no cambia nada.',
+          text: 'El 23 de diciembre de 2026 elegiste Opus 5.6 para todo el trabajo de Claude, también las tareas exigentes: ya no hace falta Fable. Tu proyecto de Claude para NaIA ya lo tiene. Una rutina conserva su propio modelo hasta que se cambia en claude.ai/code/routines; en NaIA no cambia nada.',
         },
         { kind: 'heading', text: 'Dónde revisa Codex, a 10 de diciembre de 2026' },
         {
@@ -807,7 +812,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: 'Los niveles nombran categorías, no modelos: los nombres de los modelos envejecen en meses.',
+          text: 'Los niveles nombran categorías, no modelos: los nombres de los modelos envejecen en meses. En Claude, las tres categorías son hoy Opus 5.6; el nivel sigue diciendo cuánto esfuerzo se pone y si antes lees un plan.',
         },
         {
           kind: 'note',
