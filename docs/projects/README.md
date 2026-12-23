@@ -88,7 +88,8 @@ place. They are in Project settings (the gear in the project's header), as they 
 - **Model**: under General, "Models". The trial ran the coordinator and the threads on Opus
   5.5; a project made on 2026-12-14 came with Opus 5.5 for both, and "Medium" effort for the
   threads. One task takes another model when the owner asks for it in his message; nothing
-  says that the coordinator chooses one by itself.
+  says that the coordinator chooses one by itself. Since 2026-12-23 the owner's choice is Opus
+  5.6 for everything, and NaIA's project is set to it: choose it in a new project too.
 - **Initial goal**: under Memory, one or two sentences on what the project is for, in the
   owner's own words. Optional. How to work goes in the instructions, not here.
 - **Instructions**: under General, up to 16,000 characters. The trial's, whole, are below.
@@ -184,7 +185,7 @@ The "Ask first" list in AGENTS.md applies as it is.
 
 THREADS
 One thread per independent piece of work. A follow-up goes to the thread that did the work. At most one thread at a time changes the API: the generated files collide between branches. Answer in the conversation, without a thread, when the answer only takes reading (what is pending, how something works, what a pull request waits for).
-Threads use the project's model. Where you can choose, give work that is light by AGENTS.md's table a smaller model, and tell the owner when a piece of work deserves the most capable one.
+Threads use the project's model, Claude Opus 5.6 (claude-opus-5-6), for any task, light or demanding. The owner decided this on 2026-12-23: Fable is no longer needed for demanding work.
 
 NOT HERE
 - Cloud threads only. Never work on the owner's computer: there a thread would act with his own GitHub sign-in, and the NaIA he uses runs there.

@@ -104,6 +104,13 @@ never use its port.
   (`ActionLog.start`, `.finish`), and is never retried when the answer is in doubt.
 - What the owner reads is one short, plain sentence, in both languages. The technical detail goes
   under "Details".
+- Claude work runs on Opus 5.6 (`claude-opus-5-6`) at every level (his decision of 2026-12-23):
+  where the table under "Issues" names a tier, for Claude it is this model, so a Claude session
+  on it covers every level. Fable is no longer used for `demanding` work, nor a smaller model for
+  `light`. The level still sets the effort (medium; high for `demanding`, and for `standard` when
+  the issue says so) and what is done before code: a `demanding` plan still waits for his
+  approval. His routines on claude.ai are on Default, which is this model today and follows
+  Claude's own default. Codex's models are not part of this.
 - The look is the owner's to approve: a change to it is shown to him, not decided for him.
 - The guide ("How it works", `frontend/src/text/guide.en.ts` and `guide.es.ts`) tells the owner
   how NaIA works today; the project's part of `README.md` tells a person arriving new. A change

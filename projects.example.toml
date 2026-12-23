@@ -11,7 +11,8 @@ repo = "ebotiab/naia-sandbox"
 [project.claude]
 keychain = "naia-spike"
 
-# Optional: a second routine, with a lighter model, for the tasks that need less. A routine's
+# Optional: a second routine, with another model, for the levels you name. One routine is enough
+# when every level uses the same model (docs/launch/README.md, "The model"). A routine's
 # model is chosen on claude.ai and a launch cannot change it, so the model a task gets is the
 # routine it starts on. NaIA reads the task's level from its `level:` label; a task with no
 # level, a level not named here, and every request you send start on the routine above, which

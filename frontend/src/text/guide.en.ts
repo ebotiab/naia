@@ -749,17 +749,22 @@ export const guide: Guide = {
           kind: 'table',
           head: ['Routine', 'Model', 'How we know'],
           rows: [
-            ['NaIA', 'Opus 5.5', 'You said so on 10 December 2026. NaIA cannot read it.'],
+            ['NaIA', 'Default: Opus 5.6 today', 'Read in your account on 23 December 2026.'],
             [
               'NaIA sandbox',
-              'Sonnet 5.5, medium effort',
-              'Written down when the routine was tried, on 9 December 2026.',
+              'Default: Opus 5.6 today',
+              'Read that same day, after you changed it.',
+            ],
+            [
+              'The two that review what Codex writes, on naia-sandbox',
+              'Default: Opus 5.6 today',
+              'Read that same day, after you changed them.',
             ],
           ],
         },
         {
           kind: 'text',
-          text: 'To change the model, edit the routine at claude.ai/code/routines. Nothing changes in NaIA.',
+          text: 'On 23 December 2026 you chose Opus 5.6 for all of Claude’s work, demanding tasks included: Fable is no longer needed. Your Claude project for NaIA already has it. Your routines are on Default, the model Claude uses when none is chosen: when Claude changes it, they change with it, without asking you. To fix one model instead, choose it in the routine, at claude.ai/code/routines; nothing changes in NaIA.',
         },
         { kind: 'heading', text: 'Where Codex reviews, on 10 December 2026' },
         {
@@ -804,7 +809,7 @@ export const guide: Guide = {
         },
         {
           kind: 'text',
-          text: 'The levels name tiers, not models: model names age within months.',
+          text: 'The levels name tiers, not models: model names age within months. For Claude, all three tiers are Opus 5.6 today; the level still says how much effort goes in, and whether you read a plan first.',
         },
         {
           kind: 'note',
