@@ -109,7 +109,8 @@ never use its port.
   on it covers every level. Fable is no longer used for `demanding` work, nor a smaller model for
   `light`. The level still sets the effort (medium; high for `demanding`, and for `standard` when
   the issue says so) and what is done before code: a `demanding` plan still waits for his
-  approval. Codex's models are not part of this.
+  approval. His routines on claude.ai are on Default, which is this model today and follows
+  Claude's own default. Codex's models are not part of this.
 - The look is the owner's to approve: a change to it is shown to him, not decided for him.
 - The guide ("How it works", `frontend/src/text/guide.en.ts` and `guide.es.ts`) tells the owner
   how NaIA works today; the project's part of `README.md` tells a person arriving new. A change

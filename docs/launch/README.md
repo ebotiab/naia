@@ -93,8 +93,9 @@ delete the chats of the sessions it started.
 (`docs/review-gate/`): a session asks the reviewer with the `get-it-reviewed` skill once its
 pull request is open, and a queue's session does the same, since `AGENTS.md` sends it there.
 
-**The model.** Choose Opus 5.6 for the routine: since 2026-12-23 it is the owner's choice for
-Claude work of any level, so one routine is enough for a project. What follows is still there for
+**The model.** Leave the routine on Default, as the owner's are since 2026-12-23. Default is Opus
+5.6 today, his choice for Claude work of any level, so one routine is enough for a project. When
+Claude changes its default, the routine changes with it; choose a model by name to avoid that. What follows is still there for
 whoever wants a different model for some levels.
 
 **Optional: a routine with a lighter model, so that each task gets the model its level asks for.** A
@@ -113,7 +114,7 @@ again: another entry, another line in `levels`.
 
 The optional queue routine above is not one of these: it is started by GitHub, not by NaIA, so
 `levels` does not apply to it. It has the one model you gave it, takes whatever approved task
-comes next, and never a `demanding` one. Give it Opus 5.6 too, or the lighter model if the
+comes next, and never a `demanding` one. Leave it on Default too, or give it the lighter model if the
 project has one.
 
 ## 2. The Keychain

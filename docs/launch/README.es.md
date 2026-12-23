@@ -102,8 +102,10 @@ ejecuciones pasadas, y puede borrar las conversaciones de las sesiones que arran
 (`docs/review-gate/`): la sesión pide la revisión con la skill `get-it-reviewed` en cuanto abre
 su pull request, y una sesión de la cola hace lo mismo, porque `AGENTS.md` la manda ahí.
 
-**El modelo.** Elige Opus 5.6 para la rutina: desde el 23 de diciembre de 2026 es tu elección
-para el trabajo de Claude de cualquier nivel, así que a un proyecto le basta una rutina. Lo que
+**El modelo.** Deja la rutina en Default, como están las tuyas desde el 23 de diciembre de 2026.
+Default es hoy Opus 5.6, tu elección para el trabajo de Claude de cualquier nivel, así que a un
+proyecto le basta una rutina. Cuando Claude cambie su modelo por defecto, la rutina cambiará con
+él; elige un modelo por su nombre si no lo quieres. Lo que
 sigue queda para quien quiera otro modelo en algunos niveles.
 
 **Opcional: una rutina con un modelo más ligero, para que cada tarea tenga el modelo que pide
@@ -123,7 +125,7 @@ vez: otra entrada, otra línea en `levels`.
 
 La rutina opcional de la cola no es una de estas: la arranca GitHub, no NaIA, así que `levels`
 no le afecta. Tiene el único modelo que le diste, coge la siguiente tarea aprobada que toque, y
-nunca una `demanding`. Dale también Opus 5.6, o el modelo ligero si el proyecto tiene
+nunca una `demanding`. Déjala también en Default, o dale el modelo ligero si el proyecto tiene
 uno.
 
 ## 2. El Llavero

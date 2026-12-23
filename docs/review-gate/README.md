@@ -92,7 +92,8 @@ At claude.ai/code/routines, "New task", "Set up manually", for each of the two:
   `review-a-change` and `AGENTS.md` from there.
 - **Connectors** (under "Advanced settings"): remove them all, as for the launch routine
   (`docs/launch/`).
-- **Model**: Opus 5.6, the owner's choice for all of Claude's work since 2026-12-23. This routine
+- **Model**: Default, which is Opus 5.6 today, the owner's choice for all of Claude's work since
+  2026-12-23. This routine
   is the only reader of what Codex wrote: never give it a smaller one.
 - **Trigger**: "GitHub event", on the project's repository, with the event **Pull request:
   Opened** in one routine and **Pull request: Commits pushed** in the other, and two filter
